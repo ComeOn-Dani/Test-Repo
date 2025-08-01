@@ -1,7 +1,7 @@
 {
     "uuid": "8436635e-2782-4e13-86f3-9d8954b56222",
     "hfi_id": "b41c0990-eb56-4981-8c11-7b405a9bbab6",
-    "language": "javascript",
+    "language": "javascript/typescript",
     "interface": "pr_writer_javascript_v2",
     "starting_commit_hash": "6210fefe86aaec7bd6b911c8f4648df77e167d3b",
     "jira": "ANTHS-24265",
@@ -19,7 +19,7 @@
             "prompt": "Reimplement the dashboard state architecture to support fully synchronized multi-tab sessions with conflict-free offline edits, background data pre-fetching, adaptive throttling under load, and deterministic recovery after abrupt tab closure or network loss.",
             "response_time_seconds": 240,
             "pdf_link": "https://drive.google.com/file/d/1phA27G9Jm66HSJSqtBFPMMiqCjCaH1lr/view?usp=drive_link",
-            "final_codebase_link": "https://drive.google.com/drive/folders/1bQICYfuroSu8VFCqdUuqj1SE8dUSJgT3?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1bQICYfuroSu8VFCqdUuqj1SE8dUSJgT3?usp=drive_link",
             "usecase": "feature_reimplementation",
             "issue_type": "code_correctness",
             "choices": {
@@ -33,14 +33,13 @@
                 "review_readiness": 2
             },
             "level_of_correctness": 0,
-            "build_creator": "default",
             "comment": "Neither response compiles. Model A explodes with dozens of TS errors: missing fields on types (`IndexData.value`), nullable values passed into hooks, unsupported `performance.memory` access, LRU-Cache generics broken, async functions mis-used, undefined methods (`handleConflictResolution`), etc. The custom CRDT / cache implementation is large but internally inconsistent, so the project cannot build without extensive surgery. Model B shows far fewer problems, but it still violates the React-Hooks rules (`useStateManager` called inside a callback), and several helper methods are referenced but not implemented (`getNetworkLatency`, `calculatePriority`, etc.). It therefore fails ESLint (and would fail at runtime). Because both builds break, overall correctness is 0, but Model B remains the preferable baseline: its architecture leans on the proven Yjs CRDT library and the compile surface is smaller."
         },
         {
             "prompt": "The current implementation using the Yjs CRDT library is promising but has several critical issues that prevent it from compiling and running correctly. Please fix the misuse of React Hooks by ensuring useStateManager is called only at the top level, not inside a callback, to comply with React’s Rules of Hooks. Implement the missing helper functions getNetworkLatency and calculatePriority with reasonable mock logic to avoid runtime and linting errors. Finally, make sure the entire codebase passes both TypeScript type checks and ESLint validation. Retain the Yjs-based architecture, but focus on resolving these issues cleanly without introducing unnecessary boilerplate. Also, while providing the output, include the fully updated and corrected project as a single .tar file.",
             "response_time_seconds": 600,
             "pdf_link": "https://drive.google.com/file/d/1GoZBby-Rt99NvpEMbElG-Eb1m2TDnPLj/view?usp=drive_link",
-            "final_codebase_link": "https://drive.google.com/drive/folders/1PxSQjWmbOCo986zaArEHC8UCXBwnxNJ0?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1PxSQjWmbOCo986zaArEHC8UCXBwnxNJ0?usp=drive_link",
             "usecase": "debugging_fixes",
             "issue_type": "code_correctness",
             "choices": {
@@ -54,7 +53,6 @@
                 "review_readiness": 2
             },
             "level_of_correctness": 0,
-            "build_creator": "default",
             "comment": "Model A provided a professional development environment with TypeScript, ESLint, Prettier, and comprehensive build/validation scripts. This approach is much safer and results in a higher-quality, more maintainable codebase. However, the watchlist section is empty, and the previously displayed Forex pair names are missing. Additionally, the sync status is not working properly—online/offline modes are not being identified correctly. Model B also fixed the main issues but introduced significant new risks. It throws uncaught runtime errors, including messages like this.handleRemoteOperation is not a function, which result in application crashes. Moreover, the output files are incorrect—the tar file unexpectedly contains another full project tar file, which is not useful to the user. Comparing both, Model A has fewer issues, making it the better choice overall."
         },
         {
@@ -81,7 +79,7 @@
             "prompt": "The current implementation has multiple critical issues that must be fixed for the application to function reliably. First, the Sync Status Indicator remains green even when the application goes offline; update the logic to reflect the correct connection status in real time, turning red immediately upon disconnection and green only when online. Second, the real-time updates for Forex pairs are broken — the UI does not reflect incoming data. Please simulate real-time Forex price updates (e.g., using setInterval or WebSocket mock) to validate that the UI updates correctly as new data arrives. Third, the chart view switching for daily, weekly, and monthly options is non-functional — fix the logic so that the correct chart view renders based on the selected interval.",
             "response_time_seconds": 240,
             "pdf_link": "https://drive.google.com/file/d/1w9MNXcE2nAr4fNV-sF1rk7ozTA4AWNQ7/view?usp=drive_link",
-            "final_codebase_link": "https://drive.google.com/drive/folders/1yCth7aEePcOPJoJl_wezJRdhhxc4mMCZ?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1yCth7aEePcOPJoJl_wezJRdhhxc4mMCZ?usp=drive_link",
             "usecase": "debugging_fixes",
             "issue_type": "technical_inconsistency",
             "choices": {
@@ -95,14 +93,13 @@
                 "review_readiness": 5
             },
             "level_of_correctness": 0,
-            "build_creator": "default",
             "comment": "Both models failed to address two of the three critical issues outlined in the prompt. Instead of fixing the specified bugs, they generated an extremely complex and over-engineered state management system that was not requested. The primary task was to fix UI and data flow issues, but the models provided a backend architecture without the corresponding frontend fixes.\n\nModel B is rated as marginally better than Model A. While both largely failed, Model B's implementation of the one issue it did address (the sync status indicator) was slightly more robust by including a periodic check alongside event listeners. However, both responses are fundamentally incorrect as they do not fulfill the user's request."
         },
         {
             "prompt": "First, fix peer dependency issues by setting react and react-dom to ^18.2.0, remove unused dependencies, and update all outdated packages. Run npm audit fix, resolve react-scripts vulnerabilities, and suggest replacing it with Vite for better performance and security. Then, using the previous state management and hooks setup, implement a ForexTicker component that simulates real-time price updates for multiple currency pairs using setInterval, updating state via the updateMarketData hook. Also, build a ChartView component with 'Daily', 'Weekly', and 'Monthly' buttons that update the chartInterval in useUserPreferences and log changes to the console to verify interaction logic.",
             "response_time_seconds": 240,
             "pdf_link": "https://drive.google.com/file/d/1zUMxGoaz0PMgPiLYk009DxOR-VB3qxaF/view?usp=drive_link",
-            "final_codebase_link": "https://drive.google.com/drive/folders/1GmtNB1boJPN3su6kWoYpLigI-pq0boA0?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1GmtNB1boJPN3su6kWoYpLigI-pq0boA0?usp=drive_link",
             "usecase": "debugging_fixes",
             "issue_type": "",
             "choices": {
@@ -116,14 +113,13 @@
                 "review_readiness": 7
             },
             "level_of_correctness": 1,
-            "build_creator": "default",
             "comment": "Model A has a `Module not found` error, and when attempting to install dependencies locally, numerous errors are encountered. Both models: (1) correctly updated React and React-DOM to ^18.2.0, (2) implemented a ForexTicker component that simulates real-time price updates using setInterval and the updateMarketData hook, and (3) built a ChartView component with 'Daily', 'Weekly', and 'Monthly' buttons that integrate with useUserPreferences and log changes to the console. Model A slightly edges out Model B in its approach to dependency management and its replacement of react-scripts. However, Model B delivered high-quality, functional code without any runtime errors like Model A, making it the superior choice overall."
         },
         {
             "prompt": "I want to resolve all the listed issues. Please help me remove react-scripts (version 5.0.1) due to known security vulnerabilities such as CVE-2022-37603, CVE-2022-31129, and CVE-2022-25883. I want to fully migrate to Vite by replacing the existing package.json with the content from package-vite.json, removing react-scripts from devDependencies, and updating all related scripts to use Vite/Vitest instead. Ensure there is no duplicate package.json, or clearly define which one is authoritative. Also, add a \"license\": \"MIT\" field to the package.json for compliance. For large packages like recharts (~300KB), suggest using dynamic imports or lighter alternatives to optimize bundle size. Similarly, monitor yjs (~100KB) usage, especially if more plugins are added. Finally, ensure that both npm audit and npm outdated run cleanly with no vulnerabilities or major outdated packages remaining.",
             "response_time_seconds": 180,
             "pdf_link": "https://drive.google.com/file/d/1qanrSYtUPtI-NsfzuBO0Ikmq8jsAqsRo/view?usp=drive_link",
-            "final_codebase_link": "https://drive.google.com/drive/folders/146PvMfYmNKbwRutKjvNaX_txfU2dJ6Kc?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/146PvMfYmNKbwRutKjvNaX_txfU2dJ6Kc?usp=drive_link",
             "usecase": "optimization_testing",
             "issue_type": "code_correctness",
             "choices": {
@@ -137,7 +133,6 @@
                 "review_readiness": 4
             },
             "level_of_correctness": 0,
-            "build_creator": "default",
             "comment": "Both Model A and Model B failed to deliver a fully functional migration due to a critical JSX syntax extension is not currently enabled error during npm run dev (Vite startup). This indicates that Vite's internal bundler, esbuild, is not configured to parse JSX in .js files, preventing the application from compiling and running. While both models made significant progress in dependency cleanup, security vulnerability resolution, bundle optimization, and documentation, this core build configuration oversight renders their solutions unusable out of the box. The current JSX error is a fundamental flaw in both implementations. Therefore, both models are equally incorrect in providing a runnable solution for this complex migration. Neither is production-ready, but overall, Model B is slightly better than Model A."
         },
         {
