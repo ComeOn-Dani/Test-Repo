@@ -1,0 +1,100 @@
+{
+  "hfi_id": "5acf5117-fe23-40c7-920b-b5813298e04a",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "59420af3da40b9bacc49921e04bade372b470e4a",
+  "jira": "ANTHS-24656",
+  "root_gdrive": "https://drive.google.com/drive/folders/1grVPyGwFJtQekN_ZjSvWbMW1GrB2kM6h",
+  "final_codebase_link": "https://drive.google.com/file/d/1jsgRdqDLjNwVIobSzpUkmYKBSxrs6Z9C/view?usp=sharing",
+  "usecase": "test_coverage",
+  "final_comment": {
+    "pros": "The structure of the model B and its approach to the graceful degradation testing in FingerprintJS is comprehensive and well-built with numerous strengths. The test suite itself is carefully categorized, and there is a strong distinction between unit, integration, and environmental tests, thus covering the whole range of important collectors such as Canvas, Audio, and WebGL. The advanced API mocking framework such as the ApiMocker class is available which is useful in simulating API failures in broswer and the isolation aspect of tests is facilitated. Also, there are deterministic snapshot tests and custom matchers in the suite, which increases reliability and consistency. Jest configuration is also very solid, some coverage settings are 90% or more and integration tests accept combined failure cases to make sure that the fingerprinting system will operate despite lowered entropy. These are the strengths of Model B in terms of the robust architectural base and adherence to best practices.",
+    "cons": "Although Model B has some advantages, it contains significant limitations, which inhibit the application of Model B in the short run. The test suite fails to run due to lack of dependency e.g. Jest is not recognized and that is a serious weakness. There is no comprehensive coverage verification, no real reports can be given to prove the 90% benchmark and there has been no functional integration of its CI/CD pipeline. The graceful degradation process of the source code is also weak, where little fallback and error handling are made among collectors such as Canvas and WebGL. The high timeouts (15 sec), lack of stability brittle snapshot tests also affect test reliability very adversely. It is also not practical due to documentation lapses like lack of troubleshooting guides and inaccurate implementation information. These are some of the problems that need to be resolved to ensure that the suite is completely ready to be produced on and also in last prompt Model B breaks and ends abruptly."
+  },
+  "worker_id": "adan.a@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/fingerprintjs/fingerprintjs",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Write tests for FingerprintJS to ensure collectors handle missing or blocked APIs gracefully (e.g., canvas disabled, WebGL not supported). Set up Jest with coverage enabled, then create fixtures that mock unsupported features, override HTMLCanvasElement, block WebAudio, mock navigator.plugins, etc. Write unit tests for each collector to verify they return an “unavailable” status when APIs are missing, and integration tests for combined failures like canvas + audio. Ensure the final visitorId is still generated with adjusted (reduced) entropy. Add deterministic snapshot tests for getComponents() so outputs remain stable, and verify behavior in both Node and browser contexts. Target ≥90% branch/line coverage for collector modules, confirm all collectors and fallbacks are tested, and ensure CI passes consistently across headless browsers.",
+      "response_time_seconds": 2874,
+      "pdf_link": "https://drive.google.com/file/d/1I1UG9UEeguYs5hnLzgzKlw2MkyEXsRAw/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1UXh6Mw0tnuKv5ZN4k4yPEryFBH1na5b5",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is better choice. It does all the things provided in the prompt: a runnable Jest config (jsdom), functional, mocking-blocked fixtures of Canvas/WebGL/WebAudio/navigator.plugins, unit and integration tests that check all unavailable conditions and combinations of failure (e.g. canvas+audio), deterministic snapshots of getComponents(), assertion that visitorId continues to emit with lower entropy, Node and browser context coverage, CI plumbing (GitHub Actions + coverage upload), and actual actionable steps to resolve flakiness, in comparison, Model A feels more of a plan rather than a shippable suite: not only does it fail at guaranteeing that tests truly run (both dependency/script details), does not adhere to unshakable snapshot strategy and cross environment verification, hand waves coverage checks (maintain ninety or more passes), uncommitted on CI pass/fail and headless browser stability. Concisely, Model B is production-ready and spec-compliant; Model A would require infrastructural, mocks hardening, coverage enforcement and reliable CI work before it is fit to be used.\n"
+    },
+    {
+      "prompt": "Improve the graceful-degradation test suite by making tests actually runnable and reliable, and aligning source behavior with tests. Install and configure Jest + ts-jest + jsdom, fix `jest.config.js` and `package.json` scripts, and ensure TS module resolution works. Add robust try/catch and fallbacks in `src/sources/{canvas,audio,webgl}.ts` so collectors return explicit “unavailable/unsupported” statuses when APIs are missing. Reduce async timeouts to \\~5s, de-flake mocks, and add minimal retries where needed. Create coverage tests that exercise success, failure, and edge paths for every collector; enforce ≥90% thresholds and generate reports in CI. Repair `.github/workflows/test-graceful-degradation.yml` (setup Node, install deps, run tests with coverage, upload to Codecov). Finally, add a brief troubleshooting section (common Jest/ts-jest, jsdom, path alias issues) so contributors can debug quickly.",
+      "response_time_seconds": 1527,
+      "pdf_link": "https://drive.google.com/file/d/1sg80gR8fbKOvrgKllLUUs4XuH1GHYjip/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1Qn9LyQceWvOrY5qHQYB6QWSXrYYPQm7y",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 7,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B serves the prompt better, as it does not only correct the Jest + ts-jest + jsdom setup and add try/catch fallback like Model A, but also makes the graceful-degradation suite actually production-ready by swapping out unpredictable JSDOM dependencies to a Node test environment and rock-solid DOM mocks, comprehensive coverage of all success, failure, and edge paths across canvas, audio, and webgl, adding exclusive return statuses like unsupported, reducing error and timeout paths close to 100 ms, and integrating minimal retries, with an end-"
+    },
+    {
+      "prompt": "Review and enhance the graceful degradation test suite documentation to ensure it fully reflects the actual implementation. Add clear setup instructions for running tests locally, including Jest + ts-jest + jsdom configuration. Document common troubleshooting steps for dependency errors, timeouts, and path resolution issues. Include examples of handling API failures in collectors, explain the coverage threshold policy, and provide CI/CD integration details for GitHub Actions and Codecov. Ensure the documentation is concise, accurate, and developer-friendly.",
+      "response_time_seconds": 1086,
+      "pdf_link": "https://drive.google.com/file/d/1vknsQL4Un4Bm_IFMm5O7px9MlCBafQhL/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1NThhzGAXytF1wHpupuXdK18hej15rWj4",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 7,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is the better response since it goes further than merely addressing the prompt for a documentation set that reflects the actual implemented set-up and behaviors and not an ideal or general set-up. It clearly states that it runs on Node.js (rather than jsdom) to be reliable, it includes the precise jest.config.js and snippets of source code of the running collectors, and lists actual test outcomes (e.g. coverage percentages in Canvas, Audio, WebGL), so that developers know they can trust the numbers. The structure addresses several functions of such an audience: the main testing guide, quick reference, troubleshooting, and implementation summary, each of which is filled with tested commands, examples of mistakes, and steps of CI/CD integration that coincide with the production process. Such specification, at least in documenting as well as executed command, realistic coverage policies, as well as actual debugging processes is more precise, actionable and developer-centric than Model A, which, though clear and accurate, simply lack the concreteness of Model B to reflect the actual environment, test report and solutions processes actually addressed."
+    },
+    {
+      "prompt": "Simplify and streamline the test suite architecture by centralizing error handling, standardizing fallbacks, and modularizing mocks and configs to improve maintainability and consistency.",
+      "response_time_seconds": 982,
+      "pdf_link": "https://drive.google.com/file/d/1VHgWTakzrbjyc0ac5xAr1vAKCCRwZUAe/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1n20HZbmXmex9O9Hr4DueFfV6DR9vw4LZ?usp=sharing",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 0,
+        "error_handling": 1,
+        "documentation": 0,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "The first option is to go with Model A. It directly answers the prompt, doing centralized error handling (`tests/lib/error-handling.ts` with consistent `Fallbacks` + `safeExecute`), uniform fallbacks per collector and a modularized mock/config layer (`mock-factory.ts`, `test-config.ts`, `setup.ts`),reducing boilerplate and making a scene reproducible, while also providing a demonstration suite that has clear structure and documentation. In comparison, Model B did not pass (it terminated with errors and with no claim that could be successfully run), therefore is not passing its central test, namely the simplification of the suite in a manner that still remains maintainable and testable. A Model is the one, which demonstrates the pattern and has working utilities, categorized files, and passing examples; Model B does not achieve a shippable state.\n"
+    }
+  ]
+}
