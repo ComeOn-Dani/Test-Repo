@@ -1,0 +1,100 @@
+{
+  "hfi_id": "b99cca03-3421-4aa8-a3e1-f0dc9186109d",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "c36cf8b5d1a57164e64fdd7d4e0d0f80ab262dc0",
+  "jira": "ANTHS-24195",
+  "root_gdrive": "https://drive.google.com/drive/folders/19voUa8noa3vlep8oiCrrjA2FfFJG1soJ",
+  "final_codebase_link": "https://drive.google.com/file/d/1bbALyXA1MrIHNcc-ig-s8leK9028ieBq/view",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model A was better with creating the Dockerfile according to the requirements and resolving the dependency issues\nBoth the models implemented the core requirement while keeping the code base minimal",
+    "cons": "Model B struggled with Dockerfile and failed to perform the health check which was explicitly mentioned\nIt took 2 turns to understand and implement the core requirement "
+  },
+  "worker_id": "osaid.s@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/lukeed/polka",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add the dynamic support to polka framework using Node.js’s built-in http2 module. It must handle TLS certificate setup internally and support seamless fallback to HTTP/1.1 when HTTP/2 is not available, certificates are not provided or certificates are invalid. Keys and certificates paths can be provided optionally via CLI flag --cert, it should dynamically load all the certificates if they are found in the directory /cert. If valid certificates are provided, the server should launch using http2.createSecureServer otherwise fall back to http.createServer with no runtime errors. Middleware and routing behavior must remain fully compatible. No external dependencies must be introduced, and the implementation should preserve Polka’s minimalist design. And list all files added, modified, or updated during this implementation.",
+      "response_time_seconds": 650,
+      "pdf_link": "https://drive.google.com/file/d/1cx6d5AVVIS51L6P3a7nMVSYRP5Qk5rK9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1TwItJywdk-rHGD0OMQ46VPMi9mNReMyQ",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed to implement working HTTP/2 support, Model A tried to start an HTTP/2 server but used a non existing extend method on the Polka app object, which caused a runtime error. Additionally, it did not correctly handle certificate loading, so the HTTP/2 server never started. Model B bypassed HTTP/2 entirely by not wiring the certificate logic into the Polka initialization, resulting in a plain HTTP/1.1 server even when certificates were provided."
+    },
+    {
+      "prompt": "Your implementation fails to serve traffic over HTTP/2, even when valid certificates are provided. Investigate and fix this issue. Ensure that http2.createSecureServer is properly used, and the server listens correctly on the specified port. Once fixed, confirm via curl -k --http2 https://localhost:3000/info that the server responds over HTTP/2. Keep the CLI flags for --cert and --key.",
+      "response_time_seconds": 630,
+      "pdf_link": "https://drive.google.com/file/d/17jShfIbs-9mYQ7BW_3mmU7XBP9jtUG02/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1fCzx6Na7KcBoxoP_-sH4iJc0X3AU1WPx",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": -1,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models were able to implement HTTP/2 support for basic GET requests using Polka, correctly serving endpoints like /info over a secure connection but both Models failed to handle the malformed or incomplete HTTP/2 requests. he server does not validate request integrity, lacks error handling for bad input, and fails to respond with appropriate status codes. The server remains vulnerable to crashing or hanging when an unexpected input is given. "
+    },
+    {
+      "prompt": "The current HTTP/2 server implementation using Polka works correctly for basic GET requests like /info, but it fails to handle malformed or incomplete HTTP/2 requests. It should detect malformed HTTP/2 requests and respond with appropriate error codes (such as 400 for bad requests or 422 for unprocessable requests). Additionally, the server should log such malformed attempts, and it must never crash or hang due to bad input.",
+      "response_time_seconds": 570,
+      "pdf_link": "https://drive.google.com/file/d/1kPrUSFBf62yxfwFPPcaH5eridMk4JFEq/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1w9uFuEm7TGrVVVhUJvOfv1Di0xtrHccz",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models were able to implement the HTTP/2 server correctly, and they handled the malformed or incomplete HTTP/2 requests without crashing. Both  Models ensured that the server responded with appropriate error codes (like 400 or 422) and logged the malformed attempts, fulfilling the requirement. "
+    },
+    {
+      "prompt": "The server is now working correctly with HTTP/2 requests. Create a Dockerfile in the same directory using a minimal, non-root base image. dd an example.env file with variables for PORT, CERT_PATH, and KEY_PATH, and update index.js to load these using dotenv, falling back defaults if the variables are not provided. Include a Docker HEALTHCHECK that pings https://localhost:3000. Resolve any dependency issues and update both package.json and package-lock.json to reflect the latest and required packages.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/12wA0LlKVKgE4jYnN70JOe2GcUXuOC_5M/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1wBl7hGElIcOKlhGMiSv4lyhFaROnlwsw",
+      "issue_type": "setup",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 3,
+        "error_handling": 1,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A was better thsn Model B, it implements a fully secure and flexible Docker setup. It introduces a multi stage Dockerfile, supports environment variables via dotenv, handles certificates in four prioritized ways and includes comprehensive health checks whereas Model B lacks Docker integration entirely, provides no health checks, does not support multiple certificate loading strategies and deployment tools."
+    }
+  ]
+}
