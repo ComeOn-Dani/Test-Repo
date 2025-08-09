@@ -1,0 +1,138 @@
+{
+  "hfi_id": "d2b5ab63-03f8-495b-9a9e-30b962a6eadc",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "dbd3a668ae702f9e64854d67dfd2ab0e64656666",
+  "jira": "ANTHS-24950",
+  "root_gdrive": "https://drive.google.com/drive/folders/1DGRimfAEaoKYVyPeQjlXUumBgJ7lkC-C?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1EL9GqjCyBnft4YuNouWjgB9HsDN_dm55/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "- Consistent prompt adherence — met requirements fully in each task.\n- Strong logic & security — correct rotation, reuse detection, family revocation, and hashed tokens.\n- Good modularity — improved structure, especially after service layer refactor.\n- Comprehensive tests — covered normal flows and edge cases (expiry, reuse, malformed inputs, concurrency, collisions).\n- Clear naming & organization — readable, maintainable code.\n- Review-ready output — clean changes without debug artifacts.",
+    "cons": "- Over-conservative early revocation — revoked families on email mismatch until refined.\n- Index optimization delayed — only fully optimized after a dedicated prompt.\n- Shallow documentation — explained “what” more than “why.”\n- Late service layer adoption — controllers stayed heavy until refactor prompt.\n- Edge case coverage came in stages — not anticipated from the start."
+  },
+  "worker_id": "nadeem.a@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/osamabari/node-rest-boilerplate",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement refresh token rotation with reuse detection for the refresh flow.\n\nTargeted files:\n\nsrc/api/models/refreshToken.model.js\nsrc/api/controllers/auth.controller.js\nsrc/api/routes/v1/auth.route.js\ntests/integration/auth.refresh.rotation.test.js\n\nDo:\n-Store only hashes of refresh tokens.\n-On valid refresh: revoke the current token, issue new access + refresh tokens, link via replacedBy.\n-On reuse (revoked/used token submitted): revoke entire family and return 401.\n-Introduce familyId, tokenHash, revokedAt, replacedBy, expiresAt, timestamps; index appropriately.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/18iCoqWLqI1p97YlOQRgpWBdHin_GuwDX/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1KQKOuTTHrGmWOBpmFPV8Vg5qjTErJ-Xk?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A outperforms Model B across all evaluated categories. It strictly follows the prompt requirements: storing only hashed tokens, implementing proper rotation with replacedBy, revoking entire families on reuse, and including all specified schema fields with relevant indexes. The controller logic centralizes validation and enforces consistent error handling. Tests are well-structured, hitting realistic flows and covering rotation, reuse, and expiry. Naming is consistent, code organization is modular, and interface design is intuitive. In contrast, Model B shows weaker test integration, less robust indexing, and contains a syntax error in the test file, making it less review-ready."
+    },
+    {
+      "prompt": "Update the refresh token validation logic to revoke the entire family only on confirmed token reuse, not on email mismatch, while still returning a 401 for mismatched emails.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1K16sXFUi3QdoKJsENABxC7_E3ynSaWAn/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1I7bPXGGhzfZOpcIoLnP4RaEGgYZAZe2D?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A correctly updates validateForRefresh to set shouldRevokeFamily: false for email mismatches while still returning 401, and keeps full family revocation for confirmed reuse. The logic is consistent, well-integrated, and backed by tests that clearly distinguish mismatch from reuse. Model B leaves some inconsistent controller branches that may still revoke on mismatch and has weaker test coverage, making A the more reliable choice."
+    },
+    {
+      "prompt": "Add compound indexes to the refresh token schema optimized for common queries, such as { familyId, revokedAt } and { userId, expiresAt }, to improve batch revocation and expiry cleanup performance.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1TbcSQgalEAARX3biGkZTdxmJH8hf_NBv/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1lEzIW5cfMeyzwlfi0bXezyG9O4otDc4I?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is stronger overall for this task. It cleanly implements the requested compound indexes { familyId, revokedAt } and { userId, expiresAt }, preserving existing indexes without regression. The placement within the schema is logical, and index naming is consistent. Model B adds indexes but is less precise, omitting one of the specified compound patterns and introducing a redundant single-field index already covered by the compound form."
+    },
+    {
+      "prompt": "Add tests for edge cases in the refresh token flow, including simultaneous refresh requests, malformed token inputs, and token hash collision handling.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1Pf7OKZqLeX6RBOXHDB3sD_KJwlqhI5yT/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1UFrIKv4OmnenYXxMDC77k65skXq2hh3q?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A addresses all three specified edge cases — simultaneous refresh, malformed tokens, and simulated hash collision — in a way that integrates well with the existing test suite. It uses realistic request flows for concurrency and malformed inputs, and its collision test leverages controlled stubbing to ensure determinism. Model B covers malformed inputs and partial concurrency scenarios but omits a clear token hash collision test, and its concurrency handling is less thorough."
+    },
+    {
+      "prompt": "Refactor the refresh token flow to move business logic from the controller into a dedicated service layer, keeping controllers thin and focused on request handling. Return the complete updated project as a .zip or .tar archive (excluding .gz), ensuring all modified files are included.",
+      "response_time_seconds": 1080,
+      "pdf_link": "https://drive.google.com/file/d/1LsH3aybTQgEfDr5PpAW-APZN9-cktQYt/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1n3iQQlwBmqFNP2wXj34yPbZkoHTuuh2h?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A cleanly extracts the refresh token business logic into a dedicated service module, leaving the controller as a thin request/response handler. The service encapsulates validation, rotation, and family revocation, improving maintainability and testability. Model B also moves logic into a service layer but leaves some validation and branching in the controller, diluting the separation of concerns."
+    },
+    {
+      "prompt": "Add a Dockerfile to enable containerized deployment.\nAdd a package.json file to explicitly declare all dependencies and their versions.\nReturn the complete updated project as a .zip or .tar archive (excluding .gz), ensuring all modified files are included.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1dvPhy8bxR9I2F-gd-yq2P595-BqXxgSr/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1XZQpGiHYYvCB95tp1YUaEYkH14VQ0wm3?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A produces a clean, functional Dockerfile suited for Node.js deployment, with sensible base image selection, environment variables, and a multi-stage build to keep the image lightweight. Its package.json explicitly lists all dependencies with pinned versions, aligning with the prompt. Model B’s Dockerfile builds and runs correctly but lacks multi-stage optimization and has a less precise dependency declaration, including a couple of unnecessary packages."
+    }
+  ]
+}
