@@ -1,0 +1,119 @@
+{
+  "hfi_id": "40714d1e-b36f-465c-a770-66a4557bc884",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "6f864e47ed7c3e548cbe715b8d28041f32ec6e43",
+  "jira": "ANTHS-24695",
+  "root_gdrive": "https://drive.google.com/drive/folders/1oQ6NVipIwxkrdq5GrBv00IkJ9_l_Y2DE?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/16bGp4fNEE1wNbuL0cjj5F8wlZi_mRlGs/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_implementation",
+  "repo": {
+    "repo_link": "https://github.com/rust-lang-nursery/lazy-static.rs",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "final_comment": {
+    "pros": "The model improved steadily with each round and moved closer to the target. It shifted to standard primitives (OnceLock/OnceCell), kept feature-gating clean, and preserved the expected API (reset, reset_all, DropGuard, ResettableLazy<T>). It handled macro placement better over time, bringing #[lazy_drop] handling into the right spot and keeping the original lazy_static! syntax. It also showed awareness of std/no_std needs and wired in a simple global registry with fully qualified names. When build errors appeared, it proposed small, focused edits instead of large rewrites, and those suggestions aimed to keep compatibility intact. Overall, it demonstrated good willingness to correct course, respect the spec more closely, and keep integration practical.",
+    "cons": "The model wandered from the plan more than once, first suggesting a custom spin-loop design and alternate macros before returning to the requested approach. It sometimes added things not asked for (like proc-macro ideas or extra test changes), which created noise. Handling of #[lazy_drop] took several attempts and produced compiler warnings for a while, showing uncertainty around attribute integration. Concurrency behavior around reset() wasn’t pinned down early, leading to back-and-forth on whether access should panic or be fully safe. Some example/tests failed to compile on first tries, which slowed validation. Explanations were occasionally long and detailed when short, direct fixes were enough, making it harder to quickly confirm what changed.\n"
+  },
+  "prompts": [
+    {
+      "prompt": "Introduce runtime deinitialization and scoped lifetime support to lazy_static! via a resettable mechanism for memory reclamation and testing flexibility.\nCurrent State:\nlazy_static! provides lazily initialized static values that live for the entire program duration, backed by Once. They cannot be dropped or reinitialized, making them unsuitable for dynamic tests, plugin systems, or embedded runtimes.\nProposed Enhancement:\n    • Add #[lazy_drop] attribute to opt-in to resettable behavior for specific statics.\n    • Internally use OnceLock<T> or once_cell::sync::OnceCell<T> to enable drop and reinit.\n    • Maintain a global registry of resettable statics, identified by fully qualified names.\nPublic API:\n    • lazy_static::reset_all() → drop all resettable statics.\n    • lazy_static::reset(name: &str) → drop a specific static by name.\n    • Optional DropGuard for RAII-style scoped reset.\nBackward Compatibility:\n    • Default behavior unchanged when resettable-lazy feature is disabled.\n    • Existing API remains intact; #[lazy_drop] ignored without the feature.\nImplementation Requirements:\n    • Add a resettable-lazy feature flag in Cargo.toml and gate all new functionality behind it.\n    • Implement a new ResettableLazy<T> type in src/core_lazy.rs (or a new src/resettable.rs) with: \n      get_or_init, try_get, and reset methods.\n      Safe thread synchronization and memory reclamation logic.\n    • Create a thread-safe global registry in a new src/drop_registry.rs with:\n      register(name: &'static str, fn() -> bool)\n      reset(name: &str) -> bool and reset_all() -> usize.\n    • Update macro expansion in src/macros.rs to:\n      Detect the #[lazy_drop] attribute.\n      Wrap generated statics in ResettableLazy.\n      Auto-register them in the registry using fully qualified names.\n    • Modify src/lib.rs to:\n      Re-export reset, reset_all, and ResettableLazy under #[cfg(feature = \"resettable-lazy\")].\n      Keep default Once-based initialization for builds without the feature.\n    • Update README.md with:\n      Usage examples for #[lazy_drop], reset, and reset_all.\n      Safety notes for using resettable statics in concurrent contexts.\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 1800,
+      "pdf_link": "https://drive.google.com/file/d/1miS1R0u6SO1GelVntnTGSOB8L4miAi8v/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/11AB1pecfeDURtakKh-vQdQW8GbmYV7CN?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B could add the resettable-lazy feature to lazy_static!, enabling runtime deinitialization and scoped lifetimes. It introduces ResettableLazy<T>, a global registry, and an opt-in #[lazy_drop] attribute, with new APIs (reset, reset_all, DropGuard). It’s feature-gated for backward compatibility, works with std/no_std, and includes tests/examples. While Model B failed to fully meet the spec by leaving concurrent resets potentially panicky and not achieving warning-free #[lazy_drop] handling; it also briefly diverged (custom spin loops/alternate macros) and had examples/tests that didn’t compile on the first try."
+    },
+    {
+      "prompt": "I could not see the proper implementation of what was asked in the original prompt. Please update the resettable-lazy implementation as follows:\n\nReplace the custom spin-loop/atomic state machine with std::sync::OnceLock<T> for std and once_cell::sync::OnceCell<T> for no_std.\n\nMove #[lazy_drop] detection and wrapping logic into src/macros.rs instead of introducing a separate macro in lib.rs.\n\nEnsure reset() is safe for concurrent access or clearly enforce documented constraints to avoid panics.\n\nMake sure #[lazy_drop] is ignored without error when the resettable-lazy feature is disabled.\n\nKeep the global registry and public API (reset, reset_all, DropGuard, ResettableLazy<T>) as originally specified.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1h6eWKpPRMz57y3L5_N35xQQapG23ay6y/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/14DV24P6DtoWg0ilZ-AobkYpR1Naf_RfS?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A adds the resettable-lazy feature as intended: it switches to OnceLock/OnceCell, moves #[lazy_drop] handling into src/macros.rs, makes reset() safe for concurrent use with documented behavior, ignores #[lazy_drop] when the feature is off, and keeps the global registry and public API intact with proper feature gating. However, Model B failed to deliver warning-free #[lazy_drop] handling—the attribute still triggers compiler warnings under declarative macros; a proc-macro approach would be needed to eliminate them."
+    },
+    {
+      "prompt": "I could not see the proper handling of the #[lazy_drop] attribute without compiler warnings. Please update the implementation so that #[lazy_drop] is recognized cleanly without producing warnings, while still behaving as intended. If necessary, switch from a declarative macro to a procedural macro to parse and handle the attribute correctly. Maintain existing functionality, feature gating, and backward compatibility, and rebuild with cargo build --all-features to confirm a clean, warning-free build.",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1P-eZd7D7FNgEbxh4lzPmZ4P6eI2fc7D6/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1s-mWf9DhOnCdR6kzhWPSenDg22VDZGeP?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A integrates OnceLock/OnceCell, the registry, and feature gating, but it diverges from the prompt: instead of making #[lazy_drop] warning-free, it replaces the attribute with a new lazy_static_resettable! macro. That changes the surface syntax and misses the requirement to keep #[lazy_drop] working silently when enabled and ignored when disabled."
+    },
+    {
+      "prompt": "I could not see the proper #[lazy_drop] attribute handling as requested. Please restore attribute‑based usage and remove the lazy_static_resettable! detour. Ensure #[lazy_drop] works cleanly with the resettable-lazy feature enabled and is ignored without warnings when the feature is disabled. Keep all behaviour and APIs unchanged, and rebuild with cargo build --all-features to confirm.",
+      "response_time_seconds": 1020,
+      "pdf_link": "https://drive.google.com/file/d/1mxnNTh90mLHj9qa84Bwn3Weg-il1OuBl/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1NBbYooj8DDPyJEiwxyZdJnhlDaYaU6Lu?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 3,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": -1,
+      "comment": "Model B restores #[lazy_drop] handling in src/macros.rs, keeps the intended API and feature-gating with OnceLock/OnceCell, and includes the global registry plus reset/reset_all/DropGuard, so integration looks solid. However, it still doesn’t deliver warning-free attribute handling—#[lazy_drop] is recognized by the macro but still warns due to declarative macro limits—while Model A failed by swapping the attribute for a new lazy_static_resettable! macro."
+    },
+    {
+      "prompt": "Update the repo to fix the current build errors without changing any public APIs or feature flags: in examples/resettable_example.rs, add a proper fn main() that drives the existing example code (and remove any stray unmatched brace) so the example compiles; in tests/test.rs, replace the invalid Rust-2018 visibility pub(in visibility) with an absolute path like pub(in crate::visibility) (use the correct full crate-rooted path if visibility is nested); also replace the unnecessary std::mem::transmute::<i32, u32>(-1) with a simple cast -1i32 as u32 (and drop any now-unused transmute import) to satisfy #![deny(warnings)]; then rebuild and verify with cargo build --all-features and cargo test --all-features.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1Pbzkx58Hf4jz9FGDAODOWyaUJhdoEc9D/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1TvmwSGd0Je-ZZ97T-9prkaO3mhNz7YKX?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A had a truncated response with a 'More' button issue, so the delivery was incomplete. Because of that, it didn’t provide a fully usable codebase or a clean verification path, and it fell short of the prompt’s requirements. Model B produced a final codebase that compiled without errors and followed the prompts (resettable-lazy with OnceLock/OnceCell, registry, #[lazy_drop], reset/reset_all/DropGuard). However, after several follow-ups it still showed runtime/usage issues in the example: the #[lazy_drop] attribute wasn’t recognized in scope (reported as a function-like macro import), and COUNTER.try_get() was missing (no method named 'try_get'). These indicate attribute wiring and API exposure gaps in the example path."
+    }
+  ]
+}
