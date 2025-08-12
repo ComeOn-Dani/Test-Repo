@@ -1,0 +1,120 @@
+{
+
+    "hfi_id": "bdab856f-f27a-4e41-9e29-a306b441cac3",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "7ff86496043eb9a402f909d120df422674fe6c6c",
+    "jira": "ANTHS-24314",
+    "root_gdrive": "https://drive.google.com/drive/folders/1eEIiqlVvxssi7_NFZty0ra-jIql0lWSj?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1-Xx9G7Eua_sJLuILaQzdhEgllohCtGwK/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Implements the exact type signatures (Sequence[str] / Optional[Sequence[QueryParams]]), keeps keyword-only overloads, and returns precise tuples when incl_column_names=True. Clean docstrings and iteration over any Sequence. Misses the “provide updated tar” requirement, but the code itself is correct. Correct typing and overloads as requested; clear docstrings; iterates generic Sequence; no unnecessary runtime changes.",
+        "cons": "Does not package/provide the requested updated tar; otherwise largely compliant.No required tarball/artifact was produced. QueryParams = Union[Sequence, Dict] is broad (strings are Sequences) and wrappers still use List[...] instead of Sequence[...]; could widen to Mapping for dicts. Minor clarity nits (e.g., empty hdict semantics) and annotations still allow str where runtime then rejects."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/jbexta/AgentPilot",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor src/utils/sql.py to remove DB_FILEPATH and WRITE_TO_COPY globals and add a thread-safe SqlClient class with context-managed connections and transactions, without new dependencies. Combine execute, get_results, get_scalar, and execute_multiple into one execute method with consistent parameters and modes. Fix cursor.description access before closing, standardize return values and errors, and include type hints and docstrings. Keep existing functions as simple wrappers over the new client to maintain current behavior.",
+            "response_time_seconds": 481,
+            "pdf_link": "https://drive.google.com/file/d/1L9EB3A3LWVIjidRsdyiqUM2lzslaf5Ku/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1uUvuiwtrCngLz-uLcbHtAclwOunPhrVj?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 0,
+                "naming_clarity": 2,
+                "organization_modularity": 0,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,           
+            "comment": "Model A is better.It removes DB_FILEPATH/WRITE_TO_COPY globals, adds a thread-safe SqlClient with context-managed connections/transactions, unifies query paths via a single execute(), fixes cursor.description timing, and keeps legacy functions as thin wrappers with type hints/docstrings.But Still ships a separate execute_multiple() (not fully folded into execute()), and its transaction model is simpler (no nested TX via thread-local).Model B- Solid SqlClient with thread-local connection reuse and nested transaction support; supports fetchmany and hdict for fetchone; wrappers preserved; type hints present.Does not remove the DB_FILEPATH/WRITE_TO_COPY globals (even reintroduces sql_thread_lock), so it diverges from the prompt’s core requirement; also keeps execute_multiple() separate and adds extra API surface not requested."
+        },
+        {
+            "prompt": "Merge execute_multiple into SqlClient.execute with a ‘many’ mode for running multiple (query, params) in one transaction, removing the separate method and updating the legacy wrapper to use it. Eliminate global variables, use instance state, always read cursor.description before closing, and standardize returns/errors with improved type hints/docstrings.",
+            "response_time_seconds": 190,
+            "pdf_link": "https://drive.google.com/file/d/1s1hRfA5i1sEbLMN05dtkzrHqJ7PE1oGl/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Su7fOeEFCjBIWbplRc4Eg2oj-JBypp5h?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A implements a true 'many' mode with transactional execution and input validation; removes the class-level execute_multiple and updates the legacy wrapper to call mode='many'. Drops the DB_FILEPATH/WRITE_TO_COPY globals in favor of per-instance state, reads cursor.description before closing, and standardizes returns. Type hints and docstrings are clear and comprehensive.But it Still uses a module-level _global_client for wrappers (not harmful, but worth noting).Model B adds 'many' mode and rewires the legacy wrapper to use it; keeps signatures stable and adds basic validation.Likely retains the DB_FILEPATH/WRITE_TO_COPY globals from earlier code; doesn’t clearly ensure cursor.description is read before closing; docstrings/type hints are only partially updated; standardization of returns/errors is uneven."
+        },
+        {
+            "prompt": "Update SqlClient.execute in src/utils/sql.py to return (result, column_names) when incl_column_names=True for all fetchall return types (rows/list/dict/hdict/tuple), matching the legacy get_results behavior. Keep the ‘many’ mode and instance-only state, capture cursor.description before closing, and update docstrings/type hints to reflect this.",
+            "response_time_seconds": 404,
+            "pdf_link": "https://drive.google.com/file/d/1c94ca0L4F8hhKXtqySRW2LQE1mcYB6we/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Z4vca6kBYS3T3lKLXzPfsi3ik8jAb912?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is best as it implements (result, column_names) for all fetchall return types and preserves “many” mode cleanly. Docstrings and wrapper docs are updated to reflect the new contract, making the API predictable. Minor nit: it doesn’t tighten the return type annotation to a tuple when incl_column_names=True."
+        },
+        {
+            "prompt": "Enhance SqlClient.execute type hints using typing.overloads to return Tuple[ResultT, List[str]] when fetchall and incl_column_names=True, otherwise just ResultT. Maintain ‘many’ mode, instance-only state, read cursor.description before closing, and update docstrings/wrapper docs to match without changing behavior.",
+            "response_time_seconds": 361,
+            "pdf_link": "https://drive.google.com/file/d/1gTSFP1O0gBaetFvNVo7j3cp76MgU_Gtv/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14IXs_LvhlpaJPzom0xgx8mZc1EbSjNYD?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is best as it adds precise @overloads for execute and the wrappers (get_results, get_scalar), so incl_column_names=True returns Tuple[ResultT, List[str]] everywhere. It reads cursor.description before fetch/close, preserves ‘many’ mode, and syncs docs. Minor nits: an unused TypeVar and the ‘many’ params are typed as Sequence while runtime expects a list.precise tuple typing across API; keyword-only overloads avoid signature pitfalls; behavior unchanged; solid docs.  unused TypeVar; slight type/runtime mismatch for ‘many’ params; keeps a module-level singleton (arguably not ‘instance-only’)."
+        },
+        {
+            "prompt": "Simplify SqlClient.execute: remove unused TypeVar T, use query: Sequence[str] and params: Optional[Sequence[QueryParams]] for ‘many’ mode, drop isinstance(..., list) check, and iterate any Sequence directly. Keep overloads keyword-only, ensure get_results/get_scalar return Tuple[ResultT, List[str]] when incl_column_names=True, and update docstrings to match without runtime changes and also provide the updated tar file with all the changed files and unchanged files",
+            "response_time_seconds": 381,
+            "pdf_link": "https://drive.google.com/file/d/12ltCtZyEIPvqhxEBDYNGf70flFUj2CTt/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14L3PvS1ONtIc7J2c1APeYNS4sE4Arkdf?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is best: Implements the exact type signatures (Sequence[str] / Optional[Sequence[QueryParams]]), keeps keyword-only overloads, and returns precise tuples when incl_column_names=True. Clean docstrings and iteration over any Sequence. Misses the “provide updated tar” requirement, but the code itself is correct.Model A Attempts overload precision; documents behavior; removes list-type guard.Wrong QueryParams alias (includes Optional); final copy step reverts changes; deliverable integrity questionable.Model B :Correct typing and overloads as requested; clear docstrings; iterates generic Sequence; no unnecessary runtime changes.But Does not package/provide the requested updated tar; otherwise largely compliant."
+        }
+    ]
+}

@@ -1,0 +1,100 @@
+{
+    "hfi_id": "51e47632-bf72-4162-b7db-8e5764794f67",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "17ca3894b5f2b1957f7255bd8a805b3f68e5e17c",
+    "jira": "ANTHS-24383",
+    "root_gdrive": "https://drive.google.com/drive/folders/17rn1dZFfjhpTbcJSuVxJi7XXViWCp-8u?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1VdzbIum16hpThZ7g-fmfNMYY2K4K5w0h&usp=drive_copy",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "Mathematically accurate exponential backoff (baseDelay * 2^retryCount). All requested backoff strategies (fixed, exponential, custom) implemented. No breaking changes, existing code works unchanged. Graceful fallbacks, input validation with actionable error messages. Proper bounds checking, overflow protection, timeout limits. ",
+        "cons": "Increased Complexity: Adds ~500+ lines of code across multiple files. More configuration options increase maintenance burden. Overlapping delay and backoff options might confuse newcomers. Extensive JSDoc increases bundle size and might overwhelm some IDEs.  Timing-based tests might be flaky in CI environments.  Additional validation and function calls add minimal performance cost."
+    },
+    "worker_id":"christina.b@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/sindresorhus/ky",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Extend Ky’s retry option to add a precise backoff strategy that governs retry delay computation. Introduce backoff?: 'fixed' | 'exponential' | ((retryCount: number) => number) where 'fixed' preserves current behavior and 'exponential' computes delay = baseDelay * 2^retryCount with optional jitter; treat retry.delay (number or function) as the baseDelay, and when backoff is provided it takes precedence for scheduling while retry.delay supplies only the base. Update type definitions so RetryOptions includes backoff and, for 'exponential', an optional jitter?: boolean. Refactor the internal delay path so all retries call a single resolver that applies method/status matching and retryLimit exactly as today. Enforce validation and fallbacks: clamp negative or non-finite delays to 0, cap to a safe timeout upper bound, and if a custom function returns invalid values, fall back to the last valid computed delay (or the fixed default). Default behavior must remain unchanged when backoff is omitted. Verify that delays evolve correctly across attempts for all three modes, that precedence with existing retry.delay works as specified, and that error messages for invalid configuration are actionable.",
+            "response_time_seconds": 1032,
+            "pdf_link": "https://drive.google.com/file/d/1vzaYF2zGZqCw4EOABNlDkU5fdoBT1Xpd/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1mWbSfNmTvJtdOUufqB6HtpeltSpXrfbR?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": 3,
+                "error_handling": 5,
+                "documentation": 2,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "While Model A has superior documentation and examples, the mathematical error in the core exponential backoff calculation is a critical flaw that would cause incorrect behavior in production. Model B's correct implementation, combined with better testing and architecture, makes it the better choice despite having less comprehensive documentation."
+        },
+        {
+            "prompt": "Fix the TypeScript compilation error in source/utils/normalize.ts. The `defaultRetryOptions` object explicitly assigns `backoff: undefined`, but the type system with `exactOptionalPropertyTypes: true` expects optional properties to either be present with a valid value or omitted entirely.",
+            "response_time_seconds": 135,
+            "pdf_link": "https://drive.google.com/file/d/1WUsENx_WYcVjZG-cJE0gvE3jdMEE08sr/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1DLiG8ynzARej2UGrnh2xhR8s1_43y_DI?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic":  -1,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": -1,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "The implementations are virtually identical in functionality, correctness, and overall quality. The only meaningful difference is that Implementation A includes an unnecessary redundant check || retryOptions.backoff === undefined in the backoff utility. Since !retryOptions.backoff already handles the undefined case in JavaScript/TypeScript, the additional check is superfluous and slightly reduces code clarity. Implementation B's more concise condition represents better code hygiene and follows the principle of avoiding redundant logic."
+        },
+        {
+            "prompt": "Correct the exponential backoff formula in source/utils/backoff.ts to match the specification.",
+            "response_time_seconds": 260,
+            "pdf_link": "https://drive.google.com/file/d/1OxHWgKAfx_UAG-MIBs2N8-Myz1c4eUjw/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1TKw7s-7kJBxGqxSLoR1DCulKU4qAbjPM?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": -1,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is slightly better primarily due to superior documentation quality. Both solutions implement identical, working code with proper backoff strategies, error handling, and type definitions. However, Model A provides more comprehensive documentation that clearly communicates what was implemented and resolved, including detailed before/after comparisons and impact analysis. Model B's documentation identifies issues but doesn't clearly indicate resolution, which could create confusion during code review. From a maintainability and code review perspective, Model A's clearer documentation makes it the better choice."
+        },
+        {
+            "prompt": "Document that hooks are executed serially and may impact performance if many are registered. Add explicit JSDoc documentation for all public methods in the Ky class, especially for API consumers.",
+            "response_time_seconds": 1,
+            "pdf_link": "https://drive.google.com/file/d/1nq-TGCRGnDSAM2ze_LPnFCKIYOCsD1i1/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1yP0aBitTB0FZ7phCRVjhPtC-Kia4qi-Y?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic":  -1,
+                "naming_clarity":  -1,
+                "organization_modularity": -1,
+                "interface_design":  -1,
+                "error_handling":  -1,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Answer B is superior due to its comprehensive JSDoc documentation approach. While both implementations have identical core functionality, Answer B provides significantly better developer experience"
+        }
+    ]
+}
