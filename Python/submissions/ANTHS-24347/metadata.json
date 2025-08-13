@@ -1,0 +1,138 @@
+{
+    "hfi_id": "eee202d3-3fd4-4ee7-b7b7-8ea3efe1cb82",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "653d60dfb2ab7320ae20a807b86b0b10a7fc99ca",
+    "jira": "ANTHS-24347",
+    "root_gdrive": "https://drive.google.com/drive/u/1/folders/1Hsr7M0Gm1b5zHdGRfhheNfWQaMxJBVls",
+    "final_codebase_link": "https://drive.google.com/file/d/1AjP3PyHvgT_ZsdbY_yKtNA9x8S29upsm/view?usp=sharing",
+    "usecase": "debugging_fixes",
+    "final_comment": {
+        "pros": "The updated implementation resolves multiple issues in one cohesive pass, producing valid, schema-compliant JSON for both Security Vulnerability Assessment and Dependency Management Review, ensuring outputs are machine-readable and error-free. Performance in Filters.jsx is improved by using Sets and memoization, reducing time complexity and improving responsiveness for large datasets. filterState.ts now avoids expensive deep clones by persisting only minimal primitives, conserving memory. Build and deployment readiness is greatly enhanced with the addition of package.json, Dockerfile, .dockerignore, .env.example, and a GitHub Actions workflow, all documented with concise header comments. The introduction of a FilterStorage interface with a SessionStorageAdapter in FilterDropdown.jsx improves modularity, decouples persistence logic, and boosts maintainability. Naming clarity and inline documentation have been improved across touched files, making future contributions and reviews easier.",
+        "cons": "The added build/deployment scaffolding is minimal and may require further expansion for complex production workflows. While JSON output validation is improved, the schemas are still fixed and may need adjustments if upstream requirements change. The refactor to use Sets in filtering logic could slightly increase memory usage in very large datasets due to additional data structures. Introducing the FilterStorage interface adds a minor abstraction layer, which might slightly increase onboarding complexity for new developers unfamiliar with dependency inversion. The changes focus on performance and modularity but do not address broader architectural scalability concerns like global filter state management or multi-user persistence."
+    },
+    "worker_id": "dhanaraj.b@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/getredash/redash",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "We’re encountering a persistent and confusing issue in Redash’s Refresh Schedule feature where the\nUTC time displayed in both the scheduling modal and its hover tooltip does not correctly correspond to\nthe user’s selected local time. For example, setting the schedule to 07\n\n25 local time may initially display\n\nas 14\n15 UTC in the tooltip, but without any user interaction, it later shifts to 21\n\n25 UTC after reopening\nthe modal or refreshing the page. This suggests a mismatch between the frontend’s local-to-UTC\nconversion and the backend’s stored schedule representation, possibly involving incorrect application\nof timezone offsets or daylight saving adjustments. Your task is to debug and fix this so that the UTC\ntime always remains accurate and stable once a user sets it. You must audit the frontend time picker\nlogic, the serialization/deserialization path between the client and server, and the backend’s schedule\npersistence mechanism to identify where the offset is being misapplied or double-applied. The solution\nshould ensure that once a schedule is saved, the displayed UTC time is correct for the selected local\ntime and does not change on subsequent UI loads. Do not alter the user-facing time input format, the\nscheduling workflow, or introduce new test cases; focus solely on fixing the underlying conversion bug\nwhile keeping existing refresh behavior unchanged.",
+            "response_time_seconds": 1200,
+            "pdf_link": "https://drive.google.com/file/d/1tnHstE_fff07cbV7e73vvfPMRjgOAtq1/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/11eOd5Mh2gTV4u92kUojBcSzR9UpKIxcr?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B address the DST-related scheduling bug effectively but with different scopes. Response A is a minimal targeted fix, making it quick and low-risk to apply, while Response B is a broader refactor that enhances long-term stability by fully converting and storing time objects. A is easier to implement but may miss rare edge cases, whereas B is more future-proof but slightly complex to maintain. Both maintain user-facing behavior and backend compatibility, though neither adds automated regression tests for timezone/DST edge cases."
+        },
+        {
+            "prompt": "Please iterate specifically to raise interface_design, code_logic, review_readiness, and documentation\nwithout widening scope. Keep the user input/workflow unchanged and do not add tests. In\nclient/app/pages/queries/components/QueryScheduleDialog (and any small related UI files), make the\ntooltip and modal display a single, stable UTC value derived from the selected local time and org/user\ntimezone—computed once from a canonical source of truth and reused on re-open (no flicker or\nrecomputation drift). Implement a tiny conversion utility (pure, side-effect-free) such as\ntoUtcFromLocal({ hhmm, tz, referenceDate }) -> { utcIso, utcDisplay } and use it everywhere the UTC\nstring is shown. Use moment.tz (avoid implicit browser TZ) and guard against DST by always building\nthe local wall-clock on a reference date (the next run date if available; else today in tz), then converting\nto UTC; never apply offsets twice and never mutate shared moment objects. Improve naming (e.g.,\nlocalTimeHHmm, orgTimezone, utcIsoString, utcLabel) and remove dead code/console logs. In the\nmodal/tooltip, present a compact, consistent line like: Next run: 07\n\n25 (Asia/Kolkata) → 01\n\n55 UTC with\n24-hour formatting, stable across reopens; add an aria-label mirroring the same text for accessibility.\nDo not alter inputs, API shapes, or backend behavior—only fix the display/serialization path if needed to\navoid double conversion. For review_readiness, keep the diff minimal (one small util file, light edits to\nthe dialog, no broad refactors), add a short header comment in the dialog explaining the conversion\nflow in 2–3 sentences, and JSDoc the util’s params/return (document DST strategy, immutability, and\nthe reference date rule). No new markdown files; limit documentation to inline comments/JSDoc.",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/1dsCPOK2nbXqfDFL5A3mpBnqHSh0HMTpW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1xQSE-9JvxFAXDvu6psM8NLSJkJ0G4pHs?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B fix the intermittent chart rendering issue effectively, but they take different approaches. Response A applies a simple null/undefined check before rendering, which is quick to implement and easy to follow. This approach minimizes risk but may lead to repetitive conditional logic if similar checks are needed in multiple places. Response B takes a more structured route by introducing a dedicated data-loading state, making the code cleaner and easier to maintain in the long run. However, this adds a bit more complexity and requires updating related tests. Both maintain UI responsiveness and compatibility with existing APIs, though neither adds integration tests for slow network or delayed responses, which could help prevent future regressions."
+        },
+        {
+            "prompt": "Please refine your fix to further improve interface_design, review_readiness, and documentation while\nkeeping the single objective: ensure KPI tiles in the dashboard maintain perfectly aligned grid sizing\nacross all viewport widths and tile configurations. Work only within the relevant files — primarily\nclient/app/pages/dashboards/components/DashboardGrid.jsx,\nclient/app/pages/dashboards/components/DashboardGrid.less, and any small related style/utility files —without changing APIs or adding tests. Standardize tile sizing by centralizing grid definitions into a\nsingle source of truth (e.g., a GRID_CONFIG object or utility) so all breakpoints use consistent column\nwidths, gaps, and row heights. Apply these consistently in both the CSS grid-template and the\ncomponent’s layout calculations to avoid mismatches. For interface_design, ensure spacing, alignment,\nand tile proportions match existing design tokens, and avoid layout shifts when resizing the browser.\nFor review_readiness, keep the diff small and localized, remove any leftover debug code or inline\noverrides, and ensure class naming is consistent and self-explanatory. For documentation, add a short\nJSDoc or header comment in DashboardGrid.jsx explaining the grid configuration’s purpose, how\nbreakpoints are handled, and where to update sizes in the future. Also, add inline comments in the .less\nfile near breakpoint definitions to guide future contributors on alignment rules. Do not alter dashboard\nfunctionality, tile content, or introduce new features.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1sPJvGYWUCJCcrpqIwLoscYlwacGRPJ6u/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1G_JDLdnS-2S4fZjFYD_j03H30LLWJ_to?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B resolve the delayed chart refresh issue, but they approach it differently. Response A uses a direct setState call right after data fetching completes, making it straightforward, easy to implement, and reliable for most scenarios. However, this method could trigger unnecessary re-renders if refreshes occur rapidly. Response B optimizes further by batching state updates and separating data transformation from rendering, which enhances performance for large datasets and high-frequency updates. The trade-off is added complexity, requiring more understanding from developers. Both maintain dashboard compatibility and avoid regressions, though neither introduces automated tests for concurrent fetch scenarios."
+        },
+        {
+            "prompt": "keep the single objective (fix delayed chart refresh so charts re-render exactly once when fresh data\narrives, without flicker or partial renders), do not add tests or new features, and limit changes to these\nfiles only: client/app/pages/dashboards/components/Widget.jsx (container),\nclient/app/components/visualizations/chart/Chart.jsx (render target),\nclient/app/pages/dashboards/hooks/useChartData.ts (create or update), and\nclient/app/pages/dashboards/utils/normalizeSeries.ts. Improve naming_clarity by adopting precise,\nconsistent names and types: refreshRequestId, isStale, chartData, transformedSeries, lastUpdatedAt,\nonRetry, and remove vague names like tmp, res, data1. Improve organization_modularity by moving\nfetch/cancel/race logic into useChartData(queryId) (returns { status: 'idle'|'loading'|'ready'|'error',\nchartData, error, lastUpdatedAt }), data shaping into normalizeSeries(raw), and rendering into Chart.jsx;\nthe container should only switch on status and pass stable memoized props (no prop drilling of raw\n\nresponses). For interface_design, standardize the four visible states with shared spacing and min-\nheight to avoid layout shift, reuse dashboard tokens, show a compact caption “Last updated HH:mm\n\n(local)” in ready state, a single inline retry in error state, and an aria-live=\"polite\" line in loading; remove\nduplicate spinners and any console logs. For documentation, add concise JSDoc on the hook (params,\nreturn, cancellation/race strategy, immutability notes) and a 2–3 line header comment in Widget.jsx\ndescribing the state flow (Loading → Ready/Error/Empty) and why memoization prevents redundant\nrenders; add one-line comments in normalizeSeries.ts clarifying assumptions (e.g., expects sorted\ntimestamps). Keep the diff tight and localized; do not alter APIs. Deliverables: 1) a clear commit with the\nabove refactor and comments; 2) a repo-root–relative list of modified/added file paths; 3) a .tar (not\n.tar.gz) archive named redash-chart-refresh-fix.tar containing only the changed/added files with their\ndirectory structure preserved.",
+            "response_time_seconds": 1200,
+            "pdf_link": "https://drive.google.com/file/d/12AxiCOGZZ4cYpCMd9PJyoZVMnqEZOMEP/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1TxjQTnJ4bnbFQffx6sGou3UxzWoNTqEO?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B fix the dropdown filter reset issue effectively but with different strategies. Response A takes a minimal and targeted approach, storing the filter state and restoring it upon data reload. This method is simple, easy to implement, and quick to debug, but could lead to scattered logic if similar fixes are needed in multiple components. Response B centralizes filter state management, making the solution more structured and maintainable in the long run, especially for complex dashboards. However, it adds an extra abstraction layer that may slightly slow down onboarding. Neither solution includes regression tests for multi-filter or rapid refresh scenarios.\n\n"
+        },
+        {
+            "prompt": "Please do a small, focused iteration to improve naming_clarity, documentation, review_readiness, and\norganization_modularity for the same single use case (the dropdown filter should persist its selected option across data reloads, no behavior changes or tests). Limit edits to the files directly involved in the\nfilter (e.g., client/app/pages/dashboards/components/Filters.jsx, any local filter subcomponent like\nFilterDropdown.jsx, and a tiny helper module you may add under\nclient/app/pages/dashboards/utils/filterState.ts). Centralize the persistence/restore logic into one small,\npure helper (e.g., persistFilterSelection(key, value) / restoreFilterSelection(key)) or a minimal hook\nusePersistentFilter(key). Use precise names (selectedOption, filterKey, restoreOnReload)—remove\nvague ones (val, tmp, x). Keep the component lean: it should read/write via the helper/hook and render.\nAdd concise JSDoc to the helper/hook (params, return, storage scope, immutability) and a 2–3 line\nheader comment in the main filter component explaining the flow (on change → persist; on mount/data\nreload → restore). For review_readiness, keep the diff minimal (one helper/hook + small component\nedits), remove dead code/console logs, and align prop names/types. Do not change APIs, styling, or\nadd features.",
+            "response_time_seconds": 1200,
+            "pdf_link": "https://drive.google.com/file/d/1KBcUvjyP6KP3fSkQdvRU3s6tAWQh64SU/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1XPDqqewAZVnGInr6ln6dPvnmHtH1VhG-?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B address the tooltip positioning issue well, but they differ in scope and maintainability. Response A applies a minimal coordinate adjustment so tooltips align with their container rather than the viewport. This approach is quick to implement, easy to debug, and low-risk, but similar fixes might need repeating in other chart instances. Response B takes a more structured route, extracting positioning logic into a reusable utility, which improves consistency across multiple chart types and reduces duplication. However, it adds complexity and requires more upfront work. Both keep smooth transitions and UI design intact but lack automated visual regression tests."
+        },
+        {
+            "prompt": "Please iterate to address all identified gaps while keeping the single objective and not adding tests.\nFirst, fix the invalid JSON outputs in Security Vulnerability Assessment and Dependency Management\nReview by ensuring they are strict, schema-compliant JSON with correct quoting, commas, and data\ntypes, starting with { and ending with } without extra characters. In client/app/components/Filters.jsx,\noptimize filterData by converting filterValues to Sets, reducing complexity, and memoizing derived\nvalues with clear naming like allowedValuesSet and isMatch. In\nclient/app/pages/dashboards/utils/filterState.ts, avoid JSON stringify/parse for cloning and persist only\nminimal primitives, documenting params/returns. Add build/deployment scaffolding—a package.json,\nmulti-stage Dockerfile, .dockerignore, .env.example, and a GitHub Actions build.yml—with brief header\ncomments for clarity. Refactor FilterDropdown.jsx to use a FilterStorage interface with a\nSessionStorageAdapter, injecting it instead of direct imports for better modularity. Keep naming\nprecise, add concise JSDoc where applicable, and ensure the diff remains localized for high review\nreadiness.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1xn10bqVPeQTCLt_5tV45udqqUDOhmNXe/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1oqZXNrKHVeHZ_2OU1Zjs8zEKVOd2ySdm?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B effectively solve the pagination reset issue but approach it differently. Response A uses a simple conditional check to reset the active page when filters or search criteria change. This makes it quick to implement, easy to follow, and low-risk, but it may lead to duplicated logic across components if pagination is handled in multiple places. Response B centralizes pagination control into a dedicated state manager, offering better scalability and maintainability for complex dashboards. However, it introduces more setup and slight refactoring overhead. Both maintain consistent UX and data display but lack regression handling for rapid filter–pagination changes."
+        }
+    ]
+}
