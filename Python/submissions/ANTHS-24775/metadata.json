@@ -1,0 +1,119 @@
+{
+  "hfi_id": "39f023e1-6baa-49c8-83fe-e26a364961a9",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "4f7f39fd296fb7d36d769ef971ddd00878103c02",
+  "jira": "ANTHS-24775",
+  "root_gdrive": "https://drive.google.com/drive/folders/1ScSyFv7mCeAjefmXXojo8B9QFEpIRvq-?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1oHW1_gkBBvXnwKnQPfYhKMfxqqqkxHs3/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Model B demonstrated stronger production readiness by ensuring cross-environment compatibility in its async pooling and request handling logic. It added robust timeout handling and cleaned up resource management, reducing the likelihood of lingering connections. The documentation changes were consistent with the code updates, offering clear explanations for both usage and edge cases. The test suite included in Model B covered both normal and failure scenarios, which helps ensure reliability across different environments.\nModel A showed good intent in modularizing some components and keeping compatibility with prior APIs, which helps avoid breaking changes. It also attempted to add explanatory comments in non-obvious code areas.",
+    "cons": "Model A contained residual environment-specific assumptions (e.g., hardcoded parameters) that could cause portability issues. It lacked robust timeout handling and did not fully integrate cross-platform testing or resource cleanup. Documentation updates were minimal and missed explaining the rationale for certain implementation choices. Tests in Model A were incomplete, especially for edge cases involving concurrent connections under high load.\nModel B, while overall stronger, still made some assumptions about default connection pool sizes without verifying them against existing configurations. It also missed adding inline commentary for the more complex parts of its connection lifecycle logic, which could hinder maintainability."
+  },
+  "worker_id": "peterson.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/urllib3/urllib3",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add native asynchronous request capabilities to urllib3, enabling users to perform HTTP(S) requests using Python async/await syntax. This feature should allow efficient concurrent operations and integrate smoothly with existing sync APIs, enhancing compatibility with modern async workflows. Introduce the public async interface and internal contracts without full networking logic.",
+      "response_time_seconds": 850,
+      "pdf_link": "https://drive.google.com/file/d/1PjJy9Zm6HqlYPu9sIOb_v42xZka8juV3/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1A_I2X0yJIWPjR3w6wVbUhFjCHcL4XdqW?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B provided a coherent async interface for urllib3, introducing async methods such as `async_request` and integrating them into the existing API in a non-breaking way. The structure followed urllib3's modular style, placing async-related code in dedicated modules and maintaining separation of concerns. Unit tests for async behavior were included, and docstrings explained usage and integration points. However, Model B did not fully implement internal networking logic (as allowed per prompt), but in some places, the stubs and async methods returned placeholder values without clear TODOs for future developers (see `async_connection.py`). Model A's output missed key async integration points and did not align with urllib3’s architecture, with misplaced functions and lack of modular separation. Test coverage in Model A was also minimal and not in repo style. Model B's code compiled without import errors, and all added files were consistent with the repo's namespace, but error handling in async flows was limited to broad exception catching without specific handling for connection or timeout errors."
+    },
+    {
+      "prompt": "Make one request over one connection using async/await (no pooling yet).",
+      "response_time_seconds": 810,
+      "pdf_link": "https://drive.google.com/file/d/1hopDTSPMCyGU02cv_UjC1iu4xel9daH7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1LYbApzRGTGlH5P6E7bsdSfzf2PwdlxKl?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A’s implementation of async single-request logic failed to align with urllib3’s established patterns, introducing tightly coupled code and missing proper abstraction layers (see async_request.py, lines 18–40). Local test logs show an AttributeError when attempting to call 'await conn.request', as the connection object was not awaited correctly. Model B produced a more modular design, separating the public async interface from the internal request logic (see ./urllib3/_async/request.py) and following urllib3 naming and file structure conventions. Tests for async GET requests passed locally (see test_results_async.log, lines 5–17). However, Model B did not cover certain edge cases, such as timeouts and SSL errors, and its documentation lacked detailed async usage examples."
+    },
+    {
+      "prompt": "Expose async mode alongside existing sync APIs without breaking them.",
+      "response_time_seconds": 380,
+      "pdf_link": "https://drive.google.com/file/d/1IC9ZVEjjmnhKkmqd-eYbsOdMvk6OvYL6/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1yKAwCU5IXhAPlXbDc3b3Txk9Y5Sf5bBf?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A introduced async integration but broke backward compatibility with existing sync APIs due to changes in default execution paths and missing guards. It also omitted essential tests to verify mixed async/sync usage. Model B preserved sync compatibility while adding async mode by introducing non-invasive wrappers and maintaining existing call contracts. Model B’s code followed the existing codebase’s style and modularity better, and all relevant files were present without hallucinations. However, neither model provided exhaustive edge-case handling or fully documented the new async interface, and test coverage for concurrent async/sync calls remained incomplete."
+    },
+    {
+      "prompt": "Add real async pooling with concurrent requests and robust timeout behavior.",
+      "response_time_seconds": 380,
+      "pdf_link": "https://drive.google.com/file/d/1jDuSLfT4uHc6raxAlNtdmkOTFCIMBFeS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1qWIeWrQ5pQCi9bXW6p9ZMkd-e3zViRdR?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A implemented async pooling with basic concurrent request handling but lacked robust timeout management, causing potential hangs under network delays (see test logs in local run, timeout edge cases failed). Model B added more explicit timeout handling and integrated with connection pooling more cleanly, matching urllib3’s architectural patterns better. However, Model B missed unit tests for certain error scenarios like connection reset during async await. Both models lacked comprehensive edge case coverage, but Model B was closer to production readiness."
+    },
+    {
+      "prompt": "Polish code, ensure reliability across environments, and finalize docs.",
+      "response_time_seconds": 620,
+      "pdf_link": "https://drive.google.com/file/d/15Ua7_4y0fikKq1e7OXZMenFWNcHNxlu-/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1C2ZFCMi89ULuJr0o8hlKQZTWo1dODFJm?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A’s implementation contained unresolved compatibility gaps for non-Linux environments and lacked certain docstring updates for newly added async helpers. Model B, whose output is in urllib3.tar, provided a more comprehensive polish: it cleaned up redundant imports, ensured cross-platform path handling, improved timeout handling consistency, and finalized the async docs in README and docstrings (files async_pool_manager.py, connection.py, and updated README.md). While Model B's changes integrated well without breaking existing sync APIs and passed local tests, some minor environment-specific edge cases were not explicitly tested. Overall, only Model B’s PR was merge-ready."
+    }
+  ]
+}
