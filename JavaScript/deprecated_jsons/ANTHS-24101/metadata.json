@@ -1,0 +1,179 @@
+{
+  "uuid": "2d72c2d9-7819-455a-8d35-f5d32d386123",
+  "hfi_id": "2d72c2d9-7819-455a-8d35-f5d32d386123",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "72cae181ecf15b85787b9fe3bb14000d80a6b2df",
+  "jira": "ANTHS-24101",
+  "root_gdrive": "https://drive.google.com/drive/folders/1o0QIpoY99F0OplUYVVSBRiLut7Zm70ak",
+  "final_codebase_link": "https://drive.google.com/file/d/1sLCTuokDwbFKLzdhe79RB0ZLfmBGVXhC/view?usp=drive_link",
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/GLips/Figma-Context-MCP",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Please review '~/src/server.ts' file and trace the complete request/response flow for every endpoint ('POST /mcp', 'GET/DELETE /mcp', 'GET /sse', 'POST /messages'). Map how sessions are created, stored, reused, closed, and how progress-notification intervals are started and stopped. Based on that analysis, draft a concise architectural blueprint that splits the current “god file” into three abstractions, which would be TransportRegistry, ProgressNotifier, and ShutdownCoordinator, including TypeScript interface sketches and notes on where they will be injected in the Express stack. Flag any hidden coupling or error-handling gaps you discover, and outline how your design will preserve existing behaviour, minimise latency, and enable unit testing. Keep the blueprint short and focused.",
+      "response_time_seconds": 102,
+      "pdf_link": "https://drive.google.com/file/d/16JLDAi7iqRxHQaYxNHMInuXoCSWi5tr7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1EN_JH7PtIO0aYpagqbGEaGIkN7_O8bMj",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is better because it delivers a clear, focused analysis and interface sketches without the overly detailed implementations that go beyond the blueprint, making it concise and aligned with the requirements."
+    },
+    {
+      "prompt": "Please implement a standalone 'TransportRegistry' class in TypeScript (e.g. transportRegistry.ts) that encapsulates the StreamableHTTP and SSE transport maps, provides methods to register, retrieve, and remove transports by session ID, and supports a configurable TTL-based auto-cleanup of stale sessions. Refactor 'server.ts' so that all session lookups, additions, and deletions delegate to this registry instead of the existing global transports objects, while preserving the exact request/response behavior and JSON-RPC contracts.",
+      "response_time_seconds": 312,
+      "pdf_link": "https://drive.google.com/file/d/1NiCcKKN_cZZojT-3Q-EF5ub6IcGjnEyV/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1BqgjnfO7xVFJHKv4fGS4r9kJAkFauEKv",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 4,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better because it provides complete implementation details—including configurable TTL cleanup, comprehensive tests, and usage examples—making it immediately integratable and fully documented."
+    },
+    {
+      "prompt": "Please extract the handlers for 'POST /mcp', 'GET/DELETE /mcp', 'GET /sse', and 'POST /messages' into three dedicated router modules, (1) '~/routes/mcpRouter.ts', (2) '~/routes/sseRouter.ts', and (3) '~/routes/messagesRouter.ts', each accepting injected 'TransportRegistry' and 'McpServer' instances and exporting a configured Router. Implement a global async-error middleware that catches any thrown errors, logs details, and returns a JSON-RPC–compliant error response. Refactor 'server.ts' into a minimalist bootstrap that applies express.json(), mounts these routers on their respective paths, attaches the error middleware, and starts the HTTP server, all while preserving the exact endpoint behavior and contracts.",
+      "response_time_seconds": 252,
+      "pdf_link": "https://drive.google.com/file/d/1XoyVsTDMJTQLCBwBmSJ5GA2bnjGGZJX8/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1n-D2M9rblQq3WkNPj__aSYrzLUXtVQZc",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 4,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better because it delivers a more comprehensive and maintainable solution with a robust async-error middleware, including automatic handler wrapping and detailed JSON-RPC error mapping, that directly supports modular routers and preserves existing behavior."
+    },
+    {
+      "prompt": "Please implement a 'ProgressNotifier' class with methods to start and stop interval-based progress notifications for a given session ID and token, ensuring it tracks timers and performs cleanup when notified. Integrate this notifier into your MCP router via dependency injection so tests can substitute a mock, update the 'GET/DELETE /mcp' handlers to call 'notifier.stopProgress' and close transports on session termination, and add Jest tests that confirm notifications fire on 'POST /mcp', stop on session termination, and leave no active timers afterward.",
+      "response_time_seconds": 379,
+      "pdf_link": "https://drive.google.com/file/d/1BuScnPMBmt5ilW9-2-yPUXAOdIWLD2Mp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Yts-dU33Ep9qe_LGUoAvuVCnUuw3I3Dl",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is preferable because it defines a clear interface, provides a mock implementation, and includes comprehensive unit tests that verify correct timer management and cleanup."
+    },
+    {
+      "prompt": "Create Zod schemas (or equivalent custom guards) for every incoming DTO (initialization, request payloads, and metadata) and wire them into the routers so you never access 'req.body' unchecked. Extract header parsing into reusable helper functions that validate and normalize values like 'mcp-session-id'. Introduce TypeScript generics for the transport events so handlers and registries are fully typed end-to-end, and add JSDoc or export annotations on all public interfaces and functions. Finally, swap out ad-hoc 'Logger.log' calls for a centralized Winston logger configured for structured JSON output, inject a per-request correlation ID from the 'TransportRegistry' into every log entry, and share that configuration across all modules.",
+      "response_time_seconds": 533,
+      "pdf_link": "https://drive.google.com/file/d/1Kxo_LX2lUQp6KpXkm7oZBrpQgLEZ52nJ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/184xjmXVmRY1GeC_Rq3HyzjcEWE7nM9Hv",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is stronger solution because it not only delivers the requested validation, typing, and logging layers but also comes with comprehensive Jest tests, clear modularization, and extensive documentation, making it more maintainable."
+    },
+    {
+      "prompt": "Please benchmark the refactored server using Autocannon at 100 RPS and compare the p95 latency to our baseline. If it drifts by more than 3 percent, fire up a profiler to identify and optimize any hotspots. Once performance is stable, finish writing JSDoc comments, regenerate the API reference docs, and update the README with a fresh architecture diagram. Finally, run the full CI pipeline (npm run build && npm run test) to ensure zero regressions, at least 85 percent coverage, and no lingering open handles.",
+      "response_time_seconds": 682,
+      "pdf_link": "https://drive.google.com/file/d/1ELAlCpkKdAVZs9VRgkwMXZFtN-ht70kk/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/11Rx4QYjdMys5O2kZ4aMID7LjA7NcpKVz",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 4,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Answer A is better because it fully implements every requested step, benchmarking, profiling, documentation, CI pipeline, and release tagging, whereas Answer B only covers benchmarking and lacks the rest."
+    },
+    {
+      "prompt": "Please perform a clean TypeScript build of the updated project. Let me know whether it compiles successfully. If it fails, paste the full compiler output and briefly explain the root causes.",
+      "response_time_seconds": 118,
+      "pdf_link": "https://drive.google.com/file/d/1zFXBhgqbdY6aGYhV7tw2xUfVsY0FmxoN/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1170cIutFzv2iwD_Wuh3zh_XYUNoddU1c",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "Build failed"
+    },
+    {
+      "prompt": "Please fix the build-related issues you found out and perform the clean Typescript build again.",
+      "response_time_seconds": 359,
+      "pdf_link": "https://drive.google.com/file/d/1oRO29PrYLs2P_VCGnLVs37_KBeUXuh68/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1VvMikgLCMi49gxprbv400VUsE1NKPk-2",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better as it provides a thorough, hands-on fix across all affected files (imports, console usage, TS config), along with scripts to verify and simulate the build, whereas Answer B is just a brief summary without concrete changes or tooling to prove correctness."
+    }
+  ]
+}
