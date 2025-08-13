@@ -1,0 +1,119 @@
+{
+    "hfi_id": "d5b985a3-f989-491a-aad0-48a12e8d15f6",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "9403ff2f182cedfd25c994abe124b74e8d00758e",
+    "jira": "ANTHS-24938",
+    "root_gdrive": "https://drive.google.com/drive/folders/1PyFIxnSe0ny26OxZjHtkP7u7uGqihVpb?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1Gjtsk10wLYpUGCHUFV7-y6DvenHzTjTS/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Robust Template Literal Handling: The model effectively addresses edge cases in template literals, preventing false positives in interpolated expressions (e.g., debug${var}). Smart Boundary Detection: Improved regex patterns handle symbols (e.g., debug@) and minified variable names without relying on brittle word boundaries (\b). Single-Pass Efficiency: The optimized single-pass algorithm maintains performance while checking for debug patterns, comments, and string contexts. Cleaner Interface: Simplified pattern compilation and context-aware matching make the API more intuitive.",
+        "cons": "Over-Reliance on Regex: Regex-based boundaries, though improved, could still fail for highly dynamic patterns (AST-based analysis would be more robust). Limited Fallback for Older JS Engines: The solution assumes support for lookbehind/lookahead regex, which might not work in all environments (e.g., older browsers)."
+    },
+    "worker_id": "caio.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/lit/lit",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the script `check-size.js` to separate concerns into three modules (sizeReader.mjs, sizeValidator.mjs, reporter.mjs) while maintaining identical output: Move hardcoded paths and limits to config/size-limits.json. Keep the existing string-based debug detection temporarily but mark it for future replacement. Ensure the Markdown report output remains exactly formatted as before.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1wBm7gZB2A-j_uPHZX12-e9U3VUGGTsP-/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1c5S29-KRJep5w5j8kTsLhEP5P0GPOMPh?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 4,
+                "error_handling": 2,
+                "documentation": 3,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is slightly preferred over Model B for this refactor task. Its class-based approach better matches the requested separation into three distinct modules, and the static methods provide clearer boundaries for the sizeReader responsibility. Model B's Map-based approach, while interesting, doesn't align as well with the specified output format requirements."
+        },
+      {
+            "prompt": "The current debug pattern matching uses a simple regex join (debugPatterns.join('|')), which could lead to false positives/negatives due to lack of word boundaries or context awareness. Improve the debug code detection in sizeValidator.mjs by: Adding word boundaries (\b) to debugPatterns regex to avoid partial matches (e.g., console matching consolelog). Supporting line comments (e.g., // debugger) by stripping comments before checking. Returning the specific file and line number where debug code was detected. Propose a revised checkDebugCode() implementation with these enhancements.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1KGI1ruAqxOlVEEr9S-5rKW4Sarz3f-_g/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1-OTit4T5DwnLpFJjt_STFsQbok4ApxXi?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 3,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": 5,
+                "error_handling": 3,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "While Model A offers more advanced debug pattern detection, Model B's implementation makes it the better choice for most practical applications. Model B achieves the core requirements with significantly less complexity, while Model A's additional sophistication comes at the cost of maintainability."
+        },
+      {
+            "prompt": "The line-by-line debug check in checkDebugCode processes the entire file content multiple times (splitting, then iterating). For large files, this could be inefficient. Refactor to use a single-pass algorithm that tracks line numbers while scanning, similar to how _stripComments operates.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1CkyRujUyw0oTeHiI-pKtZRoqL7wZoiIB/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1mWYdSiMu-hsDWHzEqV2-2H7GlPx316Qg?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred over Model A primarily for its cleaner architecture, which separates the pattern location tracking into a dedicated method (_findPatternInOriginalLine) and uses more intuitive state management. The null return pattern in Model B is more conventional for 'not found' cases. Both implementations successfully achieve single-pass scanning, but Model B's handling of column position calculation is more maintainable."
+        },
+      {
+            "prompt": "The string escape logic (if (char === stringDelimiter)) fails for edge cases like '\\' (escaped backslash before quote). Rewrite the string escape detection in _singlePassDebugCheck() to properly handle consecutive backslashes (e.g., '\\\\\\'). Use a backward scan to count escape characters, similar to the robust approach in _stripComments(). Maintain the single-pass performance constraint.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1EVyW_uqr9IaYKSjKUsNeXMLdxNTmYPhh/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1OdXCqy3dFuGJNR1xkbjwj1gbkQ7iG1zb?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 3,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its more robust string escape handling. The key difference is in _singlePassDebugCheck(), where Model B properly counts consecutive backslashes before string delimiters. Model A's implementation would fail for edge cases like '\\\\\\' (odd number of escaped backslashes before a quote)."
+        },
+      {
+            "prompt": "In checkDebugCode, the word boundary regex (\\b) causes: False negatives with patterns containing symbols (e.g., debug@). False positives in template literals (`debug${var}`). Modify the pattern compilation to: 1. Use smarter boundary detection. 2. Add context awareness for template literals. 3. Handle minified variable names better.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1NUxMI43iUEdPQ0k0YybNf7XLULCs8LUE/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1pb-HKs9iy_W-CSQ2LAimAvqLUq_0Yn1N?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 5,
+                "documentation": 3,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its more robust template literal handling and cleaner single-pass implementation, though Model A has better documentation. Model B's approach to pattern matching and error handling for edge cases, such as debug symbols and template literals, is particularly stronger. The main tradeoff is Model A's slightly better documentation versus Model B's superior runtime behavior."
+        }
+    ]
+}
