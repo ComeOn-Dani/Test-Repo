@@ -1,0 +1,100 @@
+{
+    "hfi_id": "42741e9a-f560-478b-891e-e1f34470d69b",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "17ca3894b5f2b1957f7255bd8a805b3f68e5e17c",
+    "jira": "ANTHS-24350",
+    "root_gdrive": "https://drive.google.com/drive/folders/12HzAZTKX0FTAA_LSKyP0TvPck9JDirH-?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1m6_GEAQDpaH7_cl0epSGww9aE-fLJt4T&usp=drive_copy",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The CoordinatedTimeoutFlowController demonstrates sophisticated request flow management with per-origin token pooling, exponential backoff queuing, and coordinated timeout handling. The implementation correctly fulfills all specified requirements including the RequestFlowController interface, stable AbortSignal provision, and proper lifecycle management. The code shows excellent separation of concerns with well-defined interfaces (FlowEvent, RequestMeta, RequestFlowController), comprehensive error handling with graceful degradation, and proper resource cleanup preventing memory leaks. The integration with Ky is seamless, preserving backward compatibility while adding flow control features.",
+        "cons": "The codebase contains excessive documentation files including demo.ts, usage-example.ts, and unnecessarily verbose comments throughout the implementation.  While comprehensive, this goes beyond production requirements and could be seen as documentation bloat for a core library feature. The examples directory contains debugging and demonstration code (demo.ts with console.log statements, mock implementations) that wouldn't typically be included in a production release. These files, while useful for development, represent unnecessary artifacts in the final codebase."
+    },
+    "worker_id":"christina.b@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/sindresorhus/ky",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement a CoordinatedTimeoutFlowController for Ky that conforms to the existing RequestFlowController interface and is wired via the requestFlow option, providing coordinated request execution with per-origin concurrency limits, per-request timeouts, queue backoff, and optional abort-cascade behavior. The controller must accept a config like { maxConcurrentPerOrigin: number; requestTimeoutMs: number; queueBackoffBaseMs: number; jitter?: boolean; abortOldestOnTimeout?: boolean; logger?: (event: FlowEvent) => void }, maintain a per-origin token pool, and enqueue additional requests when capacity is exhausted; when a slot frees, dequeue using exponential backoff (queueBackoffBaseMs * 2^attempt, optional jitter) to reduce thundering herds. For each request, getSignal(meta) must return a stable AbortSignal that enforces requestTimeoutMs and integrates with the controller’s lifecycle; on timeout, invoke onTimeout(meta) and—if abortOldestOnTimeout is true—abort the oldest active request for that origin before scheduling the retried item. The controller must clean up all timers/listeners to avoid leaks, guarantee bounded memory usage proportional to active+queued requests. Integrate with Ky only via the provided getSignal() and lifecycle callbacks (no direct AbortController exposure); behavior must remain deterministic under 100+ concurrent requests and preserve existing Ky semantics for timeout/abort when requestFlow is not provided.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/18a-vu6ZMxUYXhB7rYzdLPmI_Xnx7Gi19/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1VckINQoyLsuFeB0O3m2bh7WuojnQGrrX?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  5,
+                "code_logic":  4,
+                "naming_clarity":  4,
+                "organization_modularity":  5,
+                "interface_design":  5,
+                "error_handling":  3,
+                "documentation":  6,
+                "review_readiness":  6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B provides better practical value for integration with Ky. While both implementations are technically sound, model B excels in: practical Integration, implementation guidance, documentation and production focus. Model A has good benchmarking and solid technical implementation, but model B provides the complete package needed for production deployment with Ky."
+        },
+        {
+            "prompt": "You are provided with a working CoordinatedTimeoutFlowController implementation that needs to be fully integrated into the Ky HTTP client library. The controller is currently only partially integrated with patch instructions and examples. Make the requestFlow option work natively in Ky so users can write: const api = ky.extend({ requestFlow: flowController }). After your changes, a user should be able to import Ky, create a CoordinatedTimeoutFlowController, pass it via the requestFlow option, and have coordinated request execution work seamlessly with all existing Ky features (retries, hooks, etc.). Focus on making the integration clean, backwards-compatible, and production-ready. The flow controller should only be active when explicitly provided via the requestFlow option.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1LiIC3zS_UfyAcLmtJzKr5IZ2skVo5NZa/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/167mU4aokIzt-aKAopWIO91mcLu6OVKNT?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic":  5,
+                "naming_clarity":  4,
+                "organization_modularity": 5,
+                "interface_design":  4,
+                "error_handling":  6,
+                "documentation":  4,
+                "review_readiness":  5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B demonstrates better code quality with better defensive programming, cleaner implementation logic, and more robust error handling. While A provides completeness, B's higher code quality makes it the better foundation for a production system. The cleaner signal management, comprehensive test coverage, and more maintainable implementation in B outweigh A's structural completeness, especially since B's files can be integrated into a proper project structure."
+        },
+        {
+            "prompt": "Refactor the complex queue processing method in the CoordinatedTimeoutFlowController to remove the eslint-disable-next-line complexity comment by extracting logic into smaller helper methods like processQueueForOrigin() and scheduleNextRequest().",
+            "response_time_seconds": 340,
+            "pdf_link": "https://drive.google.com/file/d/1SNNhetfwBe4cxozLAQG9vbQiTeyAjTk9/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/19iloYlpt6B6Bj6Qt4lrncuAfSTE7splA?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic":  2,
+                "naming_clarity":  3,
+                "organization_modularity": 2,
+                "interface_design":  3,
+                "error_handling":  2,
+                "documentation":  5,
+                "review_readiness":  1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it provides a complete implementation that fully addresses the task requirements. The task specifically asked to refactor the complex queue processing method in the CoordinatedTimeoutFlowController and mentioned extracting logic into methods like processQueueForOrigin() and scheduleNextRequest(). While both models successfully accomplish the flow controller refactoring, model A goes beyond by also addressing complexity issues in the Ky constructor, providing a more comprehensive solution. Model A demonstrates better completeness and scope coverage, successfully removing eslint-disable-next-line complexity comments from both identified complex methods, making it more production-ready and addressing the root cause of complexity warnings across the codebase."
+        },
+        {
+            "prompt": "Extract the MockAbortController class and mock AbortSignal.any implementation from integration-test.ts into a separate test/helpers/mock-abort.ts utility file, then import and use them in the integration test.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1epzSb3F7ej5shg7SPJrgHQ202whzRcQ4/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1mtS2YMIOv6l71lD6IYPlcJXbVicilJp2?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic":  2,
+                "naming_clarity":  5,
+                "organization_modularity": 2,
+                "interface_design":  3,
+                "error_handling":  2,
+                "documentation":  5,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A better fulfills the specific task because it provides a clean, minimal extraction that maintains the original behavior while being immediately usable in the integration test. Model B over-engineers the solution by adding extensive utilities and a separate test file that weren't part of the original requirement, making it unnecessarily complex for the simple extraction task requested."
+        }
+    ]
+}
