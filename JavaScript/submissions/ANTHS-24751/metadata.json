@@ -1,0 +1,119 @@
+{
+    "hfi_id": "e66cf818-e9a4-43e9-93da-cdf4edb6637d",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "ef60d3bab9ebc1b5b972045eb09cc9bc9a40a83c",
+    "jira": "ANTHS-24751",
+    "root_gdrive": "https://drive.google.com/drive/folders/1Z5G1uoMhZV2Va4pTOGy9Cd3gJrkxsUew?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/107SkL4UPkjODIe55MzdyrsMxzWweOTJ3/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Clear Conflict Resolution: Explicitly handles MAX_MEMORY_MB vs. MEMORY_LIMIT_MB with documented precedence rules, ensuring no ambiguity. Modular Validation: Cleanly separates validation logic into dedicated functions (numeric, ratio, boolean), improving maintainability. Detailed Feedback: Returns applied fixes (fixes) alongside warnings/errors, making debugging and audits easier. Specialized Utilities: Includes focused helpers like validateConfigUpdates for partial validation, adding flexibility.",
+        "cons": "Verbose Output: While detailed, the fixes/warnings/errors arrays could benefit from structured severity metadata."
+    },
+    "worker_id": "caio.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/creativetimofficial/vision-ui-dashboard-react",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the style function into separate modules for each variant (indicator, gradient, contained) while maintaining identical output styles in `VuiBadgeRoot.js`: Extract all hardcoded values (paddings, sizes) to a constants.js file. Add TypeScript interfaces for OwnerState and ThemeProps. Keep the same styled-component return structure but with decomposed style calculations.",
+            "response_time_seconds": 800,
+            "pdf_link": "https://drive.google.com/file/d/1rL7nLY4SuKbHsBv6_OxePBkBtjUjtbst/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1FXmGuh6WZdLMJkEDxi3VZLswsmuXlu7w?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its architectural approach. Key advantages include: Proper separation of value calculations into utils (getFontSizeValue etc.). More granular variant handling through pure functions. Better TypeScript readiness with explicit param typing. More maintainable structure for theme value derivation. Clearer progression from base styles to conditional styles. Model A's flat style imports work but lack the composability and type safety of Model B's approach."
+        },
+      {
+            "prompt": "In VuiBadgeRoot.js refactored, the conditionalStyles object merges multiple style functions (indicatorStyles, gradientStyles, etc.) dynamically. This could lead to redundant calculations if the same ownerState props are reused. Refactor this to: 1. Memoize style calculations (e.g., using useMemo if converted to a hook). 2. Precompute shared values (like theme destructuring) outside the conditional blocks. 3. Validate if variant and indicator props are mutually exclusive to avoid unnecessary style merges.",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/1pPE4uPt9rAY_7iCFGAsdMHwhy9owPa1Y/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Zot8OBx6ZEoPNXQf8lCeE9nwmRTstyth?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly superior for production use. Its WeakMap caching prevents memory leaks, the early return pattern optimizes performance, and the priority-based style application demonstrates better architectural thinking. While Model A has decent optimization attempts, Model B's comprehensive approach to memoization (WeakMap) and cleaner style composition make it the better choice."
+        },
+      {
+            "prompt": "The WeakMap cache only stores theme objects as keys, missing opportunities for memory optimization when the same styles are recalculated across different component instances. Improve the WeakMap caching strategy in VuiBadgeRoot.js refactored by implementing a two-level cache (theme + props hash). Modify computeConditionalStyles to: Use a nested Map structure: WeakMap<Theme, Map<CacheKey, Styles>>. Add cache invalidation when theme modifications occur (e.g., using theme.unstable_stylesCacheKey if available) Include cache size limits to prevent memory leaks. Provide the optimized caching logic while preserving the existing API.",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/1muFc0P3rDQTFZXilLHOizEf4P7OJVTh5/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1XU_98LLK4r5t4NlkdbvHl-ua7rGQt_Eu?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly better due to its production-ready cache implementation. Key advantages include: Configurable memory limits (MEMORY_LIMIT_MB). Built-in benchmarking tools. Cleaner module separation. More comprehensive debug interface. Better documentation of cache behaviors. Model A's LRUMap implementation is technically sound but lacks Model B's operational safeguards."
+        },
+      {
+            "prompt": "The globalStyleCache method has no cleanup on component unmount. Long-running apps could accumulate stale themes. Add cache cleanup to `VuiBadgeRoot.js`: Create a useEffect cleanup hook (even though this isn't React, suggest equivalent). Prune cache entries older than 30 minutes. Add WeakRef for theme objects to prevent memory leaks. Expose manual cleanup via cacheManager. Show implementation with memory safety guards.",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/1cTkm24oex1yjwuZthR-aDWFg5ltsTRRI/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1HCTBQIE1TKMwza2XcIcd5UCx_qo8AUMm?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly superior for production use due to its robust memory management. It implements all requested features: time-based cleanup (30-minute TTL), WeakRef support, and manual cache management. The health check system and memory guards address long-running app concerns that Model A overlooks. While both share core caching logic, Model B's proactive resource management makes it the better choice despite slightly more complex code. "
+        },
+      {
+            "prompt": "In VuiBadgeRoot.js refactored, the AdvancedTwoLevelCache initialization accepts configuration but lacks runtime validation. The MAX_MEMORY_MB could conflict with MEMORY_LIMIT_MB. Propose a validation function to: Ensure numeric values are positive. Resolve conflicts (e.g., MAX_MEMORY_MB should override MEMORY_LIMIT_MB). Warn about invalid combinations (e.g., CLEANUP_THRESHOLD > 1). Include TypeScript types for the config object.",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/1LBNI_IGjKI9hVxlfXUyXjqsSugtKMnnt/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1FOqB9dsSJwUZxp5_PC6CEN48xSj-8Tts?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 4,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 3,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A’s transparent logic and focused utility make it the slightly better choice for most cases, while Model B suits advanced needs. Model A excels in clarity and simplicity, making it preferable for straightforward configuration validation."
+        }
+    ]
+}
