@@ -1,0 +1,81 @@
+{
+  "hfi_id": "e048afb8-caf8-422b-975f-807e4fd7d9d8",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "6f864e47ed7c3e548cbe715b8d28041f32ec6e43",
+  "jira": "ANTHS-24986",
+  "root_gdrive": "https://drive.google.com/drive/folders/1boSnC1o1zoUEwHDknPqZBENu9knIf5I0?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1yOqmQUELZQqNxPA6Fcp_QKmHak21d7Po/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_implementation",
+  "repo": {
+    "repo_link": "https://github.com/rust-lang-nursery/lazy-static.rs",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "final_comment": {
+    "pros": "The new design unifies all lazy_static! variants into a single procedural macro backed by OnceCell (or a spin alias for no_std), eliminating duplicate macro_rules! implementations and simplifying feature-gating. It preserves full backward compatibility with the old syntax through shims, while introducing async initialization, resettable statics, and a clean AST-driven codegen architecture for future extensions. The addition of a registry enables targeted or global resets, making tests and dynamic reload scenarios far easier. Strong engineering practices—workspace separation, compile-fail and integration tests, examples, benches, CI feature matrix, and migration documentation—give the project a maintainable, production-ready foundation.",
+    "cons": "Some risks and limitations remain. Spin’s Once does not natively support reset, so no_std backends require a custom resettable wrapper to achieve parity with the std path. Async support is tied to Tokio and incompatible with no_std, demanding explicit feature constraints and CI enforcement. The global registry increases shared state complexity, and concurrency safety during reset() calls must be stress-tested to avoid race issues. The proc-macro approach adds build-time cost and can produce more opaque compiler errors, while nightly-only #[bench] tests may require Criterion for stable CI. Without careful feature-combo testing, edge-case gaps may surface, particularly in async + registry + spin_no_std scenarios. One test case is still failing, and the model could not progress further; submitting at this stage."
+  },
+  "prompts": [
+    {
+      "prompt": "Unify the existing lazy_static! declarative macros into a single procedural-macro that emits a OnceCell<T> (or spin alias) under the hood, collapses both back-ends, and adds async & resettable variants.\nExtension:\nIntroduce a new crate lazy_static_proc (proc-macro) that:\n    • Parses all lazy_static! { … } invocations.\n    • Generates a unified static NAME: OnceCell<T> plus fn get_NAME() (and async fn get_NAME_async()).\n    • Hooks each cell into a registry for reset_all() / reset(name).\nCurrent State:\n    • Two separate macro_rules! in src/inline_lazy.rs and src/core_lazy.rs plus src/macros.rs.\n    • No async-init or reset support.\n    • Duplication and manual feature-gating between std and no_std.\nProposed Enhancement:\n    1. Proc-Macro Generation\n        ◦ In lazy_static_proc/src/lib.rs, parse declarations and emit:\n          static NAME: OnceCell<Type> = OnceCell::new(); pub fn get_NAME() -> &'static Type { … } \n    2. Feature-Gated Back-Ends\n        ◦ #[cfg(feature = \"std\")] → once_cell::sync::OnceCell;\n        ◦ #[cfg(not(feature = \"std\"))] → spin-based alias.\n    3. Async & Resettable\n        ◦ Detect async { … } → generate async fn get_NAME_async();\n        ◦ Register each cell in lazy_static_proc/src/registry.rs for runtime resets.\nBackward Compatibility:\n    • Preserve exact lazy_static! syntax in src/lib.rs and src/macros.rs.\n    • Provide deprecated shims forwarding old macros to the new proc-macro.\n    • No breaking changes; include a clear Migration Guide.\nImplementation Requirements:\n    • New crate lazy_static_proc/ with proc-macro = true.\n    • Dependencies: syn, quote, proc-macro2, once_cell.\n    • Use trybuild tests in lazy_static_proc/tests/*.rs.\n    • Mark old macro_rules! as #[deprecated] in src/macros.rs.\n    • Update CI (.github/workflows/rust.yml) to run macro tests, benchmarks, and docs.\n\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1oHkSNatEF3ESqymS0h-_ZgsI48RWzHhI/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1jI-vYBomTMzPu9AUamFVut5oAy-kDS5y?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 3,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A fully unifies lazy_static! into a single proc-macro with OnceCell/spin backends, adds async and reset support, preserves backward compatibility, and delivers complete tests, CI, docs, and benchmarks in a clean, extensible architecture.\n\nModel B leaves macro duplication, incomplete async/reset features, weak integration, and limited documentation, resulting in notable code and coverage gaps."
+    },
+    {
+      "prompt": "Some parts of the enhancement are still only framework-ready rather than fully implemented.\nSpecifically:\n\nComplete the async initialization path so async { … } blocks generate fully usable async fn get_NAME_async() accessors.\n\nEnsure #[deprecated] attributes are applied to all legacy macro_rules! definitions in src/macros.rs.\n\nAdd CI steps to actually run the benches, not just compile them.\n\nVerify build/test matrix for all feature combinations (std, spin_no_std, proc_macro, async, registry).\n\nPlease implement these missing pieces, run cargo build --all-features && cargo test for validation, and commit all changes.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1KBexrJ5xxbAKLLqpF7eEMT0-QT0WfHdg/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/13v-CrKhIbQ41L_mN5SJO4sQx5D3NR0kH?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A unifies lazy_static! into a single proc-macro with OnceCell/spin backends, adds async and reset support, preserves backward compatibility, and includes full tests, CI, docs, and benchmarks, creating a clean, extensible architecture. Model B retains duplication, lacks complete async/reset, and suffers from integration and documentation gaps."
+    },
+    {
+      "prompt": "Finalize the reset feature:\n\nImplement real reset for both backends (OnceCell::take() for std, custom ResettableOnce for spin).\n\nEnsure proc-macro registry calls backend reset, export reset()/reset_all() from root.\n\nAdd tests verifying value drop/re-init, concurrency safety, and run across full feature matrix.\n\nUpdate docs/examples with working reset usage and limitations.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/15sSFdD9Zv712yzEHatH34EeopcJo8o4s/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1NyuxNS93EsVTOeQI9IXR8kZFuH2KJmOJ?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "The model A produced all good results, with only one minor test case failing, which is not a major issue. It successfully unifies lazy_static! into a single proc-macro with OnceCell/spin backends, adds async and reset support, preserves backward compatibility, and delivers full tests, CI, docs, and benchmarks in a clean, extensible architecture."
+    }
+  ]
+}
