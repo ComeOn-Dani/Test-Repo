@@ -1,0 +1,100 @@
+{
+    "hfi_id": "9415f4fe-b202-47bc-9aeb-fe13ab5e7857",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "fe4a5dbbade45d2579e18923134d84215c37ceff",
+    "jira": "ANTHS-24718",
+    "root_gdrive": "https://drive.google.com/drive/folders/1qp3XQndxF47b-bvSf6Ro5ugeJ3WxcVjY?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1_6FzCGBq186gTrsYDwuqF05VMQ5a6q0x/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model cleans up the template by removing visibleToasts and iterating toasts directly.\nIt uses Teleport and pointer events to ensure overlays render above the app layout reliably.\nIt integrates UnoCSS theming with shortcuts that match actual classes in the item component.\nIt emits open, close, and action from the provider and applies provider-level defaults.\nIt implements only the requested API surface and helpers, with no scope creep.\nIt handles center positions and stack limiting.\nIt uses a while loop to normalize any pre-existing overflow before inserting the new item.",
+        "cons": "The model does not emit close for evicted items, so observers and cleanup can be out of sync.\nIt applies defaults via watchEffect which is less deterministic than doing it at open.\nIt does not expose onOpen-style callback props in addition to emits.\nIt leaves an unused constants.ts and a playground page that’s not wired.\nIt still mutates the array directly rather than using a store dismissal path."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/onu-ui/onu-ui",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement a toast notification feature that introduces an OToastProvider to position toast stacks and render items with a title, optional description, action, and close control, while a small reactive store exposed through useToast() provides open and dismiss helpers, as well as typed shortcuts for success, error, and info. Integrate UnoCSS-based theming, and expose onOpen, onClose, and onAction events on the provider. Follow the existing structure of the repo and place any necessary files in their appropriate locations to maintain consistency. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 630,
+            "pdf_link": "https://drive.google.com/file/d/10L9dkkxPY-uFpnd6jcWq_qS4Rj17oxZO/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1tfxZE1bsppOjD3SVQ3By1Tz6xrBEE1Jl?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 7,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better because it implements OToastProvider with Teleport to body, a typed useToast() exposing open, dismiss, and exactly the requested success, error, and info helpers, applies provider defaults, enforces stack limits with center positions, and integrates UnoCSS shortcuts that are actually used by the component. However, Model A still sets defaults in watchEffect, enforces the max only at render, misses the ARIA roles and an accessible name for the close button, and monkey patches the global store. Model B drifts in scope and introduces defects by adding an unsupported warning type and pauseOnHover that is not plumbed, mixing emits with onOpen style props, defining UnoCSS selectors that expect .toast-icon but never rendering that class, and omitting Teleport, which can break stacking in constrained layouts."
+        },
+        {
+            "prompt": "Move the duration and closable defaulting from the watchEffect to the open wrapper so that defaults are applied synchronously at creation without reactive side effects.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1u2k3qpPoAKTabl1zeyA1qKOzMOXcRbuA/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/19m8mD8CoMy6ai_CE-So4SA_OTwZptzjd?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": 6,
+                "documentation": 1,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it moves defaulting into the open wrapper without touching the store, so provider defaults are applied synchronously while preserving the store as a safe fallback for callers who do not mount a provider. Model A removes store defaults and edits tests, which broadens the changes and risks breaking direct store usage."
+        },
+        {
+            "prompt": "Add role='status' for info and success messages, role='alert' for error messages, and ensure the close button includes a clear, accessible name so that assistive technologies can convey its purpose to users.",
+            "response_time_seconds": 200,
+            "pdf_link": "https://drive.google.com/file/d/1nCX0oJ4Pax-oSymbDb4wBeVPcifB-85y/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1rAj2YySxYJmuYHMvbnQyuhc_jCIG_Szn?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is preferable because it keeps the requested role mapping while adding explicit ARIA relationships (id, aria-labelledby, aria-describedby) and marking the decorative icon aria-hidden, which yields cleaner accessible name computation and a more navigable accessibility tree. Model A usefully sets aria-atomic, but it does not link the container to its title and duplicates the close button’s name via both aria-label and hidden text, introducing redundancy."
+        },
+        {
+            "prompt": "Enforce the maximum at insertion by checking toasts.value.length, and if it is >= props.max, call toasts.value.shift() before invoking originalOpen(toast), ensuring excess items never remain in the reactive array or are announced by screen readers.",
+            "response_time_seconds": 175,
+            "pdf_link": "https://drive.google.com/file/d/1BPaHiExFNJ9Bd8C-aWYDl0ORcFJ7NYuA/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1pUurE6QDP_F9AdSsx1frqAipZqjQG4XK?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 6,
+                "interface_design": 1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models enforce the cap before insertion so hidden toasts never linger, but Model A is better because it emits a close event for the evicted toast, which preserves the provider onClose contract and keeps external listeners in sync. Model B is cleaner and handles pre-existing overflow with a while loop, yet it silently drops items without a close signal."
+        }
+    ]
+}

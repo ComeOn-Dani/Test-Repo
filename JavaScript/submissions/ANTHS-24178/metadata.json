@@ -1,0 +1,100 @@
+{
+    "hfi_id": "f1f33166-3bc0-4124-8217-522ed5065ac1",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "826dfa2efc2baddf5d31caf616aac7d649a8b7d1",
+    "jira": "ANTHS-24178",
+    "root_gdrive": "https://drive.google.com/drive/folders/1kRwh_SGQFMC6TJ6Q5J4QT7RElwVobZHL?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1jDnJ9B2Ft_2twTtCpBbCd8Gdz7dFpjQh/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "The model implements provide and inject for both accordion and panel contexts, which removes direct DOM lookups in Header and Content.\nIt exposes a context factory and key in useAccordionState.ts with a clear migration layer.\nIt preserves backward compatibility while nudging consumers toward the new context API.\nIt ships incremental commits with informative messages.\n",
+        "cons": "The model creates state with reactive but types it as Ref<AccordionState>, a mismatch that can surface as type leaks.\nIt keeps an extra reexport of AccordionContextKey in useAccordionState.ts, which is unnecessary once a barrel index exists.\nIt sets initial visibility based on first registration rather than lowest order, which can be incorrect after explicit ordering.\nIt retains a conditional legacy path that still grabs legacy state by element, which could be minimized further.\n"
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/themesberg/flowbite-vue",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the accordion in src/components/FwbAccordion/ to replace the global registry and DOM traversal with a provided reactive context in FwbAccordion.vue that is injected into FwbAccordionPanel.vue, FwbAccordionHeader.vue, and FwbAccordionContent.vue, and update useAccordionState.ts to expose a context factory and a migration shim while removing direct DOM access. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1oDrx2vOHpg9qMA2hA1CtbxZHnujl7w7g/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1uqtHRFZnT9uiAdkc7bedW97in1gXCmVP?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it adopts a provided reactive context and a migration shim directly in useAccordionState.ts, introduces a panel context to eliminate panel lookup by DOM, and keeps legacy behavior behind a clear compatibility layer. Model A leaves Header and Content dependent on closest selectors for panel identity and splits the context into a separate composable, which contradicts the directive to remove direct DOM access."
+        },
+        {
+            "prompt": "Replace the DOM index calculation in FwbAccordionPanel with an explicit order prop from the parent v for index or a registration counter to avoid querying parentElement.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/18-OzAOZh7N8-9DWm_aJaUmZ-BDhzzom9/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1uxO-cwXQ_l1sWUvCLCwjH_c5d8kGjZDG?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better because it actually removes the parentElement index query in both context and legacy paths, adds an explicit order prop, and uses a registration counter to keep panels sorted by order, but it lacks explicitOrder validation and a duplicate registration guard. Model B keeps the parentElement based index in legacy mode which violates the requirement, though its initial visibility logic is more coherent than Model A where the legacy registration counter is scoped per panel instance and therefore incorrect."
+        },
+        {
+            "prompt": "In useAccordionState.ts, enforce that explicitOrder is a finite integer and normalize to Number(explicitOrder) with guards, returning early if the panel is already registered to prevent duplicates.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1c_uLKQgPyiNHX4q1rFt8Up7qpiDOgKrq/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1-gOMlFBATxAGT7zWYzjlTz1ya1AUSXhC?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": 1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is marginally better because it validates and normalizes explicitOrder with Number(), rejects non-finite values, rounds to the nearest integer when needed, and returns early on duplicate IDs while preserving stable insertion by order. Model B is functionally equivalent but adds no extra rigor over Model A and uses less precise warnings."
+        },
+        {
+            "prompt": "Co locate all context types and keys in one place and re export from a single index to avoid drift between types.ts and useAccordionState.ts.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1eVDcg8x_Yod7X6EIk5bvef3cNrr_8Vp8/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1_wn5Ngpm_afIsui746uJeozdbEs4Ylxz?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it centralizes context keys and types in one module and exposes a single barrel export for all accordion composables, which removes split import paths and reduces drift. Model A still re-exports the context key from useAccordionState while importing keys from a dedicated contexts folder, and it coerces a reactive object to a Ref which weakens type guarantees."
+        }
+    ]
+}
