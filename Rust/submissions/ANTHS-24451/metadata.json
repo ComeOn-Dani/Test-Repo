@@ -1,0 +1,43 @@
+{
+    "hfi_id": "7d461bc7-5faa-4e84-a8f1-2c4fce649193",
+    "task_type": "new",
+    "language": "rust",
+    "interface": "pr_writer_rust_v2",
+    "starting_commit_hash": "366ce7e7872866a06de66eb95002fa6cf2c117a7",
+    "jira": "ANTHS-24451",
+    "root_gdrive": "https://drive.google.com/drive/folders/1b9BtTGfTY28cIdqL91RpyAYHVwq6j0CW?usp=sharing",
+    "final_codebase_link": "",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "",
+        "cons": ""
+    },
+    "worker_id": "kunal.j@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/xacrimon/dashmap",
+        "codebase_category": "small",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Feature: Sharded-range iteration Background: Users often need to efficiently iterate over key-value pairs within sorted key ranges for analytics or bulk operations. While DashMap shards by hash for concurrency, it currently lacks an API for range iteration across shards. Adding this capability will allow concurrent traversal of entries in a specified key range without locking the entire map globally. Requirements: Add a new method on DashMap: rust fn range(&self, start: &K, end: &K) -> RangeIter<'_, K, V>; This method will return a RangeIter iterator struct that yields key-value pairs for keys in the range [start, end). Implement RangeIter: Internally, iterate over each shard one at a time. For each shard, acquire a per-shard read lock (RwLockReadGuard) to avoid blocking concurrent writes on other shards. Collect and yield entries whose keys lie in the given range. Yield results immediately as they are found without building a large temporary collection (no temp Vec). The order of yielded entries can be arbitrary with respect to shards but keys from a specific shard will be yielded in their shard's iteration order. Ensure the iterator implements the standard Rust Iterator trait to yield (K, V) pairs by reference or clone. API Generics & Trait bounds: The range() method and RangeIter should work generically over any key type K that implements Ord + Hash + Clone. Values V can remain generic as in the rest of DashMap. This allows range iteration on numeric keys, string keys, or any ord + hashable keys. Performance & Concurrency: Use shard-level RwLock read guards to minimize blocking writers on unrelated shards. Iteration over each shard independently allows concurrent inserts/readers on other shards to proceed. Performance should match closely (within 10%) a locked equivalent HashMap iteration over large data sets (e.g., 100k+ entries). The iterator is Send + Sync safe consistent with DashMap guarantees. CLI Examples: Add two example CLI programs under examples/ in the repo: One demonstrating range iteration on numeric keys. Another demonstrating it on string keys. These examples should show basic usage and printing of entries within a given range. Documentation: Document the new range() API method in README.md, under a section named \"Advanced Usage\". Include explanation, method signature, and example usage snippets. Technical Considerations: Locks: Acquire per-shard read locks (RwLockReadGuard) one by one during iteration to avoid locking the entire map. Memory Efficiency: Do not pre-collect entries into a vector. Yield entries on the fly as the iterator traverses the shard's internal hash map. Safety: Maintain Send + Sync safety and no data races as per concurrent design of DashMap. Key range filtering: Since shards are hash-based and not order-based, each shard's entries must be filtered individually by key range for the exact in-range elements. Iteration Plan: Turn 1: Design and create the RangeIter struct and the range() method signature on DashMap. Turn 2: Implement shard-level iteration with per-shard read lock acquisition, filtering keys by range, and yielding entries lazily. Turn 3: Add CLI examples demonstrating usage for numeric and string keys. Turn 4: Document the feature thoroughly in README.md under the Advanced Usage section. IMPORTANT INSTRUCTIONS TO FOLLOW NOW AND IN FOLLOW UP PROMPTS: - After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated. - Commit your changes at logical points in the development process to ensure clear and traceable version history. - If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size. - Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.\n",
+            "response_time_seconds": 1,
+            "pdf_link": "",
+            "output_files_link": "",
+            "issue_type": "technical_inconsistency | tool | code_correctness | setup | other",
+            "choices": {
+                "interaction_rating": "0 | 1 | 2 | 3 | 4 | 5 | 6 | 7",
+                "code_logic": "-1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7",
+                "naming_clarity": "-1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7",
+                "organization_modularity": "-1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7",
+                "interface_design": "-1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7",
+                "error_handling": "-1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7",
+                "documentation": "-1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7",
+                "review_readiness": "-1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7"
+            },
+            "level_of_correctness": "-1|0|1|2",
+            "comment": ""
+        }
+    ]
+}
