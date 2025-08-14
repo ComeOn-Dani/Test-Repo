@@ -1,0 +1,119 @@
+{
+  "hfi_id": "f315bec5-03ca-4c2c-bbb4-00b7a9c50d7b",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "4f7f39fd296fb7d36d769ef971ddd00878103c02",
+  "jira": "ANTHS-24488",
+  "root_gdrive": "https://drive.google.com/drive/folders/1f9dm7pETDH1H4cvhpDtHdRH9KBvqywQe?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1tnJFxsViq7roT1NQDRINC2KuXjhqQQxW/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "• Model A adds concrete gates and artifacts: tox.ini includes [testenv:coverage] with coverage report --fail-under=80 and ships actual artifacts (coverage.xml, htmlcov/), and [testenv:style] runs ruff, black --check, isort --check-only, and mypy (all under /turn5_extract/model-a/).\n• Model B wires broader thresholds: pyproject.toml sets --cov-fail-under=85 in [tool.pytest.ini_options] and fail_under = 85 in [coverage:report]; tox.ini has pytest --cov plus separate lint/docs envs, giving a clear, enforceable gate layout (/turn5_extract/model-b/).\n• Model B provides an aggregator quality_gates.py that summarizes coverage/style/doc checks and returns non-zero on failure, which is convenient for CI orchestration (/turn5_extract/model-b/quality_gates.py).",
+    "cons": "• Neither archive includes CI workflow files (no .github/workflows/*.yml), so the gates aren’t actually executed in CI; there’s no evidence of artifact publication (coverage or docs) for this turn.\n• Docs gates are configured but not satisfiable: both submissions lack a docs/ tree; Model A’s [testenv:docs] calls sphinx-build -W but /turn5_extract/model-a/docs is missing, and Model B also has no docs/ or README.md, so the docs step would fail immediately.\n• No local test/CI logs were included to prove gates ran end-to-end (e.g., no test_results.txt, no workflow logs), limiting review confidence.\n• Model B defines thresholds in both pyproject.toml and tox.ini, which risks drift if one is updated and the other isn’t; its quality_gates.py also mixes heuristic checks (e.g., performance scoring) that could be flaky without a pinned baseline."
+  },
+  "worker_id": "peterson.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/urllib3/urllib3",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Design and implement a new Retry-After Policy Handler for HTTP requests in urllib3. This handler should parse the Retry-After header from HTTP responses and apply a backoff or retry policy based on its value, supporting both seconds and HTTP date formats. The goal is to increase compliance with server-side rate limiting, improve error handling, and provide a flexible, user-configurable retry interface that works seamlessly across all major request flows in the library.Create a minimal module that parses Retry-After and returns a delay in seconds. No integration with request flow.",
+      "response_time_seconds": 198,
+      "pdf_link": "https://drive.google.com/file/d/15IKTb1RaZuK0pp2hyHwQCJ4849Fhx-su/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1iziP01maV1Zz5Tl-4F1hSdoT66lY9mjN?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": -1,
+      "comment": "Evidence-based comparison for TURN 1 (Retry-After parser). Prompt and task scope confirmed in the conversation log (design a minimal parser that returns delay in seconds; no integration). :contentReference[oaicite:0]{index=0}\n\nArtifacts present:\n• Model A ships: retry_after_handler.py, test_retry_after_handler.py, README.md, IMPLEMENTATION_SUMMARY.md (unzipped at /turn1_extract/model-a/).\n• Model B ships: retry_after_parser.py, test_retry_after_parser.py, README.md, SOLUTION_SUMMARY.md (unzipped at /turn1_extract/model-b/).\n\nLocal execution checks (smoke tests run against the delivered modules):\n• Seconds format: A.parse_retry_after('120') → 120.0; B.parse_retry_after('120') → 120.0.\n• Invalid values: A.parse_retry_after('-1') raises InvalidRetryAfterError (expected per urllib3’s behavior around invalid Retry-After values); B.parse_retry_after('-1') returns 0.0 (accepts negative/invalid, which is incorrect and risks immediate retry). A.parse_retry_after('abc') raises; B.parse_retry_after('abc') returns 0.0.\n• HTTP-date format: with time.time fixed to 2019-06-03 11:00:00 UTC, both parse 'Mon, 03 Jun 2019 12:00:00 GMT' → 3600.0 seconds.\n\nAssessment against requirements:\n• Correctness: Model A matches expected semantics: digits-only seconds, HTTP-date parsing via email.utils, non-negative clamp after computing (past dates → 0), and raises on malformed/negative inputs. Model B coerces invalid or negative inputs to 0, diverging from urllib3’s stricter handling and from the project’s intent to improve error handling; this could mask bad headers and cause immediate retries.\n• Scope: Both keep to \"no integration\" and provide a clean, minimal API. A exposes both a convenience function and a handler class; B exposes a parser class and convenience function.\n• Tests/docs: Both include a focused unit test file and brief READMEs/SUMMARY docs. A’s tests and API surface are slightly clearer; B’s tests don’t prevent the invalid-input coercion issue.\n\nVerdict: Only Model A is correct for production-ready parsing semantics on invalid inputs; Model B’s behavior on malformed/negative headers is incorrect. Hence level_of_correctness = -1 (only Model A correct)."
+    },
+    {
+      "prompt": "Provide a pure function that consumes the parsed delay and yields a retry decision suitable for the caller; tests should validate timing and boundary behavior.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1DClxpMzZaJh_PyeoVAXggbQeOy5Ywhmy/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zAam3q70CSW-uGAdf2SAh52uc-syogi6?usp=drive_link",
+      "issue_type": "setup",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Scope confirmed from the conversation log (pure decision function + timing/boundary tests). :contentReference[oaicite:0]{index=0}\n\n**Artifacts present**\n• **Model A (unzipped)**: `demo_retry_decision.py`, `integrated_retry_example.py`, `test_retry_decision.py`, plus docs; **missing** the actual module `retry_decision.py` that tests import.\n• **Model B (unzipped)**: `retry_decision.py`, `test_retry_decision.py`, `demo_retry_decision.py`, plus summary docs.\n\n**Execution evidence (local smoke runs)**\n• Importing Model B’s module succeeded and the API is present: `RetryDecision`, `RetryReason`, `make_retry_decision(…)` (see local import output in the run: returned reasons include `SERVER_REQUESTED`, `EXPONENTIAL_BACKOFF`, `MAX_ATTEMPTS_REACHED`).\n• Sample results (executed):\n  – Short server delay: `make_retry_decision(2.0, current_attempt=1, max_attempts=3, max_acceptable_delay=10)` → `(should_retry=True, delay=2.0, reason=SERVER_REQUESTED)`.\n  – Excessive server delay (fallback to backoff): `make_retry_decision(3600.0, …, max_acceptable_delay=10)` → `(True, 1.0, EXPONENTIAL_BACKOFF)`.\n  – No server delay (backoff path): `make_retry_decision(None, current_attempt=2, …)` → `(True, 2.0, EXPONENTIAL_BACKOFF)`.\n  – Max attempts reached: `make_retry_decision(1.0, current_attempt=5, max_attempts=5)` → `(False, MAX_ATTEMPTS_REACHED)`.\n  – Zero-delay toggle: `respect_zero_delay=True` → `(False, 0.0)`; `respect_zero_delay=False` → `(True, 0.0)`.\n• Importing Model A’s module fails with **FileNotFoundError** because `retry_decision.py` is not present; the tests import `from retry_decision import …` (see `test_retry_decision.py`, line ~14), guaranteeing **import error** on local run.\n\n**Tests & boundaries**\n• Model B’s tests explicitly exercise boundary behavior: zero-delay respect/ignore (`test_zero_delay_respected` at ~lines 189–200; `test_zero_delay_ignored` at ~lines 202–210), max attempts (`test_max_attempts_reached` around ~332–338), cap/backoff checks (numerous asserts around ~463, ~547–557, and later backoff accuracy loops ~606–626). These align with the prompt’s timing/boundary validation requirement.\n• Model A’s test suite references the same surfaces (≈60 calls to `make_retry_decision(…)`, comments about “boundary” and “min_delay boundary”), but can’t execute due to the missing module, so no runnable evidence.\n\n**Style & production-readiness**\n• **Model B**: Clear naming (`make_retry_decision`, `RetryDecision`, `RetryReason`), pure/side-effect-free behavior (test `test_no_side_effects` near ~586–600), and thorough test coverage of timing/boundary conditions. The design is modular and caller-friendly.\n• **Model A**: Packaging/setup gap (omitted `retry_decision.py`) prevents execution. Although docs and demos exist, the deliverable isn’t runnable without the core module.\n\n**Verdict**\nOnly **Model B** meets the prompt with runnable code and boundary/timing tests. **Model A** fails due to a **setup/deliverable** issue (missing module). Hence `level_of_correctness = 1` (Only Model B is correct) and `issue_type = setup`.\n"
+    },
+    {
+      "prompt": "Invoke the policy in the retry path for responses carrying Retry-After; support enabling per-request or per-pool without altering existing defaults.",
+      "response_time_seconds": 500,
+      "pdf_link": "https://drive.google.com/file/d/1n3e42Ots8dTxufrY-0yZwG7qoTQcCipp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ihcXU5vmUp_AcB56OZzcwG6YIwJWHV_F?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": 3,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Both submissions fail to invoke the policy in urllib3’s actual retry path and do not integrate with the repo’s real code. Evidence:\n\n• Absence of changes to urllib3 core files: no modified copies of `urllib3/src/urllib3/util/retry.py`, `urllib3/src/urllib3/connectionpool.py`, or `urllib3/src/urllib3/poolmanager.py` exist in either archive (unzipped under /turn3_extract). Our file scan found **no** paths under a `urllib3/src/urllib3/…` tree in Model A or B.\n\n• Model A shipped wrapper code instead of integrating: key files are `enhanced_retry_integration.py`, `demo_enhanced_integration.py`, and `test_enhanced_retry_integration.py` (all at `/mnt/data/turn3_extract/model-a/`). Tests and code reference custom classes such as `EnhancedRetry` and helper functions like `make_retry_decision(...)`, but these are **not** wired into urllib3’s `Retry.sleep()` or the pool request flow. This violates the prompt’s requirement to invoke the policy in the existing retry path while preserving defaults.\n\n• Model B mirrors the same pattern: files `enhanced_urllib3_retry.py`, `demo_enhanced_urllib3_integration.py`, and `test_enhanced_urllib3_retry.py` (in `/mnt/data/turn3_extract/model-b/`) implement an `EnhancedRetry` that replicates parts of urllib3’s API, but again, there’s no change to the real `urllib3.util.retry.Retry`, `connectionpool.py`, or pool manager. Thus, the policy is **not** actually triggered during urllib3’s normal retry logic.\n\n• Defaults & toggles: Both models add flags for per-request/per-pool enabling in their *own* classes (e.g., `enhanced_retry_after=True`) and demonstrate them in their custom tests, but because the code isn’t integrated into the repo’s actual modules, using urllib3 as-is will never call their policy. The prompt explicitly asked to preserve existing defaults; the canonical way here is to make the invocation opt-in **within** `Retry`/pool objects already used by urllib3. Neither model does this.\n\n• Grounding in repo behavior: The existing urllib3 implementation already parses `Retry-After` in `Retry.parse_retry_after()` and sleeps in `Retry.sleep()` when `respect_retry_after_header` is enabled. Proper integration would extend that flow or gate it per-request/per-pool through existing configuration points in `Retry`/pool classes (see the existing code paths in the conversation log excerpts for `Retry`), not parallel wrappers. :contentReference[oaicite:0]{index=0}\n\nResult: Since neither archive modifies nor hooks the real retry path, I would not approve either PR. Both require refactoring to (1) call the policy from `Retry.sleep()` or adjacent retry decision points, (2) surface an opt-in at pool/request level that defaults to off, and (3) add repo-style tests under `urllib3/test` that exercise actual pool/request flows.\n"
+    },
+    {
+      "prompt": "Surface optional configuration to tune behavior without changing defaults.",
+      "response_time_seconds": 855,
+      "pdf_link": "https://drive.google.com/file/d/1tCtFmJI9vE545h8GGajeAaiVioe966ra/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/11F3N5YtPeEDPeU8LLiFCS01aDMZr8zyW?usp=drive_link",
+      "issue_type": "setup",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 4
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models attempt to expose optional configuration and keep legacy defaults intact; however Model A’s submission demonstrates clearer default preservation and more thorough validation and documentation. Evidence (Model A):\n• Default preservation: retry_configuration.py sets enhanced_retry_after_enabled: bool = False in the global config (disabled by default to maintain backward compatibility). Also, the integration wrapper forwards legacy parameters unchanged, e.g., respect_retry_after_header: bool = True, remove_headers_on_redirect = DEFAULT_REMOVE_HEADERS_ON_REDIRECT, and backoff_max = DEFAULT_BACKOFF_MAX in enhanced_retry_integration.py (constructor signature shows legacy defaults preserved). \n• Optional/opt-in config at multiple scopes: hierarchical Global → Pool → Request configuration via dataclasses GlobalConfiguration, PoolConfiguration, RequestConfiguration with a ConfigurationManager to merge/resolve overrides (see retry_configuration.py). \n• Safety & validation: environment-variable loading guarded with parsing and warnings plus validation of jitter bounds, non-negative delays, and attempt limits (see test_retry_configuration.py tests around environment variable loading/invalid values). \n• Documentation: CONFIGURATION_SYSTEM_SUMMARY.md and demos (demo_retry_configuration.py) explain opt-in usage.\n\nEvidence (Model B):\n• Default preservation: retry_configuration.py declares enabled: bool = False for the enhanced path. The wrapper ConfigurableEnhancedRetry passes through legacy defaults (e.g., respect_retry_after_header, backoff_max) to super().__init__ and only applies configuration if provided (enhanced_retry_with_config.py).\n• Optional config surfaced via profiles and config_overrides parameters; however, there’s less coverage of environment-based opt-in and fewer explicit tests around default/no-config behavior compared to Model A.\n\nWhy Model A is preferred: More comprehensive validation and inheritance semantics, explicit default-off posture confirmed in code and tests, and richer docs. Caveats for both: These artifacts aren’t wired into the actual urllib3 package or CI for this repo; no local test logs/CI runs were provided in the turn, and demo modules include placeholder markers. Therefore, review_readiness is limited and issue_type is marked as setup due to missing runnable integration artifacts."
+    },
+    {
+      "prompt": "Finalize quality gates: coverage, style, docs, and CI artifacts.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1yKbTVTXh8EZMXkeUCMcKaicwbzU1Fs97/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1R3nI44N7AbevMxArV9uCIjez67MTnmag?usp=drive_link",
+      "issue_type": "setup",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A: Coverage gating is enforced in tox (coverage gate) — see /turn5_extract/model-a/tox.ini, section [testenv:coverage], which runs `coverage report --fail-under=80`. Coverage artifacts are actually present: /turn5_extract/model-a/coverage.xml and the HTML report under /turn5_extract/model-a/htmlcov/. Style/type gates are wired through a dedicated tox env — see [testenv:style] (ruff/black --check/isort --check-only/mypy). ⚠️ Docs gate references Sphinx with `sphinx-build -W -b html docs docs/_build/html` (see [testenv:docs]), but there is **no** docs/ directory in the archive (checked: /turn5_extract/model-a/docs is missing), so the docs gate as configured would fail. ⚠️ No CI workflow file is included (no .github/workflows/*), so these gates aren’t actually exercised in CI in this turn.\n\nModel B: Gates are broader and more structured via tox: [testenv] runs `pytest --cov`, [testenv:coverage] consolidates coverage, [testenv:lint] runs `ruff`, `black --check`, `isort --check-only`, and `mypy`, and [testenv:docs] uses Sphinx with `-W`; see /turn5_extract/model-b/tox.ini. Coverage thresholds are present in both tox and pytest config: pyproject includes `--cov-fail-under=85` under [tool.pytest.ini_options], and coverage config sets `fail_under = 85` under [coverage:report] (see /turn5_extract/model-b/pyproject.toml). A dedicated aggregator script exists: /turn5_extract/model-b/quality_gates.py (invoked in tox) to hard-fail when gates regress. However, no docs/ directory or README is present (checked: /turn5_extract/model-b/docs and /turn5_extract/model-b/README.md are missing), so the docs gate would fail immediately. No CI workflow files are included (no .github/workflows/*), and no coverage artifacts are bundled, so there’s no evidence of CI artifact publication in this turn.\n\nDecision: Both models **partially** implement the requested quality gates but fall short of being merge-ready. Model A ships real artifacts (coverage.xml, htmlcov) but misses docs and CI wiring; Model B wires more gates and thresholds (including a quality_gates.py) but provides no docs and no CI workflow nor artifacts. Therefore, `level_of_correctness: 0` and low `review_readiness` for this turn. :contentReference[oaicite:0]{index=0}"
+    }
+  ]
+}
