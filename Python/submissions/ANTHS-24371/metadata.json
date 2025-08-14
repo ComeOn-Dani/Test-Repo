@@ -1,0 +1,119 @@
+{
+  "hfi_id": "2318cb2c-1acc-41a0-8710-21ad0e62e488",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "bccc5aa1b02dc2135196c993e795bcb7795d9c72",
+  "jira": "ANTHS-24371",
+  "root_gdrive": "https://drive.google.com/drive/folders/1dsJgCm656jn1OiD57_9-EQqrZ3EUtsaQ",
+  "final_codebase_link": "https://drive.google.com/file/d/1piavkn_LjdQEXtsQVXX8OQwjiaPDYxhK/view?usp=drivesdk",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The final repository demonstrates a strong, modular architecture, with well-defined classes for handling artifacts, OIDC configuration, and Actions variables, now correctly exposed at the top-level namespace for ease of use. Authentication handling is robust, requiring and validating the presence of a GitHub token with the correct scopes, and providing clear error messages when missing or invalid. API compatibility has been significantly improved by adding the necessary preview headers, feature flags, and capability checks for limited-preview endpoints, ensuring that calls fail gracefully only when features are genuinely unavailable. Error handling across the board is thorough, normalizing all common HTTP errors and offering actionable guidance to the caller. Additionally, the repository now incorporates advanced rate limiting and concurrency control mechanisms, including X-RateLimit header parsing, exponential backoff with jitter, adaptive throttling, token bucket logic, and safeguards against duplicate operations in CI/CD environments, making it well-suited for real-world production use.",
+    "cons": "Despite these improvements, the repository still shows signs that full OIDC integration and certain Actions REST API features may not have been tested end-to-end against live GitHub environments, which could leave room for runtime issues in specific workflows. While the modularity and error handling are strong, there may still be missing operational tests or coverage for rare API edge cases, especially in scenarios where GitHub changes preview API requirements or introduces breaking changes. These gaps suggest that, while the repository is highly production-ready in many respects, it could benefit from further real-world integration testing and ongoing API compatibility validation to ensure long-term reliability."
+  },
+  "worker_id": "kalyan.s@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/PyGithub/PyGithub",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "You are given a single, highly challenging engineering task for the pygithub repository: design and implement a complete GitHub Actions REST API integration that provides a unified, production-ready interface for managing Actions artefacts, customising OIDC identity subjects, and managing Actions variables at both organization and repository scopes; your implementation must include well-structured, reusable functions/CLI scripts to list, retrieve, download, and delete artifacts, endpoints to get and set OIDC subject customisation at org and repo levels, and CRUD operations for Actions variables in both scopes, all while strictly following GitHub\u2019s REST API standards (authentication headers, API versioning, correct endpoints), keeping secrets and tokens out of versioned code (use environment variables/configuration), supporting both org-wide and repo-specific workflows, and implementing robust, testable error handling that surfaces and normalizes API errors (400/401/403/404/500) to callers; produce clear usage examples and developer documentation in a comprehensive README and package the full implementation into a .tar release suitable for distribution, and ensure the code is modular, secure, and ready for integration into CI/CD pipelines.",
+      "response_time_seconds": 1430,
+      "pdf_link": "https://drive.google.com/file/d/10tgWu2mFDfapCKfBfYj2pLfZMGlvkWcB/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/16ASqrAphPVJvmDJ_cyx6RIW-aCdR_1sz",
+      "issue_type": "setup",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "response A is better than response B, overall both the resposes fail to ingegrate the OIDC and the RestAPI correctly , both mentions that the solution is complete , however both of the raises import error, they are not fully integrated with the __init__ file, they are not even exposed , to be testable , therefore both the responses do not work , moverover , response A is better due to better errror management as compared to response B. The class structure in the response A , for the better modularity is suited in the response A as compared to response B"
+    },
+    {
+      "prompt": "The current implementation fails because the documented usage examples and integration scripts attempt to import key classes (GitHubActionsClient, ArtifactsManager, OIDCManager, VariablesManager) directly from the github_actions_integration package, but these classes are not available at the package\u2019s top-level namespace, causing ImportError when following the README or running the integration script. Update the implementation so that this mismatch between documented imports and the actual package structure is resolved.",
+      "response_time_seconds": 1450,
+      "pdf_link": "https://drive.google.com/file/d/16ReyiL6GBxJ4dxDQGScT0cD9_BB-qXnR/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1ke0kmLjd72_JnIUhRtkqJGAhFXN3dtu7",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 3
+      },
+      "level_of_correctness":0,
+      "comment": "Response A is better than respopnse B , as response A simply adds the GitHubActionsError,\n    AuthenticationError,\n    NotFoundError,\n    PermissionError,\n    RateLimitError,\n    ServerError,\n    ValidationError,\n    normalize_api_error\n    to the github_actions_integration/__init__.py file, which makes the response A better than response B, however it adds a lot of boilerplate code in the form of tests , and other checks which eventually fail in the response B. Therefore Response A is better than response B.ALthough there are some other issues with response A, as it does not work and in many places throwing unauthorized errors due to GITHUB_TOKEN"
+    },
+    {
+      "prompt": "The current implementation and its usage examples initialise GitHubActionsClient() without providing any authentication mechanism, \nand there is no enforced requirement or validation for a GitHub personal access token (PAT) or GITHUB_TOKEN environment variable with the necessary scopes.\nas a result, all API calls for managing artifacts, OIDC configuration, or Actions variables are failing with unauthorised errors when executed against real GitHub endpoints.",
+      "response_time_seconds": 958,
+      "pdf_link": "https://drive.google.com/file/d/1SHVBKXLU2iR8VGMl-kWy38yDTdNcZnkm/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/103hooTdv8RWdy3Wl7Z8Euf7oGQxbIxeA",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 5,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Response A is better than response B, as response A adds the authentication mechanism to the GitHubActionsClient, which although is provided in the response B, however Response A is more robust and more modular with the token present inside the github actions ,client = GitHubActionsClient(token=\"invalid\")  # Raises ValueError Also the response A is better, as it provides the helper functionsclient = setup_authentication(required_scopes=['repo'])  # Validates token and scopes which is missing from the response B. "
+    },
+    {
+      "prompt": "The pygithub repository does not run correctly because it assumes that all GitHub REST API endpoints for OIDC customization and Actions variable management are fully available and stable, but in reality some of these endpoints are in limited preview, undocumented, or require special Accept headers for access; the code does not include these preview headers, feature flags, or capability checks, causing API calls to these endpoints to fail with 404 Not Found or 415 Unsupported Media Type errors even when the repository and authentication are configured correctly.",
+      "response_time_seconds": 675,
+      "pdf_link": "https://drive.google.com/file/d/1KukYBeezeqJne149wHSiWdeqSCnskhp2/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/174yCtEBpCbxIRQSFtw0s2x7r5shIBQmD",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 6,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "response B is better than response A, as response B correctly identifies the issues with the GitHub REST API endpoints for OIDC customization and Actions variable management, and provides a solution that includes the necessary preview headers, feature flags, and capability checks to ensure that the API calls to these endpoints are successful.it provides with the \n- **200 OK**: Feature available, works normally\n- **404 Not Found**: Clear message that feature is unavailable/preview\n- **415 Unsupported Media Type**: Automatically retry with preview headers\n- **401/403**: Authentication/permission guidance\n- **429**: Rate limiting with retry information\n, the response A only provides some of the error handling as compared to the response B.\nResponse A does not address these issues, and therefore is not a complete solution. Response B also provides better error handling and logging, which makes it easier to debug any issues that may arise during the integration process"
+    },
+    {
+      "prompt": "I am facing an issue where the pygithub repository does not handle GitHub\u2019s rate limits properly \u2014 the client does not parse or respect X-RateLimit-* or Retry-After headers, lacks any exponential backoff or jitter, and provides no mechanism to throttle concurrent requests; because of this, when running multiple operations or using the package in parallel CI jobs, I quickly hit GitHub\u2019s primary or secondary rate limits, start getting 429 or 403 errors, and in some cases see duplicate or failed operations due to requests being retried incorrectly or not retried at all.",
+      "response_time_seconds": 320,
+      "pdf_link": "https://drive.google.com/file/d/1aj3W7M15zswwv6N1ZVDufmvfwgMI3qI6/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/15HGo0ntpdrja9NQVtZWQE1gKLCKdo6uL",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Response A is better than Response B because Response A not only implements core rate limiting features like parsing X-RateLimit-* headers and exponential backoff, but also adds advanced capabilities such as a token bucket algorithm, CI/CD-safe operation deduplication, adaptive throttling, and distributed concurrency control, whereas Response B focuses mainly on standard rate limit handling, retries, and basic concurrency without addressing duplicate operations across parallel jobs or adaptive behavior based on API feedback"
+    }
+  ]
+}
