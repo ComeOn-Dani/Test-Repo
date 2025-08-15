@@ -1,0 +1,119 @@
+{
+    "hfi_id": "b2e2a8e4-d364-4080-927d-467c1be47f54",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "53bd756b34ca2f54030481c0642d9a49a7887ead",
+    "jira": "ANTHS-25389",
+    "root_gdrive": "https://drive.google.com/drive/folders/1BHp4eAiPy3babNlRanFuJ3issSsBdNvj?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1V35sl48Y72uz0QqeeScxWSXzDPwst0F3/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The models compute a true previous period with getPreviousRange and use it in both chart and stats.\nIt overlays a clearly styled second series and surfaces total change with a badge and tooltip details.\nIt persists and syncs state between URL and local storage through a shared composable.\nIt adds a focused HomeCompareToggle and a keyboard shortcut, improving discoverability.\nIt keeps changes localized and avoids prop drilling by using a shared composable.",
+        "cons": "The models re-provide in a watch in the example page, which is not the best pattern.\nIt has no explicit guard or exhaustive check for invalid period values.\nIt doesn’t clarify interval inclusivity or week/month boundary assumptions.\nIt has minor naming ambiguity in HomePeriodSelect (days could be clearer)."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/nuxt-ui-pro/dashboard",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Add a compare toggle to Home analytics that computes the previous range from the current selection, overlays a second series in ./app/components/home/HomeChart.client.vue, updates ./app/components/home/HomeStats.vue to display the real percentage change, and persists the toggle state in the query string and local storage. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/17psECIHYL57qJHL3YDTBnw6C6kXPPp4v/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1D4EXBHBs8M4rFYmjr5zQOqN40uN0lNKm?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better because it uses getPreviousRange to generate a true previous period, builds previousData with day, week, or month bucket helpers, overlays a dashed secondary series via yPrevious, calculates totalChange with calculatePercentageChange against previousTotal, and persists the compare state with a shared useComparison composable. However, it duplicates period bucket generation logic across components and maps previous period values by array index, risking misalignment for non-daily ranges. Model A only toggles a boolean, fabricates compareAmount in the current buckets, omits a second series, misuses UToggle before reverting to a checkbox, and leaves HomeStats on random variation."
+        },
+        {
+            "prompt": "Extract a small getBucketsForPeriod(period, range) helper to remove duplicated eachDayOfInterval and friends in both chart and stats.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/14lRTOkhwQS32hq-Tl_ALD7gerZ728jJn/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1d9bakyavdYM4zOP9Bahwp1otfDTM2pVj?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it implements the getBucketsForPeriod(period, range) helper with minimal, targeted changes, removes duplicated eachDay/Week/MonthOfInterval usages in the chart and HomePeriodSelect, cleans up imports, and preserves existing behavior without expanding scope. Model A goes beyond the ask by introducing an additional getComparisonBuckets API and restructuring the chart to use it."
+        },
+        {
+            "prompt": "When the period is weekly or monthly, derive the previous series by date key join rather than array index so mismatched bucket counts never de sync.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1_98M2rboF3rqPRtToPhrxoOgx3WEmx9W/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1hpOub7vHK--QZM8pLToj5K2ewhTEQCOb?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it replaces index-based pairing with a period-aware date key join using a reusable createDateKeyMap and getDateKey, normalizes week boundaries, and handles missing joins in the tooltip, which prevents desync for weekly and monthly buckets. However, Model A still uses Math.random() for chart values, which makes tests nondeterministic. Model B also switches to key-based matching but hard codes a local map tied to array positions and adds a second naming pattern for the same concept."
+        },
+        {
+            "prompt": "Replace Math.random() data generation in HomeChart.client.vue with a small injectable data generator so chart output is deterministic in tests.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1fuij2XBq-4ZtkxvusqPzHyhwh4eqjPIo/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1LpD0QF1P2DR1pbrWBcTpeyZxFBx9wE8w?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models correctly replace Math.random() with an injectable generator that makes chart output deterministic in tests. Model A is better because it uses proper Vue provide and inject with a small value-level API and per-series seeding; however, it also creates an unnecessary file, app/pages/test-chart.vue, as an interactive test page. Model B relies on a module-level singleton and an array-producing API that increases coupling and can leak state. Both models added test files and example suites without any accompanying test configuration or setup, which were not requested in the prompt."
+        },
+        {
+            "prompt": "Remove the unnecessary app/pages/test-chart.vue interactive test page and the tests/example.test.ts file, and delete the entire tests directory from the project to keep the implementation focused strictly on the requested functionality without adding unrelated demo or testing content.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1eFnLWcnfs97koNLJUq_dmVVLSSRv4-aJ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1t4et92cPoa59xx4skyvgH_pLt9n8af4b?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": -1,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models remove the requested files and the tests directory correctly. Model B is stronger on process, using git rm to record deletions and keeping unrelated files untouched, while Model A stages with git add -A which drops the lock file and adds extra packaging and summary steps that expand scope."
+        }
+    ]
+}
