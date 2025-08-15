@@ -1,0 +1,138 @@
+{
+  "hfi_id": "c6941026-092b-497b-b4fa-f861f652109b",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "b36c237f0d913f9df3a2bd45adc08b33ff717f6a",
+  "jira": "ANTHS-25327",
+  "root_gdrive": "https://drive.google.com/drive/folders/1q0DzOqfxjBIna0KC8zxERFnXgiMLAdkf",
+  "final_codebase_link": "https://drive.google.com/file/d/1qX2bFQhJFJdT59bD08wV3cmGlw5GSr-k/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "(1) The model consistently preserved legacy behavior with care: the debug output matched line-by-line semantics (including the special 'notifier' tag omission and escaped path for command), and the later 'Array.isArray(options)' guard eliminated a subtle '.join()' edge case without changing observable output. (2) It enforced clean separation of concerns: 'proc.js' stayed logging-free while the four wrappers followed a uniform 'debug --> delegate --> return' pattern; unusual callback signatures and the exact 'Notifier (…) not found on system.' text were documented with concise, high-signal comments that make auditing easier.",
+    "cons": "(1) There was inconsistency around the 'formatNotFoundError' wiring, at one point it wasn’t used while other snippets showed it in place, suggesting an incomplete or shaky audit of the 'immediateFileCommand' error path."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/mikaelbr/node-notifier",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Please create a behavior-preserving refactor of '~/lib/utils.js'. Detailed instructions are as below : Please extract only the process-execution wrappers and the duplicated debug prints into small internal modules, without touching any mapping/arg/OS helpers, as below. (1) Create '~/lib/utils/proc.js', exporting 'command', 'fileCommand', 'fileCommandJson', and 'immediateFileCommand' from '~/lib/utils.js'. Put local 'notifierExists' helper as inline inside this module. Keep 'shellwords.escape' in 'command', and preserve the exact callback shapes/ordering and messages (e.g., 'cb(stderr, stdout) vs cb(error, stdout)', and the error text, 'Notifier {path} not found on system.' ). (2) Create '~/lib/utils/debug.js' with a single 'debug(tag, notifier, optionsArray)' function, that reproduces the current 'DEBUG' gating and identical 'console.info' lines/order for the three call sites. (3) In '~/lib/utils.js', replace the inline implementations with thin re-exports from the new file '~/lib/utils/proc.js' you will create, and replace the repeated 'console.info' blocks with calls to 'debug(...)', ensuring the same invocation timing and output text. Leave all other exports and logic untouched (no changes to 'mapTo*', 'constructArgumentList', platform checks, or public names).",
+      "response_time_seconds": 286,
+      "pdf_link": "https://drive.google.com/file/d/1zl-mpGXj95nC17Q1bT6_SPU2cm2AjEG_/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19VVvVBkhgYIq6STwDvsgGVcYXep4YFr4",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 4,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Answer A is a better answer, as it follows the spec precisely : it keeps all debug calls in ~/lib/utils.js via a centralized debug(...) and delegates execution to proc.js, preserving callback shapes and messages. Answer B moves debug into proc.js, coupling concerns and violating the instruction that utils.js should replace the inline logs with debug(...)."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work, like below. I want you to tighten the extraction result for production readiness, while keeping behavior identical and scope limited to 'proc.js', 'debug.js', and their wrappers in 'utils.js' for now. Make the debug behavior match the legacy output exactly (same lines, order, and whether the options line appears) across all call sites, and ensure wrappers invoke debug at the right moment without introducing logging side effects into the process module. Normalize the wrappers so they consistently delegate and return whatever the underlying spawn/exec call returns, and keep the unusual callback shapes and the 'notifier not found' message untouched but easy to audit with light, high-signal comments/JSDoc (no walls of text).",
+      "response_time_seconds": 208,
+      "pdf_link": "https://drive.google.com/file/d/15y85eG5qO3t7TIjI7HuQGb6dunQJ37__/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1f-sHQ_20tVOlJpK-xSQDOES5njGX9ipD",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B matches the legacy behavior more precisely. Most importantly, it logs the escaped notifier path for 'command' and avoids options for the 'notifier' tag, while keeping debug calls in the wrappers (no side effects in 'proc.js'). Answer A leaves the 'command' debug path unescaped, diverging from the original output."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work, like below. Tighten the changes for production readiness, staying strictly within 'proc.js', 'debug.js', and the four wrappers in 'utils.js' for now. Make the debug output path for 'command' clean and auditable without doing per-call/dynamic requires. Keep 'proc.js' free of any logging concerns. And ensure all four wrappers have a uniform 'debug --> delegate --> return' shape. Lighten and standardize the JSDoc/comments to be high-signal (one-liners that document the unusual callback shapes and the exact 'Notifier (…) not found on system.' message), and remove any ad-hoc verification scripts or markdown summaries from the patch (no new files). Do not touch mapping/arg/OS helpers or expand scope.",
+      "response_time_seconds": 108,
+      "pdf_link": "https://drive.google.com/file/d/1eYWm9HvJzYZHrDWtZagjYl_NpHf3z7l7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/14lVQzSP19tlnCkV4DbVLUL2V9k4SE6IE",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 4,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 3,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is better. Both keep logging out of 'proc.js' and unify the wrappers, but Answer B also meets the 'no dynamic requires' constraint cleanly, keeps the escaped path for command, and explicitly removes ad-hoc verification/summary files, matching the request more completely."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work, like below. Stay strictly within 'proc.js', 'debug.js', and the four wrappers in 'utils.js' for now, preserving behavior exactly. Make below two focused refinements: (1) In 'debug.js', only print the '[notifier options]' line when 'Array.isArray(options)' is true, so a non-array or falsy value never triggers the '.join()'; keep the exact line wording and order. (2) In 'proc.js', introduce a tiny private helper (e.g., 'formatNotFoundError(notifier)'), that returns < new Error('Notifier (' + notifier + 'she ) not found on system.') >, and use it where the error is created. Do not change the text or callback flow.",
+      "response_time_seconds": 97,
+      "pdf_link": "https://drive.google.com/file/d/1Zuub4kkHFeqOKfTQz5bPh9uvubwCMIcV/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1vFXqSWLJPfx29pThJpBZsteHYcSH69n5",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "Answer B matches the request a bit better (clean, uniform wrappers and tidy organization), though both implement the 'Array.isArray' guard correctly. However, both miss the instruction to use the new formatNotFoundError helper in immediateFileCommand, so neither fully meets the requirements."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work, like below. Stay strictly within 'proc.js', 'debug.js', and the four wrappers in 'utils.js' for now. Preserve behavior exactly. Make two small, production-readiness refinements on top of the current codebase. (1) In 'proc.js', actually use the 'private formatNotFoundError(notifier)' helper at the single error site in 'immediateFileCommand' (same text, same callback flow). This makes the 'not found' path auditable with one source of truth. (2) In 'utils.js', add a one-line, high-signal comment to the 'command wrapper' clarifying that the path is escaped for logging (to mirror legacy debug output) while 'proc.command' also escapes for execution (Intentional duplication, no behavior change). No new files, no dynamic/per-call requires, no changes to mapping/arg/OS helpers or public signatures.",
+      "response_time_seconds": 109,
+      "pdf_link": "https://drive.google.com/file/d/1H5plLQwWV0_ioFVU89YODL4axa5Kl0aD/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_MErtoe1iTor8DCI8AKTLwy0xpxSzv0f",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "Answer B is slightly better because it adds the requested wrapper comment and at least audits 'proc.js'. However, both miss actually routing 'immediateFileCommand' through 'formatNotFoundError(...)', so neither fully satisfies the request."
+    },
+    {
+      "prompt": "Please perform a build of the updated project. Let me know whether it compiles successfully. If it fails, paste the full compiler output and briefly explain the root causes.",
+      "response_time_seconds": 237,
+      "pdf_link": "https://drive.google.com/file/d/1Zyugy-O_fT1sTJutmEOAVqIzdvFCKcz1/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Ujx2rxXRYiylE2DMGVflizHlsp8YoFUY",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 1,
+      "comment": "Both Answer A and Answer B performed the build, but Answer B is stronger. It detected a lint failure, applied a minimal fix, re-ran lint/tests, and showed import/debug checks. Answer A claimed success with a questionable node -c 'syntax check' and less verifiable detail."
+    }
+  ]
+}

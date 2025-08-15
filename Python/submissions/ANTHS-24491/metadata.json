@@ -1,0 +1,119 @@
+{
+    "hfi_id": "bb32a11d-1a23-4dfd-ae37-2ecf695561b5",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "31d4ffb827333f05cbfe59ee112c91e74ef9de14",
+    "jira": "ANTHS-24491",
+    "root_gdrive": "https://drive.google.com/drive/folders/1VL29raU4MkYYz7I8UxxYeIguVgjdA0h1?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1zSKJ-wS1DE3dY6dOIaAYE_-XtfiKoxpd/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "The refactoring across all turns achieved complete centralization of session management, enhanced security with atomic writes and path safety, added multi-engine voice recognition with language and transcription-only modes, implemented type hints and concise docstrings, and introduced dependency injection for better testability, all while maintaining 100% original functionality and user experience.",
+        "cons": "The additional abstraction layers and extended configuration options may slightly increase complexity for new contributors, requiring more onboarding time to fully understand the architecture."
+    },
+    "worker_id": "ahmed.a@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/openinterpreter/open-interpreter",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the open-interpreter project’s session handling by creating a SessionManager class that encapsulates all logic for saving, loading, and clearing interpreter sessions. Replace scattered session persistence calls throughout the codebase with calls to this class, maintaining backward compatibility and ensuring no functional changes to how sessions work. Provide only the required new or updated files, following the project’s style and linting rules.",
+            "response_time_seconds": 450,
+            "pdf_link": "https://drive.google.com/file/d/1HH_DWXO20Gc715HSBHfs8Qa8y4oqpjEd/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14feLRobyJ0tShuNRe03TlKmDYIpJsPtx?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better: it actually includes a session_manager.py and centralizes session logic, while Model A omits the class and even adds an unrelated archive (interpreter.tar). Model B does overshoot scope with extra tests/docs, but it fulfills the core requirement that Model A misses."
+        },
+        {
+            "prompt": "Finalize the centralized session management by keeping behavior 100% identical and ensuring no extra artifacts; retain a single source of truth for session persistence in session_manager.py and replace any remaining direct file I/O in core.py, magic_commands.py, and conversation_navigator.py with its methods; do not add features, dependencies, tests, or docs, and remove any nonessential files introduced earlier; only modify or add these files: session_manager.py, core.py, magic_commands.py, conversation_navigator.py; acceptance: before/after runs produce identical session files and console behavior, and a repo-wide search shows no session persistence outside SessionManager; return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/14U610H_3WLcfA7EWs80TtNtQEi-n1Rb0/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1NOmQhHSwWx5JIgnfYDVuB053lhyTa8ZF?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it keeps method names aligned with the original commands, ensuring seamless drop-in replacement while centralizing all session I/O in a clear, consistent interface. It minimizes surface changes, making the refactor safer to review and integrate. Model B is close in structure but introduces a renamed method (save_conversation_if_needed) that slightly reduces parity with the existing codebase."
+        },
+        {
+            "prompt": "Using the provided session_manager.py, core.py, magic_commands.py, and conversation_navigator.py, eliminate any remaining direct session file I/O outside SessionManager, ensure method names and behaviors exactly match prior CLI contracts (no semantic renames), add robust error paths for missing/corrupt session files that preserve identical user-facing messages, verify repository-wide that persistence flows only through SessionManager, and return only the modified files with full contents—no extra files.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1bSGZuKsI_G82yMJ2TkbvtiD4tflbjaNc/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/15G50n2WwM-0w-GB7yY6D2foHlcEdE_EX?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better: it explicitly preserves original error semantics (e.g., silent failure on auto-save) and avoids semantic renames, ensuring a truer drop‑in replacement. Model B is closely matched and thorough, but its 'errors bubble up naturally' stance risks diverging from the prior silent‑fail behavior."
+        },
+        {
+            "prompt": "Using the provided session_manager.py, core.py, magic_commands.py, and conversation_navigator.py, harden session persistence without changing user‑visible behavior by adding atomic writes (temp file + fsync + replace), enforcing UTF‑8 encoding and normalized paths under the storage directory to prevent traversal, preserving the original silent‑fail vs. bubble‑up semantics per operation, and ensuring that on any partial/failed write no corrupt or half‑written files remain; limit changes to the four listed files and keep all filenames, console messages, and outputs identical on success—Return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 100,
+            "pdf_link": "https://drive.google.com/file/d/1bx-inepgY11EnTpHO5TKVAOBMwwoUt48/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1DcWPW7DoAuwYSnh0_JPruxg_6bcl_O2W?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better: it matches Model A’s atomic writes, UTF‑8, and traversal protection while detailing cross‑platform rename, temp‑file cleanup on failure, and ensure_ascii=False, yielding slightly stronger robustness. Both preserve original error semantics and user-visible behavior."
+        },
+        {
+            "prompt": "Using the provided session_manager.py, core.py, magic_commands.py, and conversation_navigator.py, add precise type hints and concise docstrings, factor filename generation into a single private helper used by all paths, inject a minimal filesystem interface via optional parameters to enable mocking while keeping defaults identical, retain all existing silent‑fail vs bubble‑up semantics and user‑visible behavior unchanged, and return only the modified files with full contents—no extra files.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1OtdJyDG-9JuCYJITQXLanE4GWhvnc6Uv/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1z4k0sqniXdecHUtK7feHyKaTI64a9l-t?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it delivers all requested enhancements—centralized session handling, atomic writes, UTF-8 encoding, safe path joins, complete type hints, concise docstrings, centralized filename generation, and a filesystem interface for testing—while fully preserving original behavior, error semantics, and user-visible output, making the code more maintainable and robust without altering functionality."
+        }
+    ]
+}

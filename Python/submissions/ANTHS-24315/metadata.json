@@ -1,0 +1,101 @@
+{
+    
+    "hfi_id": "963c8a49-8e63-4b0d-9b5c-c5a359caa753",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "7ff86496043eb9a402f909d120df422674fe6c6c",
+    "jira": "ANTHS-24315",
+    "root_gdrive": "https://drive.google.com/drive/folders/1knv_uTG1F2LaqF4_apLkH4xh3YZY9YPV?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1_646l19xI2IupcLchUGZzJ_LwY66RHvL/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Model B-Pros: No globals; wrappers remain lenient; errors flow solely via QMediaPlayer.errorOccurred; temp files persist until EndOfMedia/error with a single cleanup path; keeps safe disconnect pattern.",
+        "cons": "Cons: Keeps a few small try/excepts in helpers (non-blocking) and some boilerplate, but nothing that violates the prompt."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/jbexta/AgentPilot",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor src/utils/media.py by introducing a small MediaService (no module globals) that unifies play_url/play_file/play_audio_bytes and correctly handles local-file vs URL sources. Replace the sleep-based blocking with Qt signal + QEventLoop waiting, delete dead/commented code, add type hints/docstrings with basic error handling, and preserve current behavior with no new dependencies.",
+            "response_time_seconds": 193,
+            "pdf_link": "https://drive.google.com/file/d/1oyPo-5iiNSQOxlFsnaFk9PkVL0dpyrHX/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1dDLbvySwC_PZRFFdyGonv7PzCp958tN9?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,           
+            "comment": "Model A is slightly better overall: it preserves prior behavior (silent/lenient wrappers), truly unifies entrypoints via a single play(source, ...), and swaps sleep-polling for a proper QEventLoop. Both violate “no module globals,” but B’s trade-offs are less breaking than A’s.Model A-Pros: Clean OO design with MediaService, strong type hints/docstrings, proper signal-based blocking, clear error surfacing via exceptions/signals, and correct local-file vs URL handling.Cons: Breaks legacy behavior (e.g., raises on empty/missing inputs where old code returned), leaves temp-file cleanup as TODO, and still keeps a lazy module-level singleton (_media_service) despite ‘no module globals’.Model B-Pros: Preserves behavior better (wrappers handle empty/missing inputs gracefully), truly unifies play_url/file/bytes into one play() API, proper QEventLoop blocking (with position/timer backup), correct file/URL/bytes handling.Cons: Eager module-level singleton (_media_service) violates “no module globals,” prints errors from wrappers (noise vs structured handling), and adds out-of-scope extras (volume/pause/resume) increasing surface area."
+        },
+        {
+            "prompt": "Remove module-level singletons (e.g., _media_service) and instantiate MediaService via an internal factory so play_url/file/audio_bytes remain thin shims with unchanged signatures/behavior.Make wrappers lenient (no prints/raises for empty/invalid inputs; route structured errors inside the service).",
+            "response_time_seconds": 231,
+            "pdf_link": "https://drive.google.com/file/d/16zD3yWBvpNNRmHj96GvVQKn8Rwvnz8Ps/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1_bqESW7GfB1z-epKNVhrVO3U07MabFjC?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is slightly better. It removes globals, uses an internal factory, keeps wrappers thin/lenient, and routes errors via the service without wrapper-level try/except—closer to the prompt.Model A -Pros: Globals removed; per-call factory; wrappers stay thin and silent (no prints/raises); structured errors emitted via service signals; signatures/behavior preserved.Cons: Adds extra deliverables (docs/tests) beyond scope; per-call instantiation may add overhead; a couple of ‘improvement’ claims (e.g., memory/signal cleanup) aren’t strictly requested.Model B -Pros: Eliminates globals; factory per call; wrappers remain lenient with unchanged signatures; error info exposed via service signals.Cons: Wrappers broadly try/except and swallow errors, which contradicts ‘route structured errors inside the service’ and can mask failures; some claims (thread-safety, bug fixes) feel out of scope/unsupported."
+        },
+        {
+            "prompt": "Remove remaining module/global state and unused imports; keep wrappers as thin, lenient shims with unchanged signatures (no wrapper try/except or prints) and preserve wait_percent=0→1.0.Replace any residual sleep/polling with Qt signal + QEventLoop; fix play_audio_bytes to use QUrl.fromLocalFile and retain the temp file until playback/await completes; strip dead/commented code.Maintain clear naming, minimal consistent formatting, and concise type hints/docstrings—no new APIs or dependencies.",
+            "response_time_seconds": 219,
+            "pdf_link": "https://drive.google.com/file/d/1J_4t7WdFaWkOH4AblD8NWp-2KlY_wlfD/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1omdyaT19yXpD9HrbA1kLDLIqlM2VnSKA?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly better. It cleanly removes globals, keeps wrappers thin/lenient, uses QEventLoop, and manages temp-file lifecycle more safely (kept until end-of-media), while routing errors via service signals.Model A-Pros: No globals; thin wrappers with wait_percent=0→1.0; proper QEventLoop blocking; no wrapper prints/try-excepts; temp-file cleanup wired to status/error.Cons: Cleans temp file when wait_percent threshold is reached (can delete while playback continues); duplicate duration logic; minor formatting nits.Model B-Pros: No globals; factory per call; thin, lenient wrappers; robust signal-driven error routing; temp file retained until playback ends; clear docstrings.Cons: Slightly more boilerplate (extra helpers/try-excepts inside service); a bit more surface area than strictly needed."
+        },
+        {
+            "prompt": "Remove out-of-scope APIs (e.g., stop) and redundant helpers/try/except; route errors solely via QMediaPlayer.errorOccurred → playback_error (no wrapper handling/prints).Centralize temp-file lifecycle: retain until EndOfMedia (and on error), clean up in a single path; avoid pre-play cleanup that could delete an active file.",
+            "response_time_seconds": 192,
+            "pdf_link": "https://drive.google.com/file/d/1IV-ysCQlZZXhy_b-QqA76nMjFHFZ5tpx/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1VsM_3QCa6-VgT2ZURYOKsVgZcqvFB67Y?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better. It keeps wrappers thin/lenient, routes errors via errorOccurred→playback_error, and centralizes temp-file cleanup at EndOfMedia/error without risky side-effects.Model A -Pros: Removes out-of-scope APIs, no wrapper prints/try–except, uses QEventLoop, centralized cleanup on EndOfMedia/error.Cons: Drops the needed try/finally around signal disconnects (risking leaked connections on exceptions) and makes _get_audio_file_duration raise on bad WAVs (can crash blocking flow); slightly sloppier formatting in spots.Model B-Pros: No globals; wrappers remain lenient; errors flow solely via QMediaPlayer.errorOccurred; temp files persist until EndOfMedia/error with a single cleanup path; keeps safe disconnect pattern.Cons: Keeps a few small try/excepts in helpers (non-blocking) and some boilerplate, but nothing that violates the prompt."
+        }
+    ]
+}
