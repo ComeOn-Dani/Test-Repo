@@ -1,0 +1,119 @@
+{
+    "hfi_id": "e1842d16-a774-4388-b60a-b909cb78002a",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "8091ebc2fd9d8fe757201600f63c3653446147bd",
+    "jira": "ANTHS-25333",
+    "root_gdrive": "https://drive.google.com/drive/folders/1mANBUF8XFFURdpgOYEl3XgsZAA4KMDkQ",
+    "final_codebase_link": "https://drive.google.com/file/d/1rsYe7SRE3Ekrz68OXeui9QE2Tq9xeBMZ/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Correct pipeline: index.js → validate → build plan → pass plan to sharp.js, sharp.js largely free of policy branching; focuses on execution, logging, Vinyl., lanner computes decisions with metadata and exposes clear flags (isEnlargement, shouldSkip, shouldError).",
+        "cons": "till references withoutEnlargement inside sharp.js for logging/flags (minor leakage), Slightly denser planner code; relies on a helper (calculateDimensions) for metadata finalization, xtra files beyond the five requested reduce review readiness and scope control."
+    },
+    "worker_id": "nouman.b@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/mahnunchik/gulp-responsive",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Create lib/pipeline.js implementing buildPlan(file, conf, options) and lib/validate.js implementing validateOrThrow(file, conf, options). Refactor lib/sharp.js to consume the plan and remove embedded policy checks and branching, keeping Vinyl creation, renaming, logging, and error handling intact. Refactor lib/index.js to call the validator and planner, leaving stream wiring, matching, counters, and messages unchanged. Add test/pipeline.test.js with focused assertions for format mapping, size percentage math, enlargement rules (withoutEnlargement, skipOnEnlargement, errorOnEnlargement), and skip vs. emit outcomes. Output only these five files in their edited or newly created form.",
+            "response_time_seconds": 650,
+            "pdf_link": "https://drive.google.com/file/d/12o7VkDXAQTfROaG_fi1BvJY9zcvnkK3K/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Dy_f3NkyUUX0s-2jc1ZWX7nKk-Oh4PGi?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 2,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A follows the refactor exactly, moving all validation and planning to index.js so sharp.js only handles I/O tasks like file creation, renaming, logging, and errors. This keeps responsibilities clear and uses a detailed plan structure that simplifies downstream logic. Its tests cover format mapping, sizing rules, enlargement handling, and processing order. Model B is clean and well-documented with solid tests, but it still runs planning and validation inside sharp.js, keeping policy logic where it shouldn’t be, and includes extra files beyond the brief, making it less aligned with the prompt."
+        },
+        {
+            "prompt": "Add architecture guardrails and tighten tests. Ensure lib/sharp.js consumes a plan with no policy logic inside. Ensure lib/index.js calls validateOrThrow → buildPlan → sharp(plan) with wiring/counters/messages unchanged. In test/pipeline.test.js, add negative tests for invalid config (bad percent, width/height mix, unknown format), and snapshot the plan object for representative cases. Reject any code that introduces policy checks into sharp.js or index.js",
+            "response_time_seconds": 620,
+            "pdf_link": "https://drive.google.com/file/d/111_kd6I0_i3js0cvcGCeogTHL6b8cBOj/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Gt6w7qSexdczZ3_AVD8JGqeU8NTwH3Ep?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 5,
+                "documentation": 3,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A follows the prompt’s architecture well, with index.js handling validation and planning, and sharp.js limited to executing the plan and managing I/O without reapplying policy. Its tests cover key behaviors like mapping, sizing, and enlargement handling, with policy decisions driven entirely by the plan. Model B’s code is readable and its validator tests are broader, but it breaks the intended separation by having sharp.js handle planning and validation, reintroducing coupling and making policy harder to test independently. Both models miss plan snapshot tests, leaving the plan’s shape less well-defined."
+        },
+        {
+            "prompt": "Add JSDoc typedefs (or d.ts) for Plan, Operation, Options, and typed error classes (ValidationError, PlanningError, ProcessingError). Export these types publicly. Update validator to throw ValidationError with stable codes (e.g., E_BAD_PERCENT, E_FORMAT_MAP_MISSING). Extend tests to assert error name and code. No behavior changes beyond type/doc clarity.",
+            "response_time_seconds": 510,
+            "pdf_link": "https://drive.google.com/file/d/1wHXm2oXGZxbOBn8pkMU22UcxHtBSiGox/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/15C0w8HE2EVMilRKqpo6NnM8tfhCFJhI5?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 3,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A makes focused changes to only the required files and preserves existing behavior, which fits the “no behavior changes” rule, but it misses the prompt’s request for type definitions and typed error classes. Its tests stick to plan logic and enlargement handling, without checking error identity. Model B also keeps behavior unchanged but adds more negative test cases for invalid inputs, improving coverage, though it still lacks error name/code assertions and a proper error taxonomy. While Model B’s extra files slightly reduce review focus, its broader invalid-config testing gives it a slight advantage."
+        },
+        {
+            "prompt": "Harden the pipeline for edge formats & metadata: respect EXIF orientation, preserve ICC profile where possible, handle animated WebP/GIF by skipping with reason (no partial processing). Add tests that stub metadata (small source ⇒ enlargement modes), and assert deterministic rename rules (e.g., basename-widthxheight.ext). Ensure memory/backpressure safety: return early on shouldSkip without allocating sharp buffers.",
+            "response_time_seconds": 490,
+            "pdf_link": "https://drive.google.com/file/d/1JQEuTHqJMpXY0DLSNyFWZuqNvqcHNRX9/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1zsEVBHgH-kZfo9zPzS7s4CSN97Csp0gu?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A fully meets the prompt’s hardening requirements, honoring EXIF rotation unconditionally, preserving ICC profiles, and correctly detecting animation to skip processing when needed—avoiding unnecessary memory use and backpressure. Its rename policy is centralized in the planner for consistent output names, and tests verify rename consistency, enlargement rules, and animated-skip behavior. Model B’s code is clean but misses key points: it rotates only when an orientation flag is set, doesn’t preserve ICC by default, processes the first frame of animations instead of skipping, and still instantiates sharp even when skipping is planned. Its tests lack coverage for rename determinism and animated-skip cases."
+        },
+        {
+            "prompt": "Add ESLint + Prettier, engines: { node: '>=18' }, and npm scripts (lint, typecheck if using TS types, test:cov). Enforce ≥95% coverage including branches with NYC/coverage thresholds. Add GitHub Actions matrix (Node 18/20/22 on ubuntu-latest and windows-latest). Fail CI on lint/coverage/type errors. No code behavior changes—tooling only.",
+            "response_time_seconds": 530,
+            "pdf_link": "https://drive.google.com/file/d/1AJQHcQ7tWO9VENV8rF6OcUmMoDjnH8nm/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ic9D6oRY8dZA3Z3uoP7GMwTA7aPqvbVz?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 5,
+                "documentation": 2,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Both models update the Node engine to ≥18 and add scripts for linting, type checking, and coverage, but neither enforces the required NYC ≥95% thresholds or includes the GitHub Actions matrix for multiple Node versions and OSes. Model A offers thorough setup documentation and local tooling with simple-git-hooks and lint-staged, but references config files that aren’t actually provided. Model B adds a test:ci command and husky hooks for better CI failure handling, though it also skips coverage enforcement. Without ESLint/Prettier configs, linting defaults may vary. Overall, Model B is closer to CI-ready with pre-push coverage gating, while Model A shines in documentation and local developer experience."
+        }
+    ]
+}

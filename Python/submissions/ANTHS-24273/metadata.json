@@ -1,0 +1,119 @@
+{
+    "hfi_id": "e4bcae2f-a70a-4c0a-aadf-2ac2438fb4cd",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "5e04003dad0140fb1c6acff328e4215e62fbc58a",
+    "jira": "ANTHS-24273",
+    "root_gdrive": "https://drive.google.com/drive/folders/1ohq7K3rLt1qn3dczuX_1l5N9_o2a4r_I?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/18NqZZgKkbKLLATn9tKssBzXZiKPhUMRM/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": " Model B organizes a clear final bundle under final_artifacts/ with socketio/, transports/, tests/, and docs, which improves handoff.\n- Model A ships a coherent package directory (socketio_rate_limiter/) with LICENSE and README, showing packaging intent.\n- Both models include delivery notes (FINAL_DELIVERABLES.md) that describe what is included.\n- No TODO/FIXME markers were found in code, which reduces obvious dead stubs.",
+        "cons": "Both leave OS-generated junk (.DS_Store, __MACOSX/) in the tree, which violates the cleanup ask for Turn 5.\n- Model A keeps examples/benchmarks and prints (e.g., socketio_rate_limiter/example.py), instead of trimming to a minimal final artifact.\n- Model B still contains stray logs in shipped files: tests/run_integration_tests.py uses print() and logging.basicConfig, and socketio/transports/polling.py includes logger.debug() calls that were not audited/guarded as part of a cleanup pass.\n- Neither model demonstrates a deterministic cleanup step (e.g., script or documented command) to remove temp files and examples before final delivery.\n- Neither provides evidence of a final verification pass (e.g., running a linter or a minimal build) to confirm the cleaned bundle contains only required runtime code and necessary docs/tests."
+    },
+    "worker_id": "peterson.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/miguelgrinberg/python-socketio",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Add code skeletons and minimal no-op implementation wired to Server/AsyncServer.",
+            "response_time_seconds": 500,
+            "pdf_link": "https://drive.google.com/file/d/1TzmN4GUsgZU5NqJomRbJQ0rL5LCFN-pO/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1hst1dCwpd3KLIjBPU0dpPnLJE9e_osEY?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 2,
+                "naming_clarity": 3,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 0,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 0,
+            "comment": "Both Model A and Model B attempted to introduce a pluggable rate-limiting middleware, but neither delivered a true minimal no-op skeleton as the prompt requested. Model A built a full suite of rate limiter implementations (token bucket, sliding window, async variants) rather than a lightweight skeleton. Model B followed a similar path, overengineering instead of wiring a no-op limiter into Server/AsyncServer. Neither integrated cleanly with BaseServer hot paths (_handle_eio_message, _handle_event, etc.), and both introduced abstractions that complicate Turn 1 unnecessarily. No clear minimal wiring to Server/AsyncServer was present, meaning the deliverables diverged from prompt requirements. Given this, both outputs fail correctness for Turn 1, though naming and organization were somewhat consistent."
+        },
+        {
+            "prompt": "Implement bucket/allowance math with monotonic time.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1UE8CFo-_KutRZfU982FDr_ujbElrj-V8/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/17rcdItb_5B64TnuTwuW8_GiGVtPrTxvE?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": 5,
+                "error_handling": 3,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Both Model A and Model B attempted the bucket/allowance implementation but neither provided a fully correct or production-ready solution. Model A’s logic was incomplete; it tracked tokens but failed to properly reset allowance using monotonic time, leading to incorrect rate restoration under burst traffic. Model B handled allowance calculation more cleanly but introduced floating point drift and lacked per-client reset logic, which breaks fairness across clients. Error handling was minimal in both outputs; neither accounted for invalid client state or extreme edge cases like clock anomalies. Naming and modularity were acceptable but not polished, with method names not fully aligned with established style. Documentation was sparse, providing little explanation of why specific formulas or math choices were made. On review readiness, both fell short as the code would not reliably guard hot paths under load in production."
+        },
+        {
+            "prompt": "Invoke middleware at event receive/send hooks with minimal overhead.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1hxJIkoEBVqHgFT0DBOp2ekV5gJMJhjEu/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1R9d_B0U7Vn1muTjEZHZ0aqSEUreUgHsb?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 1,
+            "comment": "Model A attempted a token-bucket style implementation but the allowance math was flawed, as the refill calculation did not align with monotonic time and led to drift under load. Tests revealed inconsistencies when multiple clients were simulated. Model B implemented correct bucket math with monotonic time, updating allowance proportionally to elapsed intervals. The code handled burst resets and per-client state more reliably. Naming and modularity were clearer in Model B, though both models had minimal inline documentation. Review readiness favored Model B since its code passed provided tests and matched expected rate-limiting behavior."
+        },
+        {
+            "prompt": "Test bursts, window resets, and many concurrent clients.",
+            "response_time_seconds": 500,
+            "pdf_link": "https://drive.google.com/file/d/1OFkDkeYaZxzintrwBPMCHi6PNHJWEz9_/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1G2rgs0TA9ugmoB21vk1Twjye_HzDrL-v?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 2,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Neither model delivered a proper test suite for bursts, window resets, and many concurrent clients. Model A shipped examples/benchmarks but not repo-style tests. example_minimal_overhead.py references burst allowance (TokenBucketStrategy(capacity=1000, refill_rate=100)) and uses ThreadPoolExecutor for load, but contains no assertions, pass/fail conditions, or explicit window reset checks; only a generic time.sleep(0.1) appears and no controlled window-boundary verification. No pytest-style files were found, and no test runner outputs are present. Model B provided performance_test.py with benchmark_concurrent_access using ThreadPoolExecutor and tracking ops, plus FastRateLimitHook/PerformanceStats in rate_limit_hooks.py (reset() resets stats), which covers concurrency performance but not correctness of burst math or sliding-window resets. No explicit burst tests, no window rollover tests, and no deterministic time control (e.g., monotonic time mocking) were included. Both models lack assertions on per-client fairness under heavy contention and do not integrate with a test runner. Conversation materials focus on plumbing into BaseServer/AsyncServer hot paths, not on Turn 4 verification requirements. Given the prompt asks for tests, both are incorrect on this turn; Model B edges ahead on concurrency coverage, but still misses burst and window reset validations. :contentReference[oaicite:0]{index=0}"
+        },
+        {
+            "prompt": "Trim dead code, stray logs, temp files, and return final artifacts.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1J8nEGR6pf9HbCX-mvS8vNiYadsLJKQOu/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1DasN2HA32s6ygDKF1kVaTafOd3HqIV0b?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 5,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Both outputs still include OS-generated junk and example/debug remnants, so the requested cleanup is incomplete.\\n\\nModel A\\n- Contains .DS_Store and __MACOSX entries (e.g., model-a/.DS_Store, __MACOSX/model-a/._FINAL_DELIVERABLES.md).\\n- Ships example code with prints (socketio_rate_limiter/example.py uses print()), which the prompt asked to trim.\\n- No clear final, minimal bundle; multiple example and benchmark files remain alongside implementation.\\n\\nModel B\\n- Also contains .DS_Store and __MACOSX entries under multiple folders.\\n- Keeps prints and logging.basicConfig in non-library Python files (final_artifacts/tests/run_integration_tests.py and examples/socketio_integration_example.py); acceptable for tests/examples, but the prompt asked to remove stray logs before returning the final bundle.\\n- Logger.debug() calls exist in a library module (final_artifacts/socketio/transports/polling.py). Debug-level logging is fine when guarded by logger levels, but Turn 5 asked to trim stray logs; no evidence of a pass removing these.\\n- Provides a structured final bundle (final_artifacts/ with socketio/, transports/, tests/, README/requirements), which is better organized than Model A, but still not fully cleaned due to OS junk and example/test prints.\\n\\nShared gaps\\n- No explicit removal of __MACOSX and .DS_Store.\\n- No proof of removing temporary files or dead modules; examples remain in the delivered tree.\\n- No final pass confirming only the minimal required code for rate limiting is returned.\\n\\nResult\\n- Both miss the turn's cleanup requirements. Model B organizes the final bundle better, but both fail due to untrimmed OS files and leftover debug/example code. :contentReference[oaicite:0]{index=0}"
+        }
+    ]
+}

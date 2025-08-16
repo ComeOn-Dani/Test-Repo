@@ -1,0 +1,138 @@
+{
+  "hfi_id": "74d8b98b-285d-4d57-bf77-20466ef5cef6",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "a13afebfeaa4047673f5ee34c3660b0dea5397d3",
+  "jira": "ANTHS-25117",
+  "root_gdrive": "https://drive.google.com/drive/folders/1GAvm3XyW4zf1ZOkaSGt0D4UX4GSFLXhT",
+  "final_codebase_link": "https://drive.google.com/file/d/1bO4vUqhhIjARJHzv6JX5i493fYdoRPA0/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "(1) Stayed within scope and preserved the public API + chaining semantics consistently, minimizing regression risk while iterating across turns. (2) Corrected the event-listener pass-throughs with proper closures ('fn.apply(req|ws, arguments)'), later DRY’d via a bindListeners(target, handle) helper and made those methods non-enumerable. (3) Hardened core helpers: 'csvSerializeArrays' became pure and prototype-safe, and 'normalizeResponse' added robust guards without confusion.",
+    "cons": "(1) Production polish arrived late: non-enumerable listener methods, header single-sourcing, and concise JSDoc were only added after explicitly requested. These could have been anticipated and performed earlier. (2) Small cleanup/config gaps remained (lingering comments like '// delete this', a stray 'var' usage amid 'let/const')."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/jkutianski/meetup-api",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Please create a behavior-preserving refactor of ‘~/lib/meetup.js’. Detailed instructions are as below : (1) Create small, internal pure helpers inside '~/lib/meetup.js' (no new public modules) for (a) safe param preprocessing ('csvSerializeArrays(obj)' that clones and uses 'Array.isArray'), (b) user-agent building, (c) proxy/agent/throttle wiring, and (d) response/error normalization (a single 'normalizeResponse(err, res)' that parses JSON, attaches rate-limit fields, and returns consistent '(err, data)'). (2) Replace the brittle 'params.key' assignment with a guarded inject that only sets key when a string API key exists, otherwise leaves the field undefined. (3) Update 'APIRequest.http/create/ws' to delegate to these helpers, remove duplicated header setting, and wrap WebSocket 'data' parsing with try/catch forwarding to an 'error' event without throwing. (4) Keep the current external chaining behavior by continuing to assign '.on/.timeout/.abort' to 'this' (the instance), but scope each assigned function to its own 'req/ws' via closures, so simultaneous calls do not cross wires; ensure each assignment returns 'this' to preserve chaining. (5) Do all of this as a behavior-preserving refactor: no signature changes, no promise API, no public renames.",
+      "response_time_seconds": 167,
+      "pdf_link": "https://drive.google.com/file/d/1DOpTJyW26uD_BwWdemCNRp83bon9SfgK/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1C0FJgpmriD1Dtq9GUKjwm7kNP1NLDpPL",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is stronger, as it satisfies all instructions with fewer invasive changes, avoids helper duplication by reusing APIRequest.createProxyAgent, keeps APIRequest.create’s implicit contract intact, and cleanly encapsulates wiring while preserving behavior."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work. Please tighten the just-refactored areas without expanding scope. Specific instruction is like below : Bind the pass-through listener methods so they operate on the correct underlying handle: wrap 'removeListener', 'removeAllListeners', and 'setMaxListeners' for both 'HTTP (req)' and 'WS (ws)' with closures that call 'fn.apply(req|ws, arguments)' and always return 'this' (your current direct assignment risks wrong 'this').",
+      "response_time_seconds": 112,
+      "pdf_link": "https://drive.google.com/file/d/1TPxTCEhSPw2Ra9PXaFNSZ6P5LErDR8qP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ftUG274QFHvIULvKwFpjsFe0u6Nl-6Jk",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is better as it implements the requested listener-method wrappers for both HTTP and WS exactly as specified, using fn.apply(req|ws, arguments) and returning 'this', while keeping the change tightly scoped and clearly annotated. Difference is not too big."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work. Instructions for further refactoring is like below : (1) Harden 'csvSerializeArrays(obj)' to be truly safe and pure: handle 'null/undefined' by returning '{}', iterate via 'Object.keys', don’t traverse prototype keys, and only serialize actual Arrays (leave 'Buffers/Date/Objects' untouched). (2) Make 'normalizeResponse(err,res)' defensive: Guard 'res/res.body'. Only 'JSON.parse' when 'res.text' is present (and optionally starts with '{'/'['), always return '{ error: err || (res && res.error) || null, data }', attach 'error.response = res' on failures, and still add 'ratelimit' when headers exist, never throw. (3) Stay within the just-refactored surface (helpers + listener wrappers) and keep the public API identical.",
+      "response_time_seconds": 102,
+      "pdf_link": "https://drive.google.com/file/d/1j6ngaABWV4DWmyhTn948VxJrJkPG_589/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1G5WhmO2WXhLzWHLs0OU7Xt-cOrf8-LUz",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is stronger as it follows the instruction precisely and preserves existing semantics (e.g., returns null instead of raw text when res.text isn’t JSON) while adding safer guards like trim() before bracket checks, whereas Answer B changes behavior by returning raw text."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work, like below. (1) Please DRY the duplicated listener wrapping by adding a tiny local helper 'bindListeners(target, handle)', that wraps 'removeListener', 'removeAllListeners', and 'setMaxListeners' with 'fn.apply(handle, arguments)' and returns 'target', and use it in both 'http()' and 'ws()'. (2) In 'normalizeResponse(err, res)', harden the guards: treat non-string or blank 'res.text' as absent, compute 'const t = res.text.trim()' once, only 'JSON.parse' when 't' starts with '{' or '[', set 'error' as 'err || (res && res.error) || null', and attach 'error.response = res' on parse failures, and keep current output types, and never throw.",
+      "response_time_seconds": 110,
+      "pdf_link": "https://drive.google.com/file/d/1XY8KiX71civpLvY0j3rPdXhVn-XQg4VO/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1A-JjO_wW8nx3XncIa8kWYHVhgqTo1vQs",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Answer A is better as it implements both requests precisely, adding a 'bindListeners(target, handle)' that actually returns target as required and hardening 'normaalizeResponse' with a single trimmed text pass. Answer B omits the helper’s return and slightly deviates on the JSON-parse path."
+    },
+    {
+      "prompt": "Thank you, but in '~/lib/meetup.js' file, I can still see some things that can be improved from your work, like below. (1) Ensure 'bindListeners(target, handle)' is used in both 'http()' and 'ws()' and returns 'target'. Also define the three wrapped methods as non-enumerable via 'Object.defineProperty', so they don’t appear in 'Object.keys()'/'for…in' on the instance. (2) Remove stray or outdated comments (e.g., the '// delete this' note) and any commented-out code, keep headers single-sourced ('User-Agent' only in wiring, one 'Accept' in 'http'). (3) Add concise JSDoc to 'bindListeners', 'normalizeResponse', and 'csvSerializeArrays'.",
+      "response_time_seconds": 105,
+      "pdf_link": "https://drive.google.com/file/d/1E3k9YF0Rmvr9A2j8VN3H9gDS1uh72Lc-/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1itx16FLABC8bh_qURYqBewwR350jkLeW",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is slightly better, as it cleanly uses 'bindListeners' in both 'http()' and 'ws()', makes the wrapped methods non-enumerable via 'Object.defineProperty', keeps headers single-sourced, and its JSDoc/readability are slightly clearer."
+    },
+    {
+      "prompt": "Please perform a build of the updated project. Let me know whether it compiles successfully. If it fails, paste the full compiler output and briefly explain the root causes.",
+      "response_time_seconds": 172,
+      "pdf_link": "https://drive.google.com/file/d/1E-uk1-99oi4pRCcT3YK_kQe0kLe_xbaf/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xYMFFL6ACAXrpKhHXdm1YmL6fHkOieUS",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": -1,
+      "comment": "Answer A is stronger, although both Answer A and Answer B 'built' the project and correctly flagged the MEETUP_KEY-driven test failure, as Answer A ran broader checks (project-wide syntax, custom verification scripts, endpoint count, non-enumerable listener validation) and stayed consistent, while Answer B mostly did module-loading checks and showed a small inconsistency around authkey (true earlier, then false)."
+    }
+  ]
+}

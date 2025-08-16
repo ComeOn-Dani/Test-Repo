@@ -1,0 +1,100 @@
+{
+    "hfi_id": "7fbc8858-3835-4868-92a2-a40b9333d795",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "520d4dc94cc25e9620876be1d7efb663ec3d4b4e",
+    "jira": "ANTHS-25101",
+    "root_gdrive": "https://drive.google.com/drive/folders/17pSMNjxNS36MrGCuGwxL3ZGm6QkpWVdl?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1JYlG9Rwjp5NlKXGLpRmBdnSqDoCjU34w/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "1. Final implementation provides a fully functional clipboard component with async Clipboard API plus execCommand fallback, robust non-blocking error handling including catching NotAllowedError and surfacing friendly messages via the feedback system, aria-live feedback for accessibility, full keyboard navigation, configurable variants/colors/icons/tooltips, and verified Vuetify 2/3 compatibility.\n2. Listener and timeout management is correctly implemented across Vue 2 (beforeDestroy) and Vue 3 (unmounted), with no duplicate bindings, and the deliverable includes unit/integration tests, usage documentation with examples, and passes CI/lint checks.",
+        "cons": "1. Early turns suffered from critical issues, such as traitlets configuration errors in the on_copy property causing widget initialization to fail, missing NotAllowedError handling in copyToClipboard, duplicate Enter/Space listeners, uncleared timeouts, and reliance on Vuetify 2-only template APIs (v-icon left prop, v-snackbar top/bottom booleans, action slot, and $refs.button.$el focus) that broke Vuetify 3 compatibility.\n2. Midway regressions included clearing tooltip_text and disabling the native title fallback, while version-agnostic template fixes for icons, snackbar placement/actions, and programmatic focus were implemented later than expected despite being called out in earlier feedback."
+    },
+    "worker_id": "vidhant.m@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/widgetti/solara",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Create a new Copy to Clipboard component in the Solara repository that follows Solara’s component patterns, reactive state management, and accessibility conventions, and is compatible with both Vuetify 2 and 3. The component should be importable in Solara apps and allow copying a provided string to the clipboard with one click using the Clipboard API with async/await, falling back to document.execCommand when needed, with proper cleanup. It must display clear success or error feedback (also announced via aria-live) that auto-clears after a configurable timeout, and support multiple button variants (text, outlined, contained), optional colors, labels, icons, and tooltips, while remaining keyboard accessible. Error handling must be robust and not block UI. Give me basic unit tests to test this functionality. Provide documentation with usage examples.. Ensure the component works across modern browsers with graceful fallback, passes linting and CI, and introduces no breaking changes or heavy dependencies. Give me the updated codebase in .tar format so I can run it locally.",
+            "response_time_seconds": 570,
+            "pdf_link": "https://drive.google.com/file/d/18M6BADKTdp77FcEkAr_eEM2b5ffbAUkh/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1vi8rtKnsrZjdXcORzqqM2T52xb0RmbeW?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": -1,
+                "error_handling": 3,
+                "documentation": 2,
+                "review_readiness": -1
+            },
+            "level_of_correctness": 0,
+            "comment": "Response A partially fulfilled the prompt requirement of implementing the new feature Copy to Clipboard component: the requirement was met by creating a comprehensive Vue.js component (clipboard.vue) with a Python wrapper (clipboard.py) that implements modern Clipboard API with fallback support, full accessibility features, and Vuetify 2/3 compatibility. Response B hasn’t been able to fulfill the prompt requirement completely as the main issue is that the ClipboardWidget is failing to initialize properly due to a traitlets configuration error in the on_copy property. The widget creation fails and falls back to an HTML widget that displays error messages, which is why most tests fail with AttributeError: 'HTML' object has no attribute '...' errors. Whereas Response A aligns with the prompt requirement better but has issues like error handling gap: the component’s copyToClipboard doesn’t catch NotAllowedError from the Clipboard API, so failures aren’t surfaced via the feedback system—add a try/catch for NotAllowedError and show a friendly error message. Thus both the responses are incomplete."
+        },
+        {
+            "prompt": "There is an issue in Vue component's copyToClipboard method that needs to catch NotAllowedError exceptions when using the Clipboard API and provide user-friendly error messages through the existing feedback system. Ensure all tests pass and give me the updated codebase in .tar format so I can run it locally.",
+            "response_time_seconds": 330,
+            "pdf_link": "https://drive.google.com/file/d/1vPOSlymneoff3ToI_NVWgB3qIS1eOa5j/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1oX6LGuhsOmG-VP2w48A3j67wJOYuNffa?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": -1,
+                "error_handling": 3,
+                "documentation": 2,
+                "review_readiness": -1
+            },
+            "level_of_correctness": 0,
+            "comment": "Response A has fixed the issue in solara/components/clipboard.vue, the copyToClipboard now catches NotAllowedError from the Clipboard API and sets a clear, user-friendly message. It displays this via the existing feedback system (showErrorFeedback) and emits copy_error with error details. Response B also fixed the issue mentioned in the prompt, it fixed the copyToClipboard method which now catches NotAllowedError from the Clipboard API and maps it to a friendly message (“Clipboard access denied...”). It now also updates the existing feedback system (snackbar/ARIA live) and emits copy_error with userMessage, ensuring users see clear error feedback but it introduced further issues in Vue components. Response A is slightly better as it fulfills the prompt requirement. However, it has issues like the clipboard component binds Enter/Space listeners and timeouts multiple times without fully removing them, causing UI inconsistencies and Vuetify-specific props leaking into the API. Thus both the responses are incomplete."
+        },
+        {
+            "prompt": "The clipboard component has lifecycle and UI inconsistencies as keyboard (Enter/Space) listeners and timeouts are bound multiple times and not fully cleaned up, and some Vuetify-specific props leak into the API. Listeners/timeouts should be attached once and removed in Vue 2 (beforeDestroy) and Vue 3 (unmounted), with Vuetify-neutral tweaks. Variant handling stays via buttonProps (mapping contained to elevated), and when tooltip is provided, wrap _ClipboardComponent with solara.Tooltip(...) while keeping the title fallback. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+            "response_time_seconds": 390,
+            "pdf_link": "https://drive.google.com/file/d/1pMvWsHjDnnVXTuWb7CCxeufuCJh_8G1N/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1VxPGlK1P8qOYHq5K-_zL1WCFGAkq7ue4?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": -1,
+                "error_handling": 2,
+                "documentation": 3,
+                "review_readiness": -1
+            },
+            "level_of_correctness": 0,
+            "comment": "Response A attaches keyboard listeners and timeout IDs once, cleans them in Vue 2 beforeDestroy and Vue 3 unmounted, maps variants via button_props, and preserves the tooltip title fallback. However, it still uses Vuetify 2-only template APIs (v-icon left, v-snackbar top/bottom booleans and action slot, and focus via $refs.button.$el), which break on Vuetify 3, so it’s not version-agnostic. Response B also attaches/cleans listeners once and maps variants in solara/components/clipboard.py, but when a tooltip is set it clears tooltip_text, disabling the native title fallback which is even major issue as compared to A. While both implement parts of the requirements, each leaves key compatibility or behavior gaps, making them insufficient to fully satisfy the prompt."
+        },
+        {
+            "prompt": "The new clipboard component has an issue as the template uses Vuetify 2 specific APIs (such as v-icon’s left prop, v-snackbar’s top/bottom booleans, its action slot, and $refs.button.$el for focus) that may break in Vuetify 3. The component should be updated to work correctly in both Vuetify 2 and 3 for icons, snackbar location/actions, and programmatic focus, avoiding duplicate triggers or regressions. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1hOHaZrJ3UqW2WxhCSUatp8zMPaprKVt-/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1W3QzzxiEm4FegD5yCpAAyi6mZ44DQgLL?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 4,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Response B has better fulfilled the prompt requirement of creating a new copy to Clipboard feature. Response B has implemented the solara.CopyToClipboard with async Clipboard API + execCommand fallback, aria-live feedback, keyboard access, variants/colors/icons/tooltips, Vuetify 2/3 compatibility, and proper cleanup with robust, non-blocking error handling. It also has provided unit/integration tests, demo, and docs with examples; linting passes and the component is importable. Response A has partially fulfilled the prompt requirement of creating a new copy to Clipboard. But it is lacking the aria-live region as it is hidden (v-show=\"false\"), so the screen readers are not announcing feedback. Thus only response B has fully fulfilled the prompt requirement and hence is better than response A.\n"
+        }
+    ]
+}

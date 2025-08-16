@@ -1,0 +1,119 @@
+{
+    "hfi_id": "33f358da-de81-45ff-91d0-1fb6ea4da00e",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "d4a39b8144f33b39255734c1ff57cc02fe830ddc",
+    "jira": "ANTHS-24125",
+    "root_gdrive": "https://drive.google.com/drive/folders/1GhrMAbo-IG-5KIlYnEz1PexOjwYLIFmt?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1RTVwJ-8SYXFJiSc-u0flqS-p3e-pJ0Yd/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Implements an efficient LRU cache with targeted invalidation, improving performance for repeated meta tag lookups. Introduces batch query optimization (getMetasByNames), significantly reducing DOM traversal when multiple meta tags are checked. Provides a flexible interface with configurable options (container, useCache, property), enhancing usability. Handles edge cases gracefully, including querySelector failures and cache validation. Includes proper cache cleanup and mutation observer setup to prevent stale data.",
+        "cons": "The options object parameter, while flexible, may introduce slight complexity for simple use cases. Cache invalidation could be more granular—currently clears the entire cache on meta changes rather than individual entries. The fallback to getElementsByTagName is necessary but could be optimized further for large DOMs. Missing explicit documentation on cache size tuning for different application scales. The batch query optimization threshold (5+ tags) is hardcoded and might not suit all scenarios."
+    },
+    "worker_id": "caio.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/ktquez/vue-head",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the test suite (`client-head.js`) to use isolated DOM containers per test case. Create a `createTestContainer` helper that: 1. Generates a fresh div with random ID. 2. Automatically cleans up after each test. 3. Can be queried for test assertions. Modify all test cases to use this pattern while keeping all existing assertions. Add Jest `afterEach` cleanup for any global changes.",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/1m9QM2DfF6vObUpxtCnbfUHq6e0iqwxkF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/18aeXH-rONRNvfzROJdPD1sn9si1xKUP_?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 3,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its more polished container abstraction and better state tracking. The key advantages are: Built-in mount() method simplifies test setup, more thorough DOM state restoration, cleaner multi-instance test case, better separation of container concerns. Model A remains slightly better in documentation but loses points for duplicating head-state logic."
+        },
+        {
+            "prompt": "In client-head-enhanced.js, the createTestContainer() cleanup function stores references to all initial DOM elements (initialMetas, initialStyles, initialLinks). This could cause memory leaks in long-running test suites. Rewrite this to: 1. Use weak references (WeakMap) for tracking initial elements 2. Implement a more efficient cleanup by only storing selectors instead of element references 3. Add validation to skip cleanup if elements no longer exist.",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/1F9F2ZWgwW6D9p5Mn5wr-PHdXwxiodIJ3/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1e8hdDoj2Cy85L81jideBuGbzvv2I6oxU?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 3,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its more robust element tracking system using both WeakMap and data attributes. While Model A has better documentation, Model B's automatic element marking and more defensive error handling make it better suited for production test environments. The tracking attribute approach in Model B provides a reliable fallback when WeakMap references are lost, making cleanup more reliable in long-running test suites."
+        },
+        {
+            "prompt": "The getElementSignature function in client-head-enhanced.js creates a content hash for <style> tags, but truncates at 50 characters. This could lead to false matches for similar but non-identical styles. Propose a more robust solution (e.g., full-content hash or CSS AST parsing) to uniquely identify styles while balancing performance.",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/1U9SGbys6IiJ0EnsjqYTt-_odgdc1N5rs/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1VSnszUwOkh4ynTywb1p4xcbuP6SQye-P?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 4,
+                "error_handling": 3,
+                "documentation": 3,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for production use due to its simpler, more maintainable implementation that still provides good collision resistance. While Model A offers more sophisticated CSS parsing, its complexity isn't justified for most real-world style identification needs. Model B's balanced approach of using IDs, data attributes, and content hashes provides sufficient uniqueness without the overhead of CSS AST parsing."
+        },
+        {
+            "prompt": "The WeakMap elementTracker tracks DOM elements but never cleans up entries when elements are removed. This could lead to memory leaks in long-running tests. Review all elementTracker.set() calls and propose a cleanup mechanism that removes entries when elements are destroyed (e.g., in safeRemoveElements).",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/1DWiBIG1Al8xlWTb75OE1St_rT1WdYDO5/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10bcSFi2LVAliqzvsS58jPrvhcvbID_h0?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 5,
+                "documentation": 3,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its more robust cleanup mechanism, particularly the orphaned element verification pass that actively checks for disconnected DOM nodes. While Model A offers better documentation, Model B's implementation is more maintainable with its centralized removal logic and failsafe cleanup. The key differentiator is Model B's proactive approach to memory leak prevention versus Model A's reliance on secondary tracking maps."
+        },
+        {
+            "prompt": "In the getMetaByName function, we have the problem of having a complexity of O(n) search through all meta tags, so optimize this function located in the refactored client-head-enhanced.js file using document.querySelector('[name='+name+']') with searches in the scope of the test container, adding LRU caching for frequently accessed goals.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/16mndY0y6-mhioDxtbp-j7-CJVYGH7LpC/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1xNNyt3H5RMRGmgjmEqFIK4NdM5A1ezFt?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B's implementation is slightly preferred over Model A primarily due to its more sophisticated caching strategy with targeted invalidation, batch query optimization for multiple meta tags, and cleaner interface design with configurable options. The batch query capability (getMetasByNames) provides significant performance benefits for common Vue Head use cases where multiple meta tags are checked simultaneously."
+        }
+    ]
+}

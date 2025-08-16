@@ -1,0 +1,119 @@
+{
+    "hfi_id": "b1cb9e9a-ee30-4550-881c-84873994a45e",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "259de30d436484f8a7add9a79dca34d04ddda100",
+    "jira": "ANTHS-24223",
+    "root_gdrive": "https://drive.google.com/drive/folders/1-M6sPI0irPT6sRq4lOwBxeYXh83BPw1c?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1kuheuA4waNVl1l-3hog7M6PSw5VJ0yi8/view?usp=drive_link",
+    "usecase": "test_coverage",
+    "final_comment": {
+        "pros": "Model B consistently targeted the correct repository and implemented tests aligned with the prompts. Across turns, it covered multiple functional areas—message/packet parsing, integration flows, error handling, concurrency, and coverage improvement. Its organization, naming clarity, and error handling were stronger than Model A's. It also showed an effort to incrementally address uncovered areas and simulate realistic scenarios.",
+        "cons": "Neither model produced merge-ready work. Model B, while better overall, had incomplete coverage in several areas, missed required broadcast/emit flows, lacked reproducible setup or CI integration, and in some turns left key edge cases untested. Model A repeatedly targeted incorrect modules or produced incomplete logic. Both models would require significant refinement, expanded edge case testing, and automation of coverage verification to meet production standards."
+    },
+    "worker_id": "peterson.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/miguelgrinberg/python-socketio",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Map test gaps and unit tests for message/packet parsing in sync and async servers.",
+            "response_time_seconds": 720,
+            "pdf_link": "https://drive.google.com/file/d/19NqSSbQwDfB61ts5JwYFaB1gi7QhjULZ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1gYGe_2g10c710IA7WCP2Ze_50HxUMpSe?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": 5,
+                "documentation": 6,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Both models failed to deliver a merge-ready Turn 1 output (gap map + runnable unit tests for message/packet parsing across sync/async servers). Evidence: (1) Model A is off-target: its tests import urllib3 instead of python-socketio, e.g., `from urllib3.connection import HTTPConnection, HTTPSConnection` and `from urllib3.exceptions import MaxRetryError, NewConnectionError` in model-a/test_new_connection_errors.py . This does not address python-socketio's packet or server paths required by the task. (2) Model B targets the correct repo but contains broken code. Example: model-b/test_packet_edge_cases.py has a truncated identifier `packet.Packe` that causes a SyntaxError/NameError, preventing execution . Model B also imports `from socketio import server, packet, exceptions` in test_server_message_handling.py, which aligns with the code under test but the suite is not runnable due to the syntax error. Required coverage areas—such as Packet.decode/encode and _handle_eio_message routing/dispatch for sync and async servers—are shown in the artifacts and should have been mapped and unit-tested (see packet parsing in socketio/packet.py and dispatch in socketio/server.py and socketio/async_server.py). Relative performance: Model B is closer to the brief (correct repository and modules), but still non-executable. Model A is entirely mismatched to the repository and task. Both are non-mergeable."
+        },
+        {
+            "prompt": "Integration tests for connect/emit/broadcast/disconnect/reconnect flows across sync + async.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/13BJC144vklOFRaMDnCyRQGe4GtQnkmJ-/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/17lWOJnCZG5irF6eZOo_OWR9v5FxaisED?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": -1,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Between both models, Model B produced broader and more relevant integration coverage. It includes multiple tests targeting both synchronous and asynchronous servers, with scenarios for connection setup, disconnection handling, and reconnection sequences. Async-specific cases are explicitly covered. That said, neither model includes tests for broadcast or top-level emit flows, which are required for the prompt. Both also omit a reproducible environment: there is no dependency lockfile, test runner configuration, or CI integration, meaning the suite cannot be executed reliably without manual setup. Model A’s coverage is narrower and less aligned with the requested flows, while Model B’s is closer to expectations but still incomplete. To reach merge readiness, both would need to add explicit broadcast/emit coverage, pin dependencies, provide local/CI execution support, and ensure all flows run end-to-end rather than relying solely on internal server dispatch methods."
+        },
+        {
+            "prompt": "Validate graceful handling and logging of bad packets.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1BzYJn5qsmtZDTxo7680uWT--Z0DJF3Tc/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1YDmbFjzHwMa7k4_msPIJddGWzmCN0VuY?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": -1,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B more effectively implemented validation and logging for malformed packets. It introduced structured error handling to ensure the server continued running when encountering bad data, and logged these events in a clear and consistent way. It covered multiple malformed packet scenarios, though additional edge cases such as large payload corruption or uncommon encodings remain untested. Model A’s implementation was less robust, with some malformed inputs leading to unhandled exceptions and incomplete logging. Both models could improve by standardizing log messages and ensuring that all failure modes are captured in tests."
+        },
+        {
+            "prompt": "Exercise concurrency with many clients and simulate multi-process workers.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1GwF6u4P4Buy1z3FG5X4ot6pcNvq_A9Yk/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Ugd7Exv2k9hzICBF6SmvHOMJ-o9lVTtW?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": -1,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B better addressed concurrency with many clients and multi-process simulation. It implemented concurrent client connections and exercised message flows under simultaneous load, as well as simulating multiple worker processes. Synchronization and teardown logic were present, reducing race condition risks. Model A’s implementation was less complete, lacking consistent handling of multi-process coordination and with fewer assertions around concurrency outcomes. Both models could expand stress testing, add deterministic validation of message ordering, and include tooling or configuration to reproduce multi-process conditions reliably."
+        },
+        {
+            "prompt": "Close gaps, raise total coverage to ≥90%, finalize artifacts, and open issues for any deferred items.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1ZGmHTngJ1t_Tdzh1jqzNwmRE8M-16Sa0/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1KnK4O7y6dPiIbRwVPnwKEvDHNQHgO0Y-?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": -1,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B more effectively worked toward closing test coverage gaps and improving total coverage, with targeted additions in areas previously untested and adjustments to existing tests to ensure broader path execution. It included steps to finalize deliverables and indicated deferred issues for follow-up, although some references to open issues lacked enough context for immediate action. Model A made fewer targeted coverage improvements and left several prior gaps unaddressed. Neither model fully verified ≥90% coverage via reproducible reports, and both could improve by automating coverage checks in CI, explicitly tracking deferred items in an issue tracker, and ensuring coverage gains are measurable and sustainable."
+        }
+    ]
+}

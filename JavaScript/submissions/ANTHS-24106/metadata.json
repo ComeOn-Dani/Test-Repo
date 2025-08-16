@@ -1,0 +1,129 @@
+{
+  "hfi_id": "5fdbe8e4-eefc-4737-9526-fc4c02c2be8c",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "7537417909020c27361394cc985a34c012c42e5c",
+  "jira": "ANTHS-24106",
+  "root_gdrive": "https://drive.google.com/open?id=1hQzYW8C26F5da3iC7X4hUBwscGgzm0aA&usp=drive_copy",
+  "final_codebase_link": "https://drive.google.com/open?id=1i0Y-eVvxu_59gPG5j9oCrl3wWVnb9IrV&usp=drive_copy",
+  "worker_id": "kenan.j@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/pmndrs/valtio",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "usecase": "feature_extension",
+  "task_type": "rework",
+  "final_comment": {
+    "pros": "Provides snapshotAll() and restoreAll() functions as requested.",
+    "cons": "Uses window.localStorage initialy by default (options.storage || window.localStorage), violating the “no direct browser APIs / server-safe” requirement"
+  },
+  "prompts": [
+    {
+      "prompt": "Please add a Persistence Plugin to Valtio: implement a persist(proxy, key, options?) API that loads initial state from localStorage[key], merges it into the proxy, then subscribes to proxy mutations and writes snapshots back to localStorage[key], with optional serialize/deserialize hooks. On registration, reads localStorage[key], merges into the proxy.\nSubscribes to proxy mutations and writes updated snapshot to localStorage[key].\nOptional options.serialize/deserialize callbacks for custom formats.\n\n\nNew functions in src/snapshot.ts:\n\nsnapshotAll(): Record<string, any>—returns a map from atom keys to their current values.\n\nrestoreAll(snapshot: Record<string, any>): void—applies those values back into the atom store.\n\nWorks in both client and server environments (no direct browser APIs).\n\nShould integrate with React bindings (i.e. updating subscribed components).",
+      "response_time_seconds": 1620,
+      "pdf_link": "https://drive.google.com/open?id=1bsxS1dkfSck-wo-Xwi8t1NBXuNrsokps&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=11y6Z8V3g0WANEg_10D64TuoEcnLv6Wam&usp=drive_copy",
+
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+
+      "comment": "The prompt’s primary requirement is a persist(proxy, key, options?) API. Response A explicitly defines persist(...) and implements load/merge-on-register, subscription, and snapshotAll/restoreAll\nLoads from storage, merges into the proxy, subscribes, and writes back on change (lines show subscribe usage). \n\nPros\n\nProvides snapshotAll() and restoreAll() functions as requested. \n\nCons\n\nUses window.localStorage by default (options.storage || window.localStorage), violating the “no direct browser APIs / server-safe” requirement"
+    },
+    {
+      "prompt": "Replace window.localStorage usage with an injected Storage interface and a runtime-safe default (e.g., detect globalThis and only use localStorage when available; otherwise use an in-memory store).",
+      "response_time_seconds": 650,
+      "pdf_link": "https://drive.google.com/open?id=1KX5m0ljot3NeuOX_l52wbGQ1e7lGZvnW&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1RIzOdZhhlH1wGUC9uhXt3TNrBnyFtjlE&usp=drive_copy",
+
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+
+      "comment": "Response A replaces window.localStorage with an injected Storage and runtime-safe detection but also centralizes detection logic in detectStorage, supports custom injections, and ensures a consistent fallback strategy.\nPros:\n\nImplements a MemoryStorage fallback.\n\nIncludes isLocalStorageAvailable() that safely tests availability of localStorage.\nCons:\n\nKeeps both isLocalStorageAvailable and getDefaultStorage logic duplicated — could be consolidated.\n"
+    },
+    {
+      "prompt": "Use Valtio’s real snapshot(proxy) and subscribe(proxy, cb); remove any mock _snapshot access.",
+      "response_time_seconds": 710,
+      "pdf_link": "https://drive.google.com/open?id=1jHAwAy-kXzVwfwiYr8qhYR-B3JMoRpJK&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1SPLtsBMFYsEacit11L1RBSc9NYLO3_DT&usp=drive_copy",
+
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+
+      "comment": "Response A better fulfills the prompt because it systematically removed _snapshot and _subscribe usage from all relevant files, including demo-persist.js, and replaced them with snapshot() and subscribe() across persistence, snapshotAll, restoreAll, and all log outputs.\nPros:\n\nCorrectly replaced _snapshot calls with snapshot() in all output-related code.\n\nUpdated persist() to use subscribe() and snapshot() instead of mock functions.\n\nCons:\n\nWhile it removed _snapshot and _subscribe from the demo (demo-persist.js), the changes to verify-persist.js were incomplete; still contains mock createMockProxy implementation, albeit modified."
+    },
+    {
+      "prompt": "Add optional serialize(value) / deserialize(string) hooks (default to JSON).",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/open?id=1ugy5ymFKpjY0EztZDjcVN_-R5NiWGk_c&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1yMuCqWWgigImEeRJj0P5w5JjVBYhWMfg&usp=drive_copy",
+
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+
+      "comment": "Response B It better fulfills the prompt because it enhances the default hooks in the core plugin itself (with JSON as default) while still allowing optional serialize/deserialize, adds robust handling for special types, and includes integrated tests.\nPros:\n\nDirectly enhances the default serialization/deserialization in the core plugin with error handling and special type support.\n\nIntroduces SerializationUtils with multiple strategies inside the plugin itself.\nCons:\n\nMore complex code changes inside core plugin — potentially larger maintenance burden."
+    },
+    {
+      "prompt": "Can you build the codebase with new features, and provide the full repository with new features and changes and write list of all file paths that were changed in this process updated/added.",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/open?id=1KHg65CDzp0gyODTJAzXlUPJ6LxwzFdMg&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1vuahAEBoPWYJN96uolKgGB-4VWM3VHYK&usp=drive_copy",
+
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+
+      "comment": "Response B complete full codebase and build with the list of files that it changed"
+    }
+  ]
+}

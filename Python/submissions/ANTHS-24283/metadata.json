@@ -1,0 +1,119 @@
+{
+    "hfi_id": "d2d84014-b13a-49ea-9a72-5af04ccdce6e",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "d95965db7fc46f9304489c1c74fb6359d813d283",
+    "jira": "ANTHS-24283",
+    "root_gdrive": "https://drive.google.com/drive/u/1/folders/1FU5iYED7Q3k9ZfmXhqDUBrRg2XuVdwY3",
+    "final_codebase_link": "https://drive.google.com/file/d/1Shi9DvvTnzUqWNU15VT4G4xY8Lv-I5mr/view?usp=sharing",
+    "usecase": "debugging_fixes",
+    "final_comment": {
+        "pros": "Both Response A and Response B successfully address the streaming dataset bug by refining batching, collation, and tokenizer input handling for IterableDatasets. They ensure consistent tensor shapes and dtypes, validate inputs to avoid None or malformed tokens, and preserve parity with non-streaming datasets. Both follow repository coding standards, avoid regressions, and maintain useful logging for debugging. These solutions collectively improve stability in streaming mode without impacting local dataset workflows.",
+        "cons": "Response A, while more complete with broader validation logic, synthetic regression tests, and detailed inline comments, could still improve by adding micro-benchmarks and expanding coverage for mixed data types. Response B, though correct, is less comprehensive—its validation is narrower, regression tests for rare streaming anomalies are missing, and its documentation is less detailed, potentially making future maintenance slower."
+    },
+    "worker_id": "dhanaraj.b@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/hiyouga/LLaMA-Factory",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Debugging – Resolve failures occurring during Supervised Fine-Tuning (SFT) when training with cloud-hosted datasets in streaming=True mode. The issue arises only with streamed remote datasets and not with local or non-streaming configurations. When enabled, training intermittently fails during the first epoch due to problems such as StopIteration, TypeError, or KeyError in the data pipeline, incomplete or None values passed to the tokenizer, and collation logic assuming fully materialized batches. The task is to trace and isolate the precise failure point in the streaming path—whether in iterable dataset handling, tokenizer mapping, or collate_fn—and implement a streaming-safe solution. This includes ensuring transformations work without materializing the entire dataset, validating and sanitizing each sample before tokenization, handling missing fields gracefully, and adapting the batching logic to work consistently with iterable datasets. The solution must maintain identical tensor shapes, dtypes, and output consistency compared to non-streaming runs, introduce no regressions for local datasets, and avoid unnecessary dependencies. Success is defined as the ability to complete multiple epochs with cloud-streamed datasets without error, stable logging of metrics, no empty or malformed tokens, consistent batch shapes, and throughput performance within ±15% of the baseline. Deliverables should include a concise root cause analysis with file:line references, code changes with inline comments explaining the streaming-safe adjustments, a regression test using a synthetic IterableDataset to simulate remote streaming, and a brief documentation note highlighting supported streaming configurations and any caveats.",
+            "response_time_seconds": 1140,
+            "pdf_link": "https://drive.google.com/file/d/1KhvKCRSJh-igvT1B6KH6On2B7vfwq6iB/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1xlhOGoVm81CSs7RpUyOZOIW8xG_pN4nP?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B successfully resolve the primary streaming dataset failure by ensuring stable training in streaming=True mode, preventing malformed token inputs, and preserving tensor shape/dtype consistency with non-streaming runs. However, both can strengthen error handling to reach production quality. Response A is more thorough, with broader validation and inline comments, but it still lacks explicit handling for rare streaming anomalies such as partial media records, mixed data types, and transient network or I/O delays. Adding structured exception handling that distinguishes between recoverable errors (skip with log) and fatal errors (abort gracefully) would improve resilience. Response B meets correctness but is less comprehensive — it needs stronger validation coverage, more granular error categorization, and regression tests specifically targeting streaming anomalies. Both should incorporate rate-limited structured logging to avoid overwhelming logs in high-error scenarios, along with unit tests that simulate malformed, missing, or delayed records to ensure robustness without introducing regressions."
+        },
+        {
+            "prompt": "In your previous fix for SFT failures with cloud-hosted streaming datasets, the core functionality works, but error handling must be strengthened for production readiness. Update the streaming dataset → tokenization → collation pipeline to include granular exception handling by catching and logging specific errors like StopIteration, KeyError, TypeError, and decoding issues, avoiding blanket exception catches unless re-raising with context. Add sample-level validation to ensure each streamed record contains required fields and non-empty text, logging structured warnings with dataset name, index, and missing fields while skipping bad samples without halting training. Implement batch integrity checks after collation to verify shapes and non-empty sequences, dropping malformed batches gracefully. Ensure logging in error-handling paths is performance-safe using rate limiting. Finally, add a regression test with a synthetic streaming dataset containing malformed and incomplete records to confirm training skips bad samples, maintains stable batches, continues without crashing, and logs appropriate warnings.",
+            "response_time_seconds": 1200,
+            "pdf_link": "https://drive.google.com/file/d/17rffiGrFhPdDtku6Yi1lGzz2-3SmU0sI/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1GKRJl0GwNbVtnJD7sTeXcW3_glhVjkPF?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B fix the SFT streaming issue by ensuring batching, collation, and tokenizer handling work reliably with IterableDatasets, maintaining tensor shape/dtype consistency and avoiding regressions for non-streaming workflows. However, both need stronger error handling, richer comments and documentation, and cleaner interface design for production readiness. Response A is more complete, with broader validation and inline documentation, but still misses explicit StopIteration handling for clean streaming termination, structured error categorization (recoverable vs. fatal), and performance-safe logging in error paths. Response B is correct but lacks extensive validation coverage, detailed comments explaining design decisions, and any explicit handling for rare streaming anomalies, which may hinder future maintainability. Both should improve comments to explain non-obvious choices and add docstrings aligned with repository standards, clearly describing parameters, return values, and example usage. On the interface side, config and function parameters should be named descriptively, grouped logically, and avoid ambiguous abbreviations to make the streaming pipeline easier to understand and extend. Finally, targeted regression tests for edge streaming cases (partial records, mixed data types, delayed fetches) should be added to validate the enhanced error handling.\n\n"
+        },
+        {
+            "prompt": "Your fix is close, but raise the bar on error handling, comments/docs, and interface design so it’s production-ready. Harden the streaming → tokenize → collate path with a clear exception taxonomy: explicitly handle StopIteration (normal end of stream), transient I/O/decoding errors (with bounded retry + jitter), and irrecoverable schema errors (skip with metrics). Add sample-level schema validation (required fields, non-empty strings) before tokenization; log structured, rate-limited warnings (include source, sample index, field list) and increment counters (bad_samples_skipped, retries, malformed_batches_dropped). Enforce batch invariants after collation (shape/dtype/length checks) and drop malformed batches without crashing. Improve interface design by exposing small, well-named knobs (e.g., --strict-schema, --max-bad-samples, --retry-max, --retry-backoff-ms, --drop-malformed-batch) with sensible defaults, and by separating concerns into tiny units: validate_sample(), safe_tokenize(), streaming_collate(), rate_limited_logger. Ensure function signatures and return types are consistent and documented; avoid leaking iterable-dataset assumptions across layers. Strengthen comments and documentation: add purpose-driven docstrings (what/why, not just how), inline comments explaining non-obvious choices (e.g., why we drop vs. pad), a short “Streaming Error Handling” doc with examples, config table, and a troubleshooting section (symptoms → likely cause → knob to tune). Finally, add regression tests that inject malformed/partial samples, force early StopIteration, simulate transient decode failures, and assert: (1) no unhandled exceptions, (2) counters/log messages appear, (3) batches remain consistent, (4) throughput impact ≤ ±15%.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1pBA83r2oHYNVON82YNbSB4g-174qkgXX/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10qCDFjcDSRvV5XOT4HA-uVUAQS0ikaXH?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B fix the streaming failure, but to raise the bar on code logic, naming clarity, and review readiness, tighten structure and intent. Response A shows stronger structure yet still mixes validation and collation concerns—split into single-purpose units (e.g., validate_stream_sample, safe_tokenize, build_stream_batch) with clear pre/postconditions and no hidden side effects. Response B should de-duplicate logic and enforce a deterministic transform order (validate → tokenize → collate). Across both, replace vague names (data, tmp, process) with domain-specific ones (raw_stream_sample, validated_pair, tokenized_batch_inputs). Add short, purpose-driven docstrings and pinpoint inline comments only where reasoning isn’t obvious (why, not what). For review readiness, group related edits, remove dead code, ensure consistent typing/returns, add minimal unit tests per function (happy path + one failure), and include a concise PR summary mapping tests to behaviors so reviewers can verify intent quickly."
+        },
+        {
+            "prompt": "Your current fix works, but you need to improve code logic, naming clarity, and review readiness so it’s cleaner, easier to maintain, and more reviewer-friendly. Refactor the streaming → tokenization → collation logic for clarity by breaking it into smaller, single-responsibility functions (e.g., validate_streaming_sample(), prepare_streaming_batch(), handle_streaming_exceptions()), each with clear input/output contracts and unit-level docstrings. Remove redundant checks or duplicate logic by consolidating validation steps and ensuring that transformations happen in a logical, predictable order. Improve naming clarity by replacing generic names (data, tmp, process_batch) with descriptive, domain-specific identifiers that reflect purpose (raw_stream_sample, validated_stream_batch, tokenized_stream_inputs). For review readiness, add concise inline comments explaining non-obvious code paths, reference related configs or dataset constraints, and include small test snippets in docstrings for tricky functions. Ensure your changes follow consistent formatting, pass linting, and group related edits logically in the diff so reviewers can follow your reasoning. Finally, expand the regression test suite to cover normal, boundary, and error scenarios, with test names and assertions that clearly indicate the scenario under test, making it easy for a reviewer to confirm correctness without digging deeply into the code.",
+            "response_time_seconds": 660,
+            "pdf_link": "https://drive.google.com/file/d/1HjPWSzfsqwSftyFbux84NB6EwMGopLLl/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1BQmVnuyQKZpNLbCItX7UnIQu_jJy_B3m?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 7,
+                "documentation": 4,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B effectively fix the streaming dataset bug by refining batching, collation, and tokenizer handling for IterableDatasets, ensuring consistent tensor shapes and dtypes, validating inputs to prevent None or malformed tokens, and maintaining parity with non-streaming workflows while following repository patterns. However, to improve maintainability and production readiness, both need enhancements in code logic, naming clarity, and review readiness. For code logic, Response A is better structured but should still split the workflow into smaller, single-responsibility functions such as validate_stream_sample, tokenize_stream_sample, and collate_stream_batch with clear pre/postconditions, while Response B should enforce a strict validate → tokenize → collate sequence without redundant checks. For naming clarity, both should replace vague names like data, tmp, or process with domain-specific identifiers such as raw_stream_record, validated_stream_entry, and tokenized_batch_inputs to improve readability and reduce review overhead. For review readiness, both should follow repository-standard docstrings detailing purpose, parameters, return values, side effects, and examples, add concise inline comments explaining design decisions, and structure PRs so related edits are grouped with clear commit messages. They should also expand regression tests to cover mixed data types, malformed or partial records, and edge streaming anomalies, and include lightweight performance benchmarks to assure reviewers of throughput stability. These changes would make the fixes easier to review, more maintainable, and better aligned with production standards.\n"
+        },
+        {
+            "prompt": "Your current fix works but needs refinement in interface design, documentation, and review readiness before being considered production-ready. For interface design, make configuration options and function signatures intuitive, self-explanatory, and consistent across the streaming → tokenization → collation pipeline, replacing ambiguous names with descriptive, domain-specific ones and grouping related parameters logically with sensible defaults. For documentation, ensure all functions and classes have docstrings following repository standards, clearly stating purpose, parameters, return values, side effects, and examples, and add a concise “Streaming Mode Guide” explaining configuration knobs, data format expectations, pitfalls, and troubleshooting steps, referenced in CLI help. For review readiness, organize changes in clean, logical commits, remove dead code, and add inline comments for complex logic, particularly around IterableDataset handling. Expand regression tests with clear, scenario-based names and meaningful assert messages so reviewers can easily confirm behavior. If the final solution meets all production readiness requirements, deliver it as a .tar file, not .tar.gz, containing the updated code, tests, and documentation.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1AXEEvoFC8Sya_12U8vqKCZ1a82khxMB2/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1dFOZVI9uuaEqJmIuWO_dErnpluEfMoBB?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 7,
+                "documentation": 4,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and Response B address the streaming dataset issue effectively by refining batching, collation, and tokenizer handling for IterableDatasets, ensuring tensor shapes and dtypes remain consistent, validating inputs to prevent None or malformed tokens, and maintaining parity with non-streaming dataset behavior while respecting repository coding patterns and avoiding regressions. Response A stands out for its broader validation coverage, synthetic regression tests, and detailed inline comments, but it would benefit from targeted performance benchmarks and expanded mixed data type testing to strengthen confidence in real-world scenarios. Response B is correct and stable but offers narrower validation logic, lacks comprehensive regression tests for rare streaming anomalies, and provides less detailed documentation, which could hinder maintainability over time. To improve both, the code logic could be further modularized by splitting the workflow into smaller, single-responsibility functions with clear pre/postconditions, naming conventions should replace generic identifiers with descriptive, domain-specific ones to improve readability, and documentation should follow repository standards with purpose, parameters, return values, side effects, and usage examples. Additionally, grouping related edits, providing clear commit messages, adding regression tests for edge cases, and incorporating lightweight performance benchmarks would enhance review readiness and long-term maintainability."
+        }
+    ]
+}
