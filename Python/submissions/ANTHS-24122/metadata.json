@@ -1,0 +1,119 @@
+{
+  "hfi_id": "b557255a-cd82-4c3a-b7c7-979982da19ba",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "64613eb0bc459b4161cd90ce411a446c933351e6",
+  "jira": "ANTHS-24122",
+  "root_gdrive": "https://drive.google.com/drive/folders/1jtal3IND0QOwNLD5D-I3zy5kwmfmLUqy?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1LVx_xiop-d2vyFcKIeB2SLS6P4ET96DW/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model A: Complete streaming flow (generator + buffered Slack updates), flag-gated/inert by default, reliable token-usage via post-compute, working retry wiring, clearer docs with inert examples.\nModel B: Clean Slack updater idea and naming, some concrete error handling, partial retry integration, incremental docs.",
+    "cons": "Model A: No full project .tar; examples still terse for multi-env verification; minor scope creep; rare retry edge cases not fully shown.\nModel B: Inconsistent stream contract; retry doesn’t truly re-run handler; missing buffer/throttle utility and coverage; inert behavior not proven; archive completeness unconfirmed; no full project .tar."
+  },
+  "worker_id": "mohammed.a3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/myreader-io/myGPTReader",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement real-time Slack streaming for URL summaries. In app/gpt.py, add a summarize_stream(text, *, model, temperature, seed=None) function that yields incremental deltas from the LLM stream API without modifying existing non-stream APIs. In the URL summary handler within app/slash_command.py (or equivalent), post an initial placeholder message, then consume summarize_stream(...) and update the same Slack message using chat.update via a new utility in app/util_stream.py that buffers and throttles edits (flush every STREAM_FLUSH_MS, default 800ms) and limits each edit to STREAM_MAX_CHARS (default 3500) with safe Slack mrkdwn escaping. Add configuration support for STREAM_ENABLED, STREAM_FLUSH_MS, and STREAM_MAX_CHARS in app/server.py or app/config.py. On completion, append the final full text and token usage. On errors, append “stream interrupted” and include a retry button linked to the same handler. Write tests in tests/test_streaming.py to validate the chunker/throttler logic and a mocked stream generator. Do not introduce new commands or dependencies, and ensure the feature is inert when STREAM_ENABLED is unset.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1X3-jhqbKDuuHH6TbwbGLeUJgWcVM6FbH/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1MHLwG56vH2RjOXDHivfpR71ksIcGY3a0?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A delivers a complete, well-structured streaming feature with sensible config flags, buffering/throttling, safe Slack updates, and passing tests, but token-usage retrieval is unreliable, the retry button is only documented (not implemented), and scope creep adds non-essential docs. Model B adds a retry hook and summarize_stream tweaks but its retry flow doesn't re-run the handler, format is inconsistent, and required utility/tests/inert-flag proof are missing."
+    },
+    {
+      "prompt": "Update the implementation to make token-usage retrieval reliable by post-computing if not in streamed chunks, fully implement the retry button with a Slack action_id that re-runs the original handler, and remove non-essential collateral docs to keep the scope focused.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1hk-m54xbYsbA4sn-HnbbTKHmMhd1_tHA/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1HivXLIgDqqCmGfzW_oPwsZXXbr_onJ3B?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 3,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 0
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is better as it makes token-usage retrieval reliable with post-computation, fully wires the retry handler, and removes extra docs while preserving buffering/throttling, safe Slack updates, and config gating. Model B improves retry and token handling but still has incomplete retry logic, inconsistent output, and missing buffering/throttling integration. Model A's shortcomings across both responses include limited documentation updates, unconfirmed inert behavior when STREAM_ENABLED is unset, unreliable token-usage retrieval in some edge cases, no explicit handling for missing retry context, and scope creep risk from non-essential artifacts."
+    },
+    {
+      "prompt": "Refine the current implementation by improving the retry handler to handle missing or invalid context more robustly, ensuring token-usage post-computation works consistently in all stream completions, and updating the existing documentation to clearly describe these refinements while keeping the feature inert when STREAM_ENABLED is unset.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1UmuTZ8PMU-Rk38lOePI0MWqIU80815Ft/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18UFXBFn34WdaBeZ0Ha7HXHyhMuOt-U8D?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 0,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 0
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is better as it refines the retry handler to better handle missing/invalid context, ensures token-usage post-computation is consistent, and updates documentation for clarity, all while keeping the feature inert when STREAM_ENABLED is unset. Model B makes similar refinements but still leaves retry flow incomplete, does not clearly confirm inert behavior, and retains inconsistent handling in some stream completions. Model A's remaining shortcomings include limited coverage of rare context edge cases in the retry handler, minimal elaboration on token-usage edge-case handling in docs, and no demonstration of inert behavior through example scenarios."
+    },
+    {
+      "prompt": "Refine the current implementation by strengthening retry handler logic to cover rare context edge cases, expanding documentation to clearly describe token-usage edge-case handling, and including example scenarios that demonstrate the feature remains inert when STREAM_ENABLED is unset. Provide an updated .tar archive containing the complete project codebase, ensuring no files are omitted.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1R9Yda5cehvno-PFLUNbvgp7ZxG7FaB88/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1pl4Hs8PDCrZzboXMi0S--LEB6VPP7JsO?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is better as it addresses the earlier gaps by refining the retry handler for edge cases, clarifying token-usage edge-case handling in documentation, and including example scenarios to confirm inert behavior when STREAM_ENABLED is unset. However, it did not deliver the full .tar archive of the complete codebase without omissions, and the inert-behavior examples remain concise without detailed operational steps or expected outputs. Model B makes similar refinements but still leaves retry context handling less robust, provides minimal elaboration on token-usage edge cases, and does not clearly demonstrate inert behavior in examples."
+    },
+    {
+      "prompt": "Enhance the current implementation by expanding the inert-behavior examples to include clear operational steps and expected outputs, enriching the documentation with concrete examples of token-usage edge-case handling, and demonstrating the retry handler's behavior under rare failure modes such as extreme context loss, all without changing the existing feature scope. Provide an updated .tar archive containing the entire project codebase, ensuring no files or directories are omitted.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1X3va0nTR88V7o0U1AfJegM_QNd1nWZGe/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1R3DBy7bACmrUCiIGcO0vLG1dGwJgmB0V?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A remains stronger on streaming logic, docs, and inert-behavior examples, but it fails the “complete codebase .tar with no omissions” requirement-only partial artifacts are delivered. Model B adds some documentation and examples but still trails on retry robustness and inert-behavior clarity; its archive completeness is also not confirmed. Given the missing full .tar,"
+    }
+  ]
+}
