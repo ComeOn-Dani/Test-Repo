@@ -1,0 +1,100 @@
+{
+    "hfi_id": "c78c4687-e4c4-477d-ac5b-1682fef7123f",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "db39a54312b1bc0e850fe1623ec847f5f6f96b5a",
+    "jira": "ANTHS-24538",
+    "root_gdrive": "https://drive.google.com/drive/folders/1SeTGPPr5r5gXA2waYdUtuHLwHOhVg6mU?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=11G4F912XTPcb2zbPXr-sEokWbEVHwTJS&usp=drive_copy",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Both models implemented the core Order Block indicator correctly for Candlestick charts: detecting bullish and bearish order blocks, visually highlighting those candles with overlays/borders, and providing a toolbar toggle to enable/disable the visualization. Model A in particular delivered reliable mouse-position tooltip placement (showing “Bullish OB”/“Bearish OB”, timestamp, and price range), strong null/interval guards, overlap prevention, recalculation of annotation widths to match dataset intervals, and explicit aria attributes for annotations and controls—yielding a robust, accessible, and TradingView-like UX. Model B also produced interactive highlights and tooltips and added useful controls/props for enabling the feature, offering an alternate implementation that can be refined further.",
+        "cons": "There were implementation inconsistencies between versions: earlier runs of Model A had CSS class name mismatches and initially omitted hover tooltips in one trace, while Model B incorrectly used a two-candle sequence instead of the required >2 candles, mislabelled the feature in copy, and employed a simplified/approximate hover detection that could misplace tooltips. Both models at times lacked a final defensive check to entirely disable detection outside Candlestick chart renders (beyond initial checks), and some hover/positioning logic relied on index offsets rather than robust pixel/mouse mappings in certain code paths—risking misalignment on different dataset intervals or zoom levels. However, after targeted follow-up prompts and guidance, the models corrected the major mismatches, tightened validation and chart-type checks, and resolved the hover/tooltip alignment issues, resulting in a stable, accessible, and prompt-compliant implementation."
+    },
+    "worker_id": "kavin.prasanth.s@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/kavin-prasanth-s/react-crypto-exchange",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement an advanced indicator feature in the existing React-based Candlestick chart to detect and highlight order block candles, based strictly on local raw OHLC data. A bullish order block is identified as the last bearish candle that occurs prior to a sequence of more than two consecutive bullish candles, signaling a potential demand zone. Conversely, a bearish order block is the last bullish candle that appears before a sequence of more than two consecutive bearish candles, indicating a potential supply zone. These candles should be visually marked using distinct highlights (e.g., overlays or borders) for clear differentiation. This detection must only apply to Candlestick chart type. Include a toggle icon in the chart toolbar to allow users to enable or disable the order block visualization, aiming for a usability experience similar to TradingView. While providing output, only include the modified files.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/15-XS81speW3Kvae9tAWp2-zukv6uC8Lz/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1gTySRguTjwJRkxyJylA5ZrcTSECHApIN?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": 0,
+                "interface_design": 2,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 0,
+            "comment": "Model A fails to include hover tooltips displaying order block details as specified, and its CSS class names (.orderBlockHighlight) don’t match the imported module styles, risking broken styling; it also doesn’t prevent detection in non-candlestick charts at render time. Model B wrongly uses a two-candle sequence instead of three, mislabels “order block” as “demand/supply zone,” and omits the exact prompt wording for overlays and borders, plus lacks type checks to disable in other chart types. Between these, Model A has fewer deviations—correct sequence count and labeling—making it the better choice."
+        },
+        {
+            "prompt": "Enhance the existing CandleStick component so that when order blocks are toggled on, hovering over any highlighted block displays a styled tooltip showing its type (“Bullish OB” or “Bearish OB”), timestamp, and price range; ensure the CSS module class names match exactly (using styles.orderBlockHighlight, styles.orderBlockTooltip, etc.) so styling applies correctly; add a prop or chart-type check to disable order block detection and annotations for non-candlestick chart types; and include aria attributes for accessibility on the toggle button and annotations. While providing output, only include the modified files.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1gxIU8G8ToZmn6ZvC7KcEAcpYH2GCQmhx/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1INPPm862ziJu-gJEy87FcadNdaQ63FVz?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 0,
+            "comment": "Model A implements the core requirements well — it uses the correct CSS module class names for highlights and tooltips, displays tooltips with “Bullish OB”/“Bearish OB” labels, timestamp, and price range when hovering over highlighted order blocks, and includes a chart-type check to disable detection for non-candlestick charts, along with aria labeling on annotations. Model B also delivers interactive tooltips with detailed order block information, keeps CSS class usage aligned, and adds a prop (enableOrderBlocks) for control, meeting the chart-type restriction, but its hover detection is a simplified fixed-offset calculation that risks inaccurate tooltip triggering. Both models have gaps — neither’s detection logic explicitly guarantees it works across all dataset intervals without recalculation, and neither validates that aria attributes cover both the toggle button and annotations thoroughly. Between the two, Model A has fewer issues because its tooltip positioning is tied directly to actual mouse position within chart context rather than approximate index-based offsets, giving more reliable user interaction and better adherence to the prompt’s strictness."
+        },
+        {
+            "prompt": "Improve order block highlighting tool by ensuring its detection logic recalculates and remains accurate across all dataset intervals, and by validating that aria attributes are fully implemented for both the toggle button and all annotations, while preserving the existing highlight rendering, tooltip display with “Bullish OB”/“Bearish OB” labels, timestamp, and price range, chart-type restrictions, and reliable mouse-position–based tooltip positioning. While providing output, only include the modified files.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1m-BZwRY2ZiFu91mxzMEJJ_Nu_GW4jESI/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1EMoHLo6UNir7iKIwXmJaREJNU8uIaDVv?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 0,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 0,
+            "comment": "Model A correctly updates the detection logic to skip invalid candles and avoid overlaps, recalculates intervals for precise annotation widths, retains mouse‐position‐based tooltip placement with bounds checking, and adds comprehensive aria labels on both toggle and annotations per prompt; Model B also improves detection by deduplicating indices and calculating dataset intervals, implements aria labels, and retains tooltip content, but its hover logic still uses approximate event clients and lacks overlap validation, risking misaligned highlights; both models partially omit explicit aria labeling on the toggle button itself and don’t validate chart‐type disabling beyond initial checks; Model A has fewer shortcomings because its detection includes input validation and overlap checks, and tooltip positioning fully respects chart bounds, making it better aligned with the prompt requirements."
+        },
+        {
+            "prompt": "Refine the existing CandleStick component from Model A by explicitly adding aria-label attributes to both the toggle button and every order block annotation element for complete accessibility compliance, ensuring the text clearly conveys the block type (“Bullish OB” or “Bearish OB”), timestamp, and price range; maintain the current precise mouse-position–based tooltip placement with viewport bounds checking, and keep the improved detection logic with interval recalculation and overlap prevention fully intact, so that highlight rendering, chart-type restrictions, and tooltip content remain unaffected while meeting full accessibility requirements, specifically focusing on enhancing the feature to highlight order block candles clearly and accurately within the chart. While providing output, only include the modified files.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1DpaxHLfc-jxei0OQcH2cL2vKSSfZjxVK/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/17TMP4Zqj6mvSaf2Hvz5hTpeBKbxS7X-n?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 0,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A fully aligns with the prompt by adding explicit aria-label attributes to both the toggle button and each type of order block annotation (points, zones, and price levels) with detailed descriptions including block type (“Bullish OB”/“Bearish OB”), timestamp, and price range, while preserving the existing highlight rendering, precise mouse-position–based tooltip logic with bounds checking, and detection logic with interval recalculation and overlap prevention. Model B also adds aria-label attributes to annotations with block details and keeps the highlight, tooltip behavior, and chart-type checks, but omits a direct aria-label on the toggle button and uses less detailed aria descriptions on some annotations. Overall, Model A is the better choice because it explicitly covers all annotation types and the toggle accessibility requirement with richer, more descriptive labels, and its code is production ready."
+        }
+    ]
+}

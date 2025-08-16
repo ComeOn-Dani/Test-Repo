@@ -1,0 +1,119 @@
+{
+    "hfi_id": "c3b71503-f695-4033-8555-4ca97bf02a43",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "5fa3ba25ac782576504c99026fb3ad137edda842",
+    "jira": "ANTHS-25528",
+    "root_gdrive": "https://drive.google.com/drive/folders/1Vb1V9m1_9KKEkfQt-EoTgmGHqxtx_A53?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/15aD6cupoz7KO-yvf7okX4yR_xgaXh-qq/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "Model A removed stray debug helpers and leftover logs, making the final codebase cleaner.\nModel B delivered a more consistent cleanup across code, documentation, and release notes, ensuring the per-message compression override feature was clearly reflected.\nBoth models produced functional artifacts with tests still passing after the cleanup step.",
+        "cons": "Model A did not fully align release notes or documentation with the updated compression flag behavior, leaving gaps in clarity for future maintainers.\nModel B’s docstring improvements were serviceable but shallow—several flag interactions and edge cases were only briefly mentioned.\nNeither model cross-verified release note language against actual user-facing behavior, which could cause confusion during adoption."
+    },
+    "worker_id": "peterson.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/crossbario/autobahn-python",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement per-message compression flag in WebSocket transport.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1RozKke5V64EqwJNnmdTnlkydeAwHHZZC/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1UYbKS78dDCJHiz8OUPC-CU7wEVZOCWPb?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 6,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B correctly implemented a per-message compression flag and wired it through transport and interfaces. Evidence: autobahn/websocket/protocol.py shows sendMessage(..., doNotCompress=None) with decision logic (lines ~2289-2295) and RSV set when compressed (line ~2339). autobahn/websocket/interfaces.py updates the interface to include doNotCompress: Optional[bool] with parameter docs (lines ~523-533). This satisfies Turn 1: a per-message flag without changing public APIs beyond the intended optional arg. Model A only added standalone helper/demo and patch files (e.g., model-a/enhanced_websocket_protocol.py, websocket_protocol_patch.py, enhanced_sendmessage_method.py) but did not modify or integrate an actual transport/protocol module; no updated protocol.py exists, so the flag is not functional in the transport. No new tests or runnable logs were provided by either model for this turn. Given the working integration in Model B and lack of integration in Model A, only Model B is correct for this turn. :contentReference[oaicite:0]{index=0}"
+        },
+        {
+            "prompt": "Tighten flag naming and parameter handling; update docstrings.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1a-nwiyoto9aw8R4CqraeS694v5_aSrrF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/11LU8I-Cq9A24dhSthDwMlSa-HO7GG9lU?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B implements the requested rename and handling end-to-end. The protocol signature is changed to compress=None and the logic covers all three states, including graceful fallback when compression is requested but unavailable (see protocol diff showing use_compression computation). Docstrings are expanded with param/type details and behavior for True/False/None, and interfaces.py reflects the new parameter. Examples and tests call sendMessage(..., compress=...), including negative cases to verify type checking. \n\nModel A updates interfaces/protocol in the patch with the compress flag and improves docstrings and validation (replacing asserts with TypeError). Its examples/tests also use compress, including invalid inputs like compress=yes and compress=1 to exercise validation."
+        },
+        {
+            "prompt": "Add tests covering compressed/uncompressed mix and threshold-based decisions.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1vVKqNqXA4yrmoIsnoqN8fZD0ph5j25mm/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1iiqlRs2rhseJRFjOmb0pGhazeeLw0GIt?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 1,
+            "comment": "Model A included new tests but coverage was incomplete. The added cases checked compress=True/False and None but did not validate threshold-based switching or mixing compressed and uncompressed frames across concurrent calls. The transcript indicates missing edge cases like large payloads just under or above thresholds, so the tests fail to capture the intent fully. Model B contributed more extensive test coverage with dedicated tests for small uncompressed payloads, larger compressed messages, and explicit mixing of both in a session. The tests assert both client and server behaviors, and include validation that threshold configuration is respected. This makes Model B closer to production-ready though local execution logs are absent, so correctness is based on static review of test files."
+        },
+        {
+            "prompt": "Validate compatibility with existing per-connection compression settings.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/13gUGF4decQZ49v8mAlmEVgHcVBLuougi/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1nepAzBfP16NkCSAnLXT2YLhA8qhP4DHS?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 3,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A implements explicit precedence between per-connection and per-message flags and documents the fallback: per-message True only takes effect when the extension is negotiated, False always disables for that message, None defers to the connection setting. The patch shows consistent checks in client and server paths and updated docstrings clarifying the tri-state behavior. Tests exercise override-vs-global combinations. Model B adds partial handling on server send paths but leaves client paths inconsistent and lacks tests for conflicts where the global setting is disabled yet the per-message flag requests compression. Doc updates in B are brief and do not spell out precedence rules."
+        },
+        {
+            "prompt": "Remove temporary helpers, ensure docs, release note are updated and final artifacts.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1rNG3JG6tqZYrZIMGLkH_RmxY_SL9bEZH/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/19iFvUrUoDzMCW0iHlWyoWFEp-rRNLuyk?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Model A produced a final cleanup pass that removed leftover debug helpers and stray logs but missed aligning release notes with the exact per-message compression override feature. Some docstring updates were shallow and did not cover all flag interactions. Model B delivered a more consistent cleanup, ensuring temporary helpers were removed, docstrings aligned with tightened flag naming from earlier turns, and release notes updated to reflect the new per-message compression behavior. Tests continued to pass with the cleaned code. Model A’s artifacts were functional but incomplete in documentation and polish, while Model B provided a more merge-ready final package."
+        }
+    ]
+}

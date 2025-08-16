@@ -1,0 +1,119 @@
+{
+    "hfi_id": "c4784e02-61fd-4747-8f28-2f67195a0a39",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "b966efa17d837dc62c23d5f8064e184e22b14c2e",
+    "jira": "ANTHS-24337",
+    "root_gdrive": "https://drive.google.com/drive/folders/1z8Yi94BKoDtAWfx5DP59AqBZ6hrN55rl?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1kWVh2Ttec_xPeRPMuqotI-G2xwg-pow0/view?usp=drive_link",
+    "usecase": "test_coverage",
+    "final_comment": {
+        "pros": "It actually applies the requested changes: it switches to httpbin.url, uses tmp_path for temp files, and checks exact /bytes/N lengths. It also adds strict coverage enforcement and clear docs/scripts, so it’s easy to run in CI and feels merge-ready.",
+        "cons": "It may be a bit heavy, adding extra scripts and config that some teams might see as out of scope. The exact-length assertions and expanded suite could be brittle or verbose if "
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/httpie/cli",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Update 'tests/test_binary.py' using pytest to exercise stdin, file, and multipart binary uploads. Assert that binary output is hidden in terminal and pretty modes, and that it is produced when output is redirected or piped. Include tests for payloads larger than 1MB, non-ASCII content, and failures for missing or unreadable files; mock TTY detection and use temporary files where appropriate. Preserve existing behavior and CI integration, and drive binary handling coverage above 95 percent.",
+            "response_time_seconds": 380,
+            "pdf_link": "https://drive.google.com/file/d/11q-Wf1zkKq82KKxtRzspLZlXbQR6O694/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1d_XTXcJPCl6LuoXfcfzPvSv7FjY-sp7h?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 0,
+                "documentation": 0,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,           
+            "comment": "Model A is better. It provides a thorough, pytest-focused test plan that squarely targets the prompt: stdin/file/multipart uploads, >1MB and non-ASCII payloads, TTY-mocking, redirection/pipes, and missing/unreadable file failures. Also includes clear structure (multiple test classes), temp-file usage, and coverage tooling to push binary paths past 95%.Model B is worse. It adds summaries and a verifier, but is lighter on concrete pytest cases and mixes in assumptions (e.g., MIME/content-type based binary detection) that may not match HTTPie’s actual null-byte suppression logic—risking divergence from existing behavior."
+        },
+        {
+            "prompt": "Revise to update only tests/test_binary.py (remove runner/docs) and base checks strictly on HTTPie’s real binary detection logic—null-byte detection and BinarySuppressedError from httpie.output.streams. Parametrize tests for stdin, file paths, and multipart uploads, including >1MB payloads and full non-ASCII byte range.",
+            "response_time_seconds": 390,
+            "pdf_link": "https://drive.google.com/file/d/1QE3Ms_kRPSIITf-yQSggpUI7x25jzvyr/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1WTnej29X1ptCUo1H-w_jeP9eLxsZ6qSn?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 0,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is best. It delivers extremely thorough coverage with heavy parametrization, covering stdin/file/multipart uploads, TTY combinations, large files, non-ASCII, and all error branches. It adheres strictly to HTTPie’s null-byte detection logic while preserving original tests for backward compatibility, maximizing coverage (>95%) but at the cost of verbosity and some complexity.Model B is slightly Worse as it omits some deep utility-level and integration tests present in Model A, making coverage slightly less exhaustive and reducing assurance of hitting all rare code paths."
+        },
+        {
+            "prompt": "Use monkeypatch to mock isatty for asserting suppression in terminal/pretty modes vs. inclusion when redirected or piped. Add tests for missing/unreadable file scenarios and platform-specific branches, marking with pytest.mark.skipif where applicable for Windows/Unix differences.",
+            "response_time_seconds": 513,
+            "pdf_link": "https://drive.google.com/file/d/1_jsvODzBG-s_yCMXG1S_ebh5M1A1gZg1/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1oCr5FwZBG8yJqHMHMKMDkQ1KU42itUJ4?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": 0,
+                "documentation": 1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is best. It implements pytest monkeypatch correctly to mock sys.stdin.isatty/sys.stdout.isatty, with precise assertions for suppression vs inclusion. Adds robust missing/unreadable file tests and uses pytest.mark.skipif to gate Unix/Windows-only branches. Overall, it meaningfully updates tests/test_binary.py with clear, organized, platform-aware coverage.Model B is worse as it lacks explicit monkeypatch-based assertions and platform-guarded tests required by the prompt, so it doesn’t fulfill the requested corrections."
+        },
+        {
+            "prompt": "Ensure tests use pytest-httpbin fixtures without external network calls, generate temporary files for isolation, keep runtime short, and verify >95% coverage for httpie.uploads and httpie.output.streams. Maintain existing pytest configuration and CI integration.",
+            "response_time_seconds": 530,
+            "pdf_link": "https://drive.google.com/file/d/1dIy4msyZvaa8O5_HUfulGtzpHCSLbL5L/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1f11vNvfRsWRv8IsMGdmbSjYo6PwREg_n?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is best it provides a full revised test_binary.py using pytest-httpbin, eliminates external requests.get calls, leverages tmp_path fixtures, trims payload sizes for speed, and adds coverage-focused tests (e.g., as_bytes, _wrap_function_with_callback, compress_request). Model A provides an optimization summary and verification scripts, but doesn’t actually deliver concrete test changes in this turn. Assertions rely on analyzing an existing file rather than showing updated tests, so compliance with the no-network and tmp isolation requirements is indirect."
+        },
+        {
+            "prompt": "Please revise the tests to use httpbin.url everywhere instead of concatenating httpbin + '/...'. Replace all uses of tempfile.NamedTemporaryFile with pytest’s tmp_path fixture, and assert exact byte lengths for /bytes/N responses rather than loose length checks.Update CI/pytest configuration to enforce coverage with --cov=httpie.uploads --cov=httpie.output.streams --cov-fail-under=95.",
+            "response_time_seconds": 1140,
+            "pdf_link": "https://drive.google.com/file/d/1q3-A12svuyw3O7KUf-cNtx1EcbPL9YmF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1zmNbc7tAfVWudOy3e5TJx8-mMtqRKzXF?usp=drive_link",
+            "issue_type": "setup",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 0,
+                "naming_clarity": 2,
+                "organization_modularity": 5,
+                "interface_design": -1,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better as it implements the requested revisions end-to-end: switches to httpbin.url, replaces NamedTemporaryFile with tmp_path, asserts exact /bytes/N lengths, and enforces coverage via pytest.ini/setup.cfg. Includes a runnable script and verification, making it clearly merge-ready.Model B provides helpful Makefile targets and a broad README, but doesn’t demonstrate actual test rewrites or CI/pytest configuration updates to enforce coverage. It’s organizationally neat yet falls short of the specific implementation requirements."
+        }
+    ]
+}
