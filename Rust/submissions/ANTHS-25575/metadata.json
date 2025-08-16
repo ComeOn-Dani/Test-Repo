@@ -1,0 +1,119 @@
+{
+  "hfi_id": "c6abcf8f-7dd2-4859-b217-102c44dc2ab1",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "86c8688ab5c599b49ca49a6a5015597ebb54f78f",
+  "jira": "ANTHS-25575",
+  "root_gdrive": "https://drive.google.com/drive/folders/114K7uGq1Jg4VcwJmM_Volh2YRavhQg5H?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1w_XYTti4kA-e-r19nh-M8x-hSNEzX7uf/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/proptest-rs/proptest",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "The models showed a good grasp of your complex prompts and generally managed to align with the requirements. They produced the expected parser implementation, added semantic checks, and even created valid/invalid test suites for proptest-dsl. Their behaviour demonstrated awareness of important constraints such as stack-safety, deterministic error reporting, and compatibility with stable Rust. In terms of code design, they provided structured approaches to feature gating, conditional compilation, and integration of new modules into the workspace. Their summaries often mapped directly back to the acceptance criteria, showing that they understood the scope of work and attempted to cover all key points.",
+    "cons": "Despite these strengths, the models consistently struggled to deliver a complete, error-free codebase. Outputs were frequently truncated by the “More” button issue, leaving you with incomplete or corrupted files. When attempting to fix stable-channel issues, they often introduced new errors instead of applying minimal, safe patches. Their summaries also tended to be repetitive, forcing you to ask for shorter or varied versions. Integration of changes into the workspace wasn’t always clearly proven, requiring manual verification. The generated code, while conceptually sound, was fragile in practice, failing on stable Rust due to lingering references to unstable features like allocator_api, coroutine_trait, and ip. Overall, the models showed strong theoretical alignment but failed to converge on a clean, compilable, and stable-compatible end state."
+  },
+  "prompts": [
+    {
+      "prompt": "In proptest-dsl/src/parser.rs, implement a robust parser that tokenizes identifiers, integers, ranges (a..b, a..=b), named arguments (len=5..12), S‑expression lists, and closures like |x| x + 1. Implement a minimal expression parser for closures with standard precedence and short‑circuit semantics for && / ||. Convert positions to byte‑offset spans that map cleanly into proc_macro2::Span later (see span handling patterns in proptest-derive/src/error.rs and how errors are surfaced during macro expansion elsewhere in the repo).\n\nAfter parsing, run early semantic checks in the same module (or proptest-dsl/src/parser/validate.rs if you split):\n\nunion has at least two children,\n\nstring length ranges are non‑empty and fit u64,\n\nclosures reference only their bound parameter (no free variables),\n\ninteger literals fit the internal type you choose for range endpoints.\n\nFiles to add/edit:\n\nproptest-dsl/src/parser.rs (including validate_semantics)\n\nproptest-dsl/tests/parse_ok.rs, proptest-dsl/tests/parse_err.rs\n\nConstraints: deterministic “deepest failure” selection with minimal span; stack‑safe recursion; no panics on malformed input.\nAcceptance: valid/invalid suites pass with exact span assertions; closure mini‑exprs round‑trip via Display/re‑parse on representative samples.\n\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1WLIwXrU7OG_YYvSgkOj0m_5ObvF-ODmv/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1SheHf7JY9_eCprym27tJ20kIIl-kcK9X?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 0,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivers a parser that appears to meet the specification: complete tokenization, precedence-correct mini-expressions with short-circuit evaluation, byte-offset spans, and early semantic checks. Error reporting is deterministic with minimal span coverage. The test suite includes both valid and invalid cases, as well as closure round-trips, indicating thorough coverage. "
+    },
+    {
+      "prompt": "Run the full workspace build and tests after adding proptest-dsl to [workspace].members. In proptest-dsl, add targeted tests for: (a) extremely deep nested S-expressions to prove stack-safety, (b) ambiguous parse errors asserting deterministic deepest-failure spans, (c) closure free-variable rejections with precise spans, (d) len= range edge cases at u64 limits, and (e) overflow and empty exclusive ranges. Ensure spans round-trip cleanly to proc_macro2::Span by mirroring the reporting style in proptest-derive/src/error.rs and asserting exact byte offsets in failures.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1XihZGFuQ9z_lb7U0o8KNMEekY-dIO-0o/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1zckosyHaxHK_MxxG9Bl65Gqd-bleNPVj?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 4,
+        "interface_design": 6,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B implements error handling with deterministic deepest-failure reporting and minimal span coverage. The test suite is extensive, covering valid and invalid cases, round-trips, overflow conditions, empty ranges, and deeply nested expressions. The crate is fully integrated into the workspace, and all tests build and pass successfully."
+    },
+    {
+      "prompt": "In proptest-dsl/src/parser.rs, add tests in tests/advanced_tests.rs to cover what’s left:\n\nDeterministic deepest-failure span selection when multiple parse errors compete.\n\nMapping byte-offset spans into proc_macro2::Span (mirroring proptest-derive/src/error.rs).\n\nStack-safety with very deep nested S-expressions.\n\nSemantic edge cases: union with <2 children, len= at u64 limits and empty ranges, closure free variables, and integer overflow.\n\nClosure Display↔parse round-trips including spans.\n\nAll new tests must pass and confirm correctness.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1nSQQompMvJaH2LJDFJlvXW6zy2rjTkjF/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1EKSVf6gzmBQr-UlEuJDhl_R5dg3jHyQ_?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": -1,
+      "comment": "Model B integrates the proptest-dsl crate into the workspace with a parser that includes full tokenization, closure handling, and semantic validation. Error reporting follows deterministic deepest-failure logic, spans are recorded at byte offsets, and recursion is designed to be stack-safe. The test suite is comprehensive, validating spans, round-trips, overflow handling, unions, and closure scope rules, with all tests passing successfully."
+    },
+    {
+      "prompt": "Fix proptest/src/lib.rs so it builds on stable Rust. Remove all crate-level #![feature(...)] attributes. Any nightly-only functionality (allocator_api, try_trait_v2, coroutine_trait, never_type, ip) should be gated under #[cfg(feature=\"unstable\")] with stable fallbacks (Vec, Result, Infallible, std::net::IpAddr). Update Cargo.toml to keep unstable optional. Ensure cargo test --workspace passes on stable with no #![feature].",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1BRxP7RZCnvPFwOh-Fwq0xtUU4EGF5MGh/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1gwDY0UK8ESuz_5sGB1wh0PkzDNuktuNT?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Neither model was able to produce a fully error-free codebase. Both eventually encountered the persistent “More” button issue, interrupting progress. Model B additionally failed to generate a proper output, leaving its results incomplete."
+    },
+    {
+      "prompt": "Make proptest build on stable.\n\nIn proptest/src/arbitrary/_alloc/alloc.rs and _alloc/ops.rs, add #![cfg(feature=\"unstable\")] at top. In _alloc/mod.rs, only pub mod alloc; / ops; under #[cfg(feature=\"unstable\")].\n\nIn _std/net.rs, wrap all Ipv6MulticastScope Arbitrary impls in #[cfg(all(feature=\"std\", feature=\"unstable\"))].\n\nEnsure Cargo.toml has:\n\n[features]\ndefault = [\"std\"]\nunstable = []\n\n\nRemove all #![feature(...)] from crate root.\n\nAcceptance: cargo build --all-features passes ; nightly-only code compiles with --features unstable.",
+      "response_time_seconds": 1,
+      "pdf_link": "https://drive.google.com/file/d/19IWC_OPtDY2ZxEjxacZ9toS1bTj3FV_z/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1tZNMeFw2xz_3KC-GXse-tfPDhn2yg7KQ?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A produced comparatively better results, successfully fixing most of the errors specified in the prompt. Only two errors remained unresolved, but when asked to address them further, the model began failing to generate corrections, leaving the work incomplete.\n\n"
+    }
+  ]
+}
