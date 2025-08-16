@@ -1,0 +1,119 @@
+{
+    "hfi_id": "a432643f-e87c-411e-ae4b-35d7c8052493",
+    "language": "python",
+    "task_type": "rework",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "b966efa17d837dc62c23d5f8064e184e22b14c2e",
+    "jira": "ANTHS-24335",
+    "root_gdrive": "https://drive.google.com/drive/folders/1JVY66Lo0Jfz9JGEml3BRL5A_I_EcnO2O?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1Kx6pW1ipSPb_EM2JB4E3k5LMnrLdm6PL/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "It makes a tiny, precise change to use sys.argv[1:], keeping everything else untouched. It preserves the existing error handling and interface, adds no new files or dependencies, and is easy to review with low risk of side effects.",
+        "cons": "It shows little extra validation or commentary, so edge cases aren’t discussed (e.g., empty args vs. None). The documentation is minimal, and there’s no visible verification beyond the edit, which may leave reviewers wanting a brief note or test reference."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/httpie/cli",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Update httpie/main.py to create a run function that encapsulates httpie.core.main within a try/except block to handle KeyboardInterrupt, ImportError, argument errors, and a catch-all Exception, printing clear error messages to stderr and exiting with non-zero codes. Ensure successful CLI behavior remains identical, include concise docstrings and minimal logging, preserve existing import paths, and avoid adding new dependencies.",
+            "response_time_seconds": 218,
+            "pdf_link": "https://drive.google.com/file/d/1eUdn9yNhoniAYhPRACzyvcwub7xUtxpc/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1G4s3bwuZOzrP--QO3pbQme-o3y5EL5D3?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 0,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 0,
+                "error_handling": 0,
+                "documentation": 1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,           
+            "comment": "Model A is best. It is technically stronger: preserves CLI semantics (argparse errors exit 2, SIGINT exits 130), prints concise stderr, and keeps import paths/deps unchanged. Covers ImportError and generic Exception clearly while not altering successful output. Extra demo/README is noise but doesn’t affect compliance.Model B is worst. It breaks expected behavior by turning argument-parse failures into exit 1 with custom messages, altering HTTPie’s UX. Also changes SIGINT messaging (‘Interrupted by user’), risking incompatibility with scripts that rely on exact stderr/exit codes-even though other parts look OK."
+        },
+        {
+            "prompt": "Please refine httpie/main.py so that it contains only a compact run(args=None) function that wraps httpie.core.main inside a structured try/except block. The function should handle KeyboardInterrupt by exiting with code 130 and printing only a newline to stderr, handle ImportError by printing a concise message to stderr and exiting with code 1, preserve SystemExit behavior to maintain argparse’s existing exit codes and output, and handle any other Exception by printing an error message to stderr and exiting with code 1.",
+            "response_time_seconds": 85,
+            "pdf_link": "https://drive.google.com/file/d/1o7-ATrmeDCz4XM0U409x_C5HzzQN05CD/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/16GQ6A9SItMZphyXJOy8tfpNqkIo7ktA1?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is best. It fully meets the prompt by producing a minimal, clear run() implementation that correctly preserves SystemExit codes, prints only required messages, and exits with the correct status codes. It maintains compatibility, keeps the code compact, and avoids unnecessary logic. Model B is slightly worse as it alters ImportError messaging format (Import error:) instead of the prompt’s concise ‘Error:’ style, making it inconsistent with other errors. While it still passes tests, this subtle inconsistency slightly deviates from the required uniform error output."
+        },
+        {
+            "prompt": "Ensure that all error messages are written only to stderr and that no additional output is sent to stdout in error cases. Keep the implementation minimal by including only inline docstrings for the module and the function, without adding extra logging mechanisms or altering the behavior of successful CLI runs. Avoid modifying any other files or outputs beyond this function.",
+            "response_time_seconds": 72,
+            "pdf_link": "https://drive.google.com/file/d/19RHklqLsD925OVefi9IZDpXmxLhE0fZx/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1fpJ7_LR5E-Ek0m4ch_ofoqQ4ZXuYlU8a?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is best . It meets all requirements: compact run(), wraps httpie.core.main, preserves SystemExit, and emits errors only to stderr with correct exit codes (130/1). Minimal inline docstrings, no extra logging, and no stdout in error paths; formatting is consistently Error: ….Model B is slightly worse. Its functionally equivalent and also passes the stderr-only and exit-code rules while preserving SystemExit.slightly less consistent wording/docstring."
+        },
+        {
+            "prompt": "Remove any non-essential demonstration scripts or test artifacts that are unrelated to the required functionality. Preserve all existing import paths, avoid adding new dependencies, and ensure that all existing tests and integrations continue to work exactly as before, maintaining full backward compatibility with the current CLI interface.",
+            "response_time_seconds": 128,
+            "pdf_link": "https://drive.google.com/file/d/1_l5JEkou6o0VhxVH30sIjZAscJY5jH96/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1KMz3CxZxHFc1m6L9CsVtI8csp7_dBo9o?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 2,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is best. It accurately removes all non-essential artifacts, leaving only main.py, and verifies via directory listings. Preserves import paths, avoids new deps, and keeps the compact, correctly indented run() implementation intact—maintaining full CLI compatibility. Model B is worse. It performs the same cleanup, but the final cat main.py output shows mangled indentation, which would break Python execution. This formatting risk undermines review readiness despite otherwise similar adherence to the requirements."
+        },
+        {
+            "prompt": "Update httpie/main.py so run(args=None) calls httpie.core.main(args or sys.argv[1:]) (not sys.argv).Keep error handling the same: Ctrl+C → newline to stderr + exit 130; ImportError/other Exception → Error: {msg}\n to stderr; re-raise SystemExit.Use only short inline docstrings, add no logging or new files, don’t change imports/dependencies, and ensure errors never print to stdout.",
+            "response_time_seconds": 80,
+            "pdf_link": "https://drive.google.com/file/d/1h5n8k1qZXqjo9WcVchQD9gdVnbFQW7Oz/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1s3KQSkHxWKMGN5v52ehzv0q5QM39A5vw?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is best. It implements the exact, minimal diff by switching to sys.argv[1:] only, preserving all existing error-handling semantics and interface. Keeps the file unchanged otherwise, minimizing regression risk and ensuring CLI parity with zero noise. Model A is slightly worse it performs a broader block replacement rather than a surgical line edit. While behavior remains right, the larger edit surface marginally increases the chance of unintended drift."
+        }
+    ]
+}
