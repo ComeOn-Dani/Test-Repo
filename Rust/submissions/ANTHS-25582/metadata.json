@@ -1,4 +1,5 @@
 {
+  "uuid": "723757db-1f1b-4365-9aa2-148be6d6676d",
   "hfi_id": "19fc2e3f-b981-4906-b3e6-51a6e28a3c81",
   "task_type": "new",
   "language": "rust",
@@ -76,6 +77,25 @@
       },
       "level_of_correctness": 1,
       "comment": "Model B delivers a fully unified diagnostic system: structured error kinds with concise codes, single-line hints, and From<DslError> integration with syn::Error. Sub-span mapping works correctly inside #[strategy=\"…\"]. The UnionUnify mechanism produces a primary error with accompanying notes. UI tests run deterministically, and the workspace cleanly integrates proptest-dsl across both derive and macro sites. Model A fell short of Model B."
+    },
+    {
+      "prompt": "Fix `proptest` so it compiles on stable Rust by gating nightly features.\n\n1. In proptest/Cargo.toml add:\n[features]\nunstable = []\n[dependencies]\nrustversion = \"1\"\n\n2. In proptest/src/lib.rs replace:\n#![feature(...)]\nwith:\n#![cfg_attr(all(feature = \"unstable\", rustversion::nightly),\n    feature(allocator_api, try_trait_v2, coroutine_trait, never_type))]\n#![cfg_attr(all(feature = \"std\", feature = \"unstable\", rustversion::nightly),\n    feature(ip))]\n\n3. Add proptest/src/compat.rs with stable fallbacks:\n- use core::convert::Infallible instead of never_type\n- standard Vec/Box instead of allocator_api\n- explicit matches instead of try_trait_v2\n- gate coroutine_trait and ip code with the same cfg\n\n4. Update call sites to use compat on stable, nightly code under:\n#[cfg(all(feature = \"unstable\", rustversion::nightly))]",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1O-054INo_xI_anzEo_7ewCHkKk3Jxq7g/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1G4p9T7OL-UfXh2U7lOHqamZoF0_5Qbsc?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A had the “more” button issue, which prevented it from producing a proper response. Model B managed to create a proper response, but it did not actually fix the errors that were requested in the prompt."
     }
   ]
 }
