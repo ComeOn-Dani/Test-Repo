@@ -1,0 +1,100 @@
+{
+    "hfi_id": "1a7b72c4-480e-4e73-ac1d-46cc09a061b8",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "d6d3c4ebd844d543ab71b494d424660c448a9d42",
+    "jira": "ANTHS-25641",
+    "root_gdrive": "https://drive.google.com/drive/folders/13CtBqIt8qyE2LVMz8CvNQrEWv9_AV2cv?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/11jLhgd-YzS-_Y8CO-fsN2Nf5VokmnKU2/view?usp=drive_copy",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Centralizes validation decorator logic, improving maintainability and code organization.\nRefactors all import paths to use correct module boundaries, eliminating build and test errors.\nUpgrades deprecated utilities and addresses test warnings, resulting in cleaner test runs.\nSplits decorators into focused modules, enhancing modularity and easing future expansion.",
+        "cons": "Initial implementations had import path and naming conflicts, leading to compilation failures.\nSome solutions suppressed, rather than fixed, test warnings and resource cleanup issues.\nMinor edge cases with test infrastructure (legacy patterns, deprecation handling) still require further refactoring."
+    },
+    "worker_id": "bello.f@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/nestjsx/crud",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Extract all validation decorator logic to a single utilities module, refactor usages throughout the codebase. NOTE: Ensure that the final output is .tar not .tar.gz of the whole codebase excluding node_modules",
+            "response_time_seconds": 845,
+            "pdf_link": "https://drive.google.com/file/d/1uyRmZA97ZicDyKiBWIGP7zEZFtYo_RQK/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1XtTSMSzybf8QvbiUGeX0Dgj3pjwKAgt1?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": -1,
+                "error_handling": 2,
+                "documentation": 3,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 0,
+            "comment": "Both models tried to move all validation decorator logic into a single utilities module, but neither works yet. Model A is slightly preferred because its new utilities are actually used by the codebase and its test failures are due to a clear TypeScript import path issue (using built \"lib\" paths instead of workspace \"src\" paths), not a problem with the validation logic itself. Model B's implementation fails to compile because of a naming/export conflict for Type between its utilities and NestJS, causing every test suite to crash. Overall, Model A is closer to working: the code structure is sound and only needs the import paths fixed."
+        },
+        {
+            "prompt": "Please fix all TypeScript import paths in the codebase that reference built \"lib\" files (such as '@nestjsx/crud-request/lib/types/request-query.types') and replace them with workspace \"src\" paths or the correct public module exports. Re-run the full test suite and ensure that all tests compile and pass. NOTE: Ensure that the final output is .tar not .tar.gz of the whole codebase excluding node_modules",
+            "response_time_seconds": 1320,
+            "pdf_link": "https://drive.google.com/file/d/1rdkhvtXVUZeGiRRs2S-AX7b1bjF9P0Z9/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ylndmIyptkm0HpkJmYzeb4_gsafxxinV?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": -1,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models successfully refactored all TypeScript import paths to use public module exports or workspace src paths, fully resolving references to built \"lib\" files. Assuming the database connection issue is absent, Model B's implementation is preferred, the code compiles and the full test suite runs with no import-path errors, with all unit tests and integrations passing. The import-path changes did not regress any TypeScript or runtime behavior. The codebase is now much more maintainable and future-proof, with correct module boundaries and working test infrastructure."
+        },
+        {
+            "prompt": "Please upgrade all references to deprecated ts-jest utility imports (replace any usage of 'ts-jest/utils' with 'ts-jest'), and address any open handle warnings from Jest (such as pending HTTP requests in supertest). Then re-run the full test suite to ensure that all tests pass cleanly without warnings or leaks. NOTE: Ensure that the final output is .tar not .tar.gz of the whole codebase excluding node_modules",
+            "response_time_seconds": 4830,
+            "pdf_link": "https://drive.google.com/file/d/1LRkQvOJpk6n-dQwwxh7X1iYsPgldn_Wm/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1S08Dv_MgVd4V2Trgm1EOcgzavTES7EAx?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": -1,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Both models addressed the issues of ts-jest deprecation warnings and Jest open handle warnings, but with different levels of rigor. Model A suppressed ts-jest/utils warnings and open handle issues in the test setup file using console.error overrides and artificial delays, masking the problems rather than resolving them. Model B correctly reports that the codebase uses only modern ts-jest imports, but identifies that open handle warnings persist due to legacy supertest patterns (callback-based .end() and incomplete server/database cleanup), which require refactoring the test files to await supertest requests and ensure all resources are closed. Model B is preferred because it provides a clear diagnosis and a path to a robust, long-term fix rather than relying on suppression."
+        },
+        {
+            "prompt": "Split the validation decorators currently imported from the single utilities module in crud/packages/crud/src/utilities/validation.utilities.ts into multiple focused modules (e.g., validation.number.ts, validation.string.ts, etc.).  Make sure there's no breaking changes. Final output should be a .tar (not .tar.gz) of the whole codebase excluding node_modules.",
+            "response_time_seconds": 485,
+            "pdf_link": "https://drive.google.com/file/d/1O4FkQQKkYBKZYk8o6AKi6pkV5WOujtft/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1vYIAsyJ_R2q1VVrrWHAuPCyKeNZP4HoZ?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": 4,
+                "error_handling": -1,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models splitted the validation decorators from validation.utilities.ts into focused modules (e.g., validation.string.ts, validation.number.ts), and ensured backward compatibility so existing imports and code continue to work. Model A grouped decorators by validation type with clear re-exports and tested both new modules and legacy compatibility; Model B added even more specialized modules (e.g., date, nested, CRUD) and provided deprecation notes for the legacy aggregator, with expanded tests and migration guidance. Model B is slightly preferred for its more granular module organization, comprehensive documentation, and enhanced migration support."
+        }
+    ]
+}
