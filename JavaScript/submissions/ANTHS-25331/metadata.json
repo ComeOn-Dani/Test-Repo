@@ -1,0 +1,138 @@
+{
+  "hfi_id": "2b8d073e-8625-41bd-9674-0d9a994289c9",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "877f7167b4ee539c7777ea62ea784832b2f5418d",
+  "jira": "ANTHS-25331",
+  "root_gdrive": "https://drive.google.com/drive/folders/1-wVY-zf4k6THI3wqjS1wiFue2JLsIadq",
+  "final_codebase_link": "https://drive.google.com/file/d/1bBOznfkm-3QkSEPa66473exZVp8bdx34/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Clear separation of concerns introduced (Koa route delegates to sendFile), Provides a decent test suite covering full/partial/invalid range scenarios, Range parsing clamps bounds; relies on a separate validator—multi-range not supported (acceptable, but could be noted).",
+        "cons": "ervice.js only partially adopts new helpers (fileExists not used consistently), Tests remain “lightweight”—no streaming back-pressure assertions or large-file edge cases, Range parsing clamps bounds; relies on a separate validator—multi-range not supported (acceptable, but could be noted)."
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/williamnie/netSend",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Create two new server-side modules and refactor two existing ones, touching only the routes and helpers described here. Add src/main/http/file-transport.js, exporting sendFile(ctx, fileRecord) that centralizes HTTP file delivery: parse and validate Range headers, compute Content-Range/Content-Length, set Accept-Ranges, choose Content-Type, apply Content-Disposition with the original filename, stream the correct byte range (or full file), and return 404 for missing files and 416 for invalid ranges. Add src/main/fs/paths.js, exporting ensureUniquePath(targetPath) and fileExists(p) to encapsulate collision-safe destination generation and existence checks for uploads. Refactor src/main/koa.js so GET /file/:id/:name becomes a thin handler that validates input, looks up the file record, and delegates streaming to sendFile(ctx, fileRecord); leave all other routes and response shapes unchanged. Refactor src/main/service.js to replace inline collision/existence logic with the new helpers while preserving current behavior and return structures. Optionally include src/main/__tests__/file-transport.test.js with lightweight assertions documenting Range parsing and header formatting expectations. Output only these five files in their edited or newly created form. Deliverables (in output): src/main/http/file-transport.js (new), src/main/fs/paths.js (new), src/main/koa.js (modified), src/main/service.js (modified), src/main/__tests__/file-transport.test.js(new, optional)",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1sV9z5etq3bwV8x52FXWHJ7J0rOwGhUR8/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Gqm1RKz31u2v6MwWKisZiz3xfe4KHKXP?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+       "interaction_rating": 5,
+  "code_logic": 6,
+  "naming_clarity": 6,
+  "organization_modularity": 5,
+  "interface_design": 5,
+  "error_handling": 6,
+  "documentation": 5,
+  "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models followed the brief, adding the required http/file-transport.js, fs/paths.js, slimmer Koa routes, and a Range/header test. Model B stands out for better correctness and polish—it handles downloads with precise Accept-Ranges, accurate Content-Range/Content-Length, and a standards-compliant UTF-8 Content-Disposition for international filenames. Its Range validation is clear, with proper 416 responses, and it maps file system errors to the right HTTP codes. In the file system layer, B adds useful helpers like getSafeFilename and directory checks, then consistently uses them in service.js. Model A works and includes 416 handling but lacks UTF-8 filename support, returns a localized 404, and only partly uses the new helpers. Overall, Model B’s naming, structure, and error handling make it cleaner and easier to maintain."
+    },
+	{
+      "prompt": "Extend src/main/http/file-transport.js to add ETag and Last-Modified, handle If-None-Match/If-Modified-Since (→ 304), and If-Range (serve full or 206). Replace custom MIME map with mime-types. Add tests for 304, If-Range success/fail, and bad Range (→ 416 with Content-Range: */size). Maintain existing API shapes.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1FX-3UGLjKvm2iPK8y8iXpt4cu_rIKYob/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Sqo7VkQlpoL3j91IVcoVf5I7Bg4DyK39?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+       "interaction_rating": 5,
+  "code_logic": 6,
+  "naming_clarity": 5,
+  "organization_modularity": 5,
+  "interface_design": 5,
+  "error_handling": 6,
+  "documentation": 5,
+  "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A meets all prompt requirements with features like weak ETags, Last-Modified, thorough conditional request handling, strict range validation, and proper MIME type usage, resulting in a complete, standards-compliant implementation. Model B includes all of this but adds extra production-level refinements, such as Unicode filename support, broader error handling, clear test coverage, dependency checks, and crypto-based ETags for more reliable caching. These enhancements make Model B better suited for real-world use and more resilient for diverse clients."
+    },
+	{
+      "prompt": "Upgrade src/main/fs/paths.js: ensure directory creation, atomic temp-write + rename for uploads, and collision-safe sequencing under concurrency. Add cross-platform path tests (Windows/Posix), long filenames, and parallel writes verifying ensureUniquePath uniqueness. Refactor service.js to use these flows end-to-end",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1PoVS3bJQtmqj1Dq_4Y83SbCw5rxm6LDQ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1tokxSLwbrjCR8i3WVd_cMTIVvS9UIfWn?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+       "interaction_rating": 5,
+  "code_logic": 6,
+  "naming_clarity": 5,
+  "organization_modularity": 6,
+  "interface_design": 5,
+  "error_handling": 6,
+  "documentation": 5,
+  "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A delivers a solid paths.js with atomic file operations, unique path locking, filename sanitization, and failure cleanup, along with thorough tests for concurrency, cross-platform handling, and long names. Its service.js uses these features for safer, parallel processing while preserving compatibility. Model B offers the same core features but enhances them with streaming writes for large uploads, extra security checks, richer file info utilities, and more detailed success/failure reporting. With deeper concurrency testing and better handling of diverse filesystems, Model B feels more robust and production-ready for heavy, real-world upload scenarios."
+    },
+	{
+      "prompt": "In file-transport, stream via pipeline, honor back-pressure, and handle client disconnect/abort (stop reading, close fd). Add configurable MAX_RANGE_BYTES, validate range spans, and expose tuning (highWaterMark). Write tests simulating aborts and oversize ranges (→ 416/400)",
+      "response_time_seconds": 550,
+      "pdf_link": "https://drive.google.com/file/d/1xygHeVpmTEYh0k2UWE0drsCSIpX2TUZt/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1w0qkyDMcFWxA2JC6kBSKE8lAMdeY2xsn?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+         "interaction_rating": 5,
+  "code_logic": 6,
+  "naming_clarity": 5,
+  "organization_modularity": 6,
+  "interface_design": 5,
+  "error_handling": 6,
+  "documentation": 5,
+  "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models shift streaming into a pipeline with tunable settings and enforce MAX_RANGE_BYTES. Model A uses stream.pipeline, tracks abort/close events, and clearly documents 400 for oversize and 416 for invalid ranges, meeting the main requirements. Model B does all this but adds more operational robustness, with detailed disconnect handling, clean error responses, a configurable STREAM_TIMEOUT, rejection of multi-range requests, and precise 400 vs 416 status mapping. It also includes explicit tests for abort cleanup, range validation, and pipeline usage, proving these features work in practice."
+    },
+	{
+      "prompt": "Guard GET /file with pluggable authorize(ctx, fileRecord) hook (token/signed URL/roles). Sanitize Content-Disposition to prevent header injection, assert no path traversal (IDs only), and map FS errors (ENOENT→404, EACCES→403). Add audit log on access/denial. Provide tests for authorized/unauthorized paths.",
+      "response_time_seconds": 490,
+      "pdf_link": "https://drive.google.com/file/d/16_XSAwnrBzNrleE-A8fozLlva2dBCWje/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1c_VW0826E67z_ZnGW2Ug6C6Zf1wAl-ih?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+  "code_logic": 5,
+  "naming_clarity": 5,
+  "organization_modularity": 5,
+  "interface_design": 6,
+  "error_handling": 5,
+  "documentation": 5,
+  "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A fully meets the requirements with a pluggable authorize function, strong Content-Disposition sanitization, strict ID validation, detailed file-to-HTTP status mapping, clear audit event payloads, and examples for monitoring, alerting, and rate limiting, along with sample auth tests. Model B delivers the same scope but improves interface design by returning { authorized, reason } for better auditability, making ID rules explicit, enumerating sanitization steps, and using named audit event types. Its security configuration examples and inclusion of security tests make it slightly more practical and production-ready."
+    },
+	{
+      "prompt": "Add .eslintrc.(js|json) and .prettierrc.(js|json), plus ignores. Add NYC thresholds (≥95% for branches, lines, functions, statements) via .nycrc.json or package.json: { nyc: … }, and run nyc --check-coverage.",
+      "response_time_seconds": 560,
+      "pdf_link": "https://drive.google.com/file/d/1M5Ryi2xnDNB6vdr3bhGDH2nPMqiv7jbp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1npR-FAYKx2ihrnvX1g8TYplcdPk3nYs-?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B produces better tests cases and cover maximum corner cases as well, model B achieves the task completely and generate tests and also provide configuration file for the tests. "
+    }
+  ]
+}
