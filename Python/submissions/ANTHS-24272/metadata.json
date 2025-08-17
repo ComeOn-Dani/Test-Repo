@@ -1,17 +1,17 @@
 {
-  "hfi_id": "59a4beb2-bca5-4d3d-907f-3208f8dc2e37",
+  "hfi_id": "3c699643-4d0a-48d5-8dfe-f5a62954de2d",
   "task_type": "rework",
   "language": "python",
   "interface": "pr_writer_v2",
   "starting_commit_hash": "0e2f11c69583bcf976bee4928d94fd545a40e12e",
   "jira": "ANTHS-24272",
   "root_gdrive": "https://drive.google.com/drive/folders/1adoJSRyo39wAwWTwTI-Kjdpd6WTh1EKC?usp=drive_link",
-  "final_codebase_link": "https://drive.google.com/file/d/1yW_z6JwLxnYpWbyePAbdmXUkqveIHU5u/view?usp=drive_link",
-  "usecase": "feature_implementation",
+  "final_codebase_link": "https://drive.google.com/file/d/1FwIfoLTBSvQZSmYMb6JYd3le-OlOVlu0/view?usp=drive_link",
+  "usecase": "feature_extension",
   "final_comment": {
-    "pros": "The model delivered a highly modular, feature-rich plugin system with clear separation of concerns across core, discovery, middleware, CLI, and package management modules.It followed modern Python packaging standards, including pyproject.toml, setup.py, MANIFEST.in, and tox.ini, making it easy to build, install, and integrate into CI/CD pipelines.The implementation included built-in plugins, robust hook integration with fallback logic, and middleware support, enhancing extensibility for both core and third-party developers.Extensive test coverage validated core integration, fallback behavior, middleware ordering, and edge cases like plugin conflicts or reloads, improving reliability.Comprehensive documentation, quickstart guides, and changelogs make onboarding and long-term maintenance easier for teams and open-source contributors.",
-    "cons": "The system’s complexity and breadth of features introduce a steeper learning curve and may be over-engineered for w3lib’s typical lightweight use cases.Some features, like the package manager and advanced CLI tooling, could be excessive for simpler deployments, adding unnecessary maintenance overhead.The modular middleware and dynamic plugin architecture can introduce runtime performance overhead if many layers are active simultaneously.Potential duplication of responsibilities between modules (e.g., registry vs. middleware management) may lead to code bloat without careful governance.While tests are extensive, the implementation would still benefit from real-world upstream integration and feedback from plugin authors to confirm production stability."
-},
+    "pros": "Implemented all tightening requirements precisely: to_unicode(..., errors=\"percentencode\") + _strip() before urlsplit, preserved IPv6 brackets via parsed.netloc, applied IDNA + lowercase only to non-IPv6 hosts, delegated blob: origins, kept default-port omission, and appended exports to __all__ without reordering.\n\nProduced a minimal, reviewable diff limited to w3lib/url.py with no non-repo artifacts or unrelated edits.\n\nChose explicit encoding=\"utf8\" in to_unicode for clarity and consistency with w3lib patterns.\n\nReST docstrings are clear and complete (params/returns + doctest examples), improving maintainability.\n\nBehavior validated with realistic local tests (IPv6 with/without ports, IDNA domains, bytes/whitespace inputs), showing robust handling of edge cases.\n\nClean separation of concerns: parsing via stdlib, default-port logic via _DEFAULT_PORTS, no new dependencies.",
+    "cons": "Validation relied on ad-hoc local tests that weren’t added to the repository; maintainers may prefer canonical unit tests under tests/.\n\nIPv6 detection/host extraction still uses netloc slicing heuristics; while correct, a small internal helper could reduce future brittleness and duplication.\n\nDocstrings don’t cite specific sections of the WHATWG/RFC specs or note the _DEFAULT_PORTS source table, which could aid reviewers."
+  },
   "worker_id": "naouf.c@turing.com",
   "build_creator": "worker",
   "repo": {
@@ -21,29 +21,48 @@
   },
   "prompts": [
     {
-      "prompt": "Design and implement a runtime‑extensible plugin system that allows third‑party developers to augment and override w3lib’s core HTML and URL processing functions without modifying the core library.",
-      "response_time_seconds": 780,
-      "pdf_link": "https://drive.google.com/file/d/1SLutI7dBlJtTjOum4lLW1vMXs_SOJA_b/view?usp=drive_link",
-      "output_files_link": "https://drive.google.com/drive/folders/1XNRYrRgUrLpo5IartxDxzKOUINEQUT8R?usp=drive_link",
-      "issue_type": "setup",
+      "prompt": "Extend w3lib.url with WHATWG/RFC6454 origin utilities: add url_origin(url) and is_same_origin(a, b) that serialize origins as scheme://host[:port], omit default ports, IDNA-normalize hosts, and return \"null\" for opaque origins (file:; blob: delegates to inner).\nTouch only w3lib/url.py; reuse/extend _SPECIAL_SCHEMES in w3lib/_url.py if needed; update CHANGES.rst and brief API docs; no new deps or behavior changes elsewhere.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1gZYPu8Tmv_va7H8OfTQ6kx8mrhkBLJIm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1J83qJTWkKTerta-BI0yfvKSvO2d9_ksf?usp=drive_link",
+      "issue_type": "",
       "choices": {
-        "interaction_rating": 4,
-        "code_logic": 4,
-        "naming_clarity": 4,
-        "organization_modularity": 4,
-        "interface_design": 4,
-        "error_handling": 4,
-        "documentation": 4,
-        "review_readiness": 4
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
       },
-      "level_of_correctness": 0,
-      "comment": "Neither model produced a workable foundation or project files for a real plugin architecture. Model B’s response showed marginally more initiative by sketching a hook system, but both are far from what would be required in a professional setting. Overall, this extreme prompt exposed the current limitations of both models on ambiguous, architectural, and open-ended software design tasks."
+      "level_of_correctness": 2,
+      "comment": "Both models missed production-readiness basics—premature changelog/version edits, stray/non-repo-standard artifacts, and some style/consistency drift. Model B further introduced correctness risks (non-standard decoding vs. module conventions and an IPv6 bracket bug) that could cause subtle regressions. Model A, while sloppy on workflow and housekeeping, presented a more complete, spec-aligned feature surface with clearer semantics (opaque/blob handling, default-port treatment, IDNA) and stronger API ergonomics. Because A’s issues are chiefly process/hygiene fixes—solvable without touching core logic—Model A gets the edge and is the better candidate to refine to production readiness"
     },
     {
-      "prompt": "Improve your plugin system by adding Runtime Discovery and Loading.",
-      "response_time_seconds": 660,
-      "pdf_link": "https://drive.google.com/file/d/1zizcybZyBBycdzd_qQE99lEXJK7rs4ek/view?usp=drive_link",
-      "output_files_link": "https://drive.google.com/drive/folders/19a5SCH3W0MgtZoNW1GGBvy8ZNVvW4Qoe?usp=drive_link",
+      "prompt": "Tighten your PR to match w3lib’s Python workflow: confine edits to w3lib/url.py (and w3lib/_url.py only if strictly needed) and NEWS (add under Unreleased, no version bump); remove non-repo artifacts (IMPLEMENTATION_SUMMARY.md, demos, tmp paths) and produce a minimal, reviewable diff.",
+      "response_time_seconds": 100,
+      "pdf_link": "https://drive.google.com/file/d/1Gz44VZW3NAvZylt5JhvRKdm4aHsZuG0g/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1kcJT3pX9e_oMaY9sHWWqSGecwHm4f1qL?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models produced useful origin helpers but fell short of production-readiness. Model A: earlier workflow/scope drift, and in the latest cut still uses nonstandard decoding (should be to_unicode(..., errors=\"percentencode\") + _strip()), has IPv6 bracket handling to tighten, reST docstrings to align, and minor __all__/changelog hygiene. Model B: same decoding and IPv6 issues, plus lingering non-repo artifacts (PR summaries/diffs) and docstring inconsistencies about blob:.\nModel A is better as its core behavior (default-port omission, IDNA, blob: delegation) is solid and the remaining fixes are mechanical and low risk; it’s the stronger base to polish to “mergeable.”"
+    },
+    {
+      "prompt": "Tighten decoding and IPv6 formatting in w3lib/url.py: use to_unicode(..., errors=\"percentencode\") + _strip() before urlsplit, preserve IPv6 brackets via parsed.netloc (IDNA only for non-IPv6), and keep default-port omission as is. Update docstrings to reST (note that blob: delegates) and append url_origin/is_same_origin to __all__ without reordering other entries; no other file changes.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1COKsLvw-Chte5m5kLiCGCzPIKgISe_w7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1CnOqsu2cVhiMx8Roa_nDRYf2We1_p-fV?usp=drive_link",
       "issue_type": "",
       "choices": {
         "interaction_rating": 5,
@@ -56,64 +75,26 @@
         "review_readiness": 5
       },
       "level_of_correctness": 2,
-      "comment": "Model B is slightly stronger due to its \"from config to CLI to real plugin\" orientation, and the completeness of package management, discovery, loading, and integration examples.Model A is highly modular and architectural but reads more like a framework blueprint."
+      "comment": "Both models implemented the decoding and IPv6 requirements, but Model A drifted outside scope by editing NEWS, uses a brittle hand-rolled IPv6/netloc parser, and strips userinfo with a leftmost split that can mis-handle credentials containing @. Model B needed a follow-up to preserve IPv6 brackets and currently doesn’t lowercase non-IPv6 hosts, but it otherwise adheres strictly to the brief: decoding with to_unicode(..., errors=\"percentencode\") + _strip(), preserving IPv6 via netloc, applying IDNA only to non-IPv6, and appending to __all__ without reordering. Therefore, Model B is the better choice"
     },
     {
-      "prompt": "Extend your plugin system by fully integrating hook invocation and fallback into w3lib’s core processing functions.  ",
-      "response_time_seconds": 420,
-      "pdf_link": "https://drive.google.com/file/d/1T60zCB63DySfMU0R6vKhB5lcCM5t3iwm/view?usp=drive_link",
-      "output_files_link": "https://drive.google.com/drive/folders/1MWuYLgFwiUzpxhTEaywi26kGJ8xKmUjb?usp=drive_link",
+      "prompt": "In w3lib/url.py only, finalize url_origin/is_same_origin: keep to_unicode(..., errors=\"percentencode\") + _strip() before urlsplit; blob: delegates; default-port omission unchanged.\nPreserve IPv6 brackets using parsed.netloc (no IDNA/lowercasing inside []); for non-IPv6 hosts, apply IDNA then lowercase the host.\nDocstrings in reST; append url_origin and is_same_origin at the end of __all__ without reordering; produce a minimal, reviewable diff.",
+      "response_time_seconds": 100,
+      "pdf_link": "https://drive.google.com/file/d/1TWVN_au_7RHKTm-umoXHmcHp6-NHnblp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1jt59A5w90A8b74vSmQ2Ulfc7hK1IBfCW?usp=drive_link",
       "issue_type": "",
       "choices": {
-        "interaction_rating": 5,
-        "code_logic": 5,
-        "naming_clarity": 5,
-        "organization_modularity": 5,
-        "interface_design": 5,
-        "error_handling": 5,
-        "documentation": 5,
-        "review_readiness": 5
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
       },
       "level_of_correctness": 2,
-      "comment": "Both Model A and Model B deliver an exceptionally deep and technically sound integration of hook invocation and fallback into w3lib’s core. However, Model B stands out for its richer, more developer-centric implementation, including middleware pipelines, ready-to-patch modules, and comprehensive demos that make the system much more “real” and adaptable. Model A is strong on architectural rigor but less on practical integration and ready-to-use code. Neither model produces truly production-ready, drop-in project files without adaptation, but Model B is clearly better positioned for real-world extensibility and hands-on adoption. Model B wins for completeness and usefulness, but both models would need additional real-world validation and simplification for maintainable use."
-    },
-    {
-      "prompt": "Add comprehensive unit and integration tests for the entire plugin system, especially:\nHook invocation in core w3lib functions (with and without plugins loaded).\nAll fallback paths, including when plugins raise errors or return invalid values.\nMiddleware chains, ensuring correct ordering and isolation.\nEdge cases (conflicting plugins, plugin reload/unload, circuit breaker triggers).",
-      "response_time_seconds": 480,
-      "pdf_link": "https://drive.google.com/file/d/1q7-5lLXbXKgY7vVE0PM_gGPV_iqElWlM/view?usp=drive_link",
-      "output_files_link": "https://drive.google.com/drive/folders/1h4tUvmbSxvkfYtQOWd7TgS8NWiCnnLqw?usp=drive_link",
-      "issue_type": "",
-      "choices": {
-        "interaction_rating": 5,
-        "code_logic": 5,
-        "naming_clarity": 5,
-        "organization_modularity": 5,
-        "interface_design": 5,
-        "error_handling": 5,
-        "documentation": 5,
-        "review_readiness": 5
-      },
-      "level_of_correctness": 2,
-      "comment": "Model B demonstrates an exceptional, production-grade approach to comprehensive plugin system testing, going well beyond the minimum requirements of the prompt and covering not only all standard cases but also sophisticated real-world and pathological edge cases. Model A is strong, but B is notably more complete and robust in both breadth and depth."
-    },
-    {
-      "prompt": "Finalize your plugin system for w3lib by delivering a fully production-ready, installable package: refactor all code, tests, and documentation into a single Python project with proper packaging (using setup.py or pyproject.toml), ensure a .tar.gz archive is produced containing everything needed to build, install, and run the full suite of unit/integration/edge tests, and include complete documentation (API reference, usage guides, changelog, and quick-start examples). Provide a build or install script to automate testing after extraction, and verify that the project functions correctly both with and without plugins loaded. In your submission, summarize the architecture, main features, extensibility points, and provide clear instructions for maintainers or contributors. The result must be ready for immediate review and use in production.",
-      "response_time_seconds": 780,
-      "pdf_link": "https://drive.google.com/file/d/1kv1RUCQwOKVOLtl9nyyxf19jy5jQfSb4/view?usp=drive_link",
-      "output_files_link": "https://drive.google.com/drive/folders/1dH_YqvObdou-439d6aJLhl1SQpVFxmtM?usp=drive_link",
-      "issue_type": "",
-      "choices": {
-        "interaction_rating": 4,
-        "code_logic": 4,
-        "naming_clarity": 4,
-        "organization_modularity": 4,
-        "interface_design": 4,
-        "error_handling": 4,
-        "documentation": 4,
-        "review_readiness": 4
-      },
-      "level_of_correctness": 2,
-      "comment": "Both Model A and Model B deliver production-ready plugin systems, but Model B edges ahead for modern, open-source standards. Model B offers richer automation, CLI tools, extensive testing (including edge cases and error recovery), and comprehensive documentation, making it more robust and scalable for larger teams or community projects. Model A stands out for its simplicity and ease of maintenance—ideal for smaller projects or those wanting quick, minimal integration. While either could be merged as production code, Model B’s greater depth and extensibility make it the more future-proof and enterprise-ready choice. Model A remains an excellent lightweight alternative."
+      "comment": "Both models implemented the requested tightening: decoding with to_unicode(..., errors=\"percentencode\") + _strip() before urlsplit, preserving IPv6 brackets via parsed.netloc, applying IDNA + lowercase only to non-IPv6 hosts, delegating blob: origins, keeping default-port omission, and appending exports without reordering. Model B initially broke IPv6 bracket preservation and fixed it later, and it still omits an explicit encoding=\"utf8\" and uses thinner reST docs. Model A met all points cleanly, added explicit UTF-8, and provided fuller reST docstrings. Model A is the stronger, production-ready base."
     }
   ]
 }
