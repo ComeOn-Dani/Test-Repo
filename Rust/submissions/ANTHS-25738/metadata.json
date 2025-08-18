@@ -1,0 +1,119 @@
+{
+  "hfi_id": "ae4cc1a2-7392-42c2-962b-15416913af74",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "9242cb0ee60de72475ab4c0041e1720aff5de004",
+  "jira": "ANTHS-25738",
+  "root_gdrive": " https://drive.google.com/drive/folders/1c9EHMKK2IPsYTewF_z4xuU-FFz8nuaDB?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/open?id=1dWelZ_E7l318OdC8XBytRYR4JpVAd-ty&usp=drive_copy",
+  "worker_id": "sourabh.e@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/actix/actix-web",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "final_comment": {
+    "pros": "Idiomatic Rust constructs: Replaced fragile boolean flags (is_option, is_vec) with a strong FieldKind enum, improving clarity, exhaustiveness, and preventing invalid states.\nFeature completeness: Supports parsing of Option<T>, Vec<T>, and combined Option<Vec<T>>, covering common multipart scenarios like missing fields and repeated values.\nCorrect integration: Text and file field parsing flows were preserved while extending handling for optional and repeated cases.\nModularity: Centralized parsing and duplicate policy logic in one place instead of spreading it across multiple ad-hoc branches.\nReadability: Code is easier to follow, with better naming (Regular, Optional, Vector) and inline comments describing semantics.\nError signaling added: Unsupported types now produce compile-time errors via syn::Error::new_spanned, preventing silent failures.\n",
+    "cons": "Duplicate handling incomplete: While improved, enforcement of correct duplicate policies (Required must reject duplicates, Optional must replace/deny, Vec must accumulate) is still only partially implemented.\nOptional Vec edge cases: Option<Vec<T>> is not fully distinguished from Vec<T> in missing vs. empty semantics, leading to subtle incorrect behavior.\nError reporting limited: Compile-time errors exist for unsupported types, but runtime error messages are vague and not user-friendly.\nDocumentation gaps: Rustdoc comments describe intent but still lag behind implementation details, risking confusion for future contributors.\nReview polish: The code compiles and works but would still need reviewer feedback for production readiness, especially around ergonomics and error robustness"
+  },
+  "prompts": [
+    {
+      "prompt": "Feature: Handle Option<T> and Vec<T> fields.\n\nBackground: Multipart data may include optional fields or repeated fields (like multiple checkboxes). The macro must handle missing fields gracefully and accumulate repeated ones.\n\nRequirements:\n\nSupport Option<T>: missing fields map to None.\n\nSupport Vec<T>: multiple fields with the same name accumulate values.\n\nEnsure correct integration with text and file parsing.\n\nAcceptance Criteria:\n\nOptional fields are parsed as None if missing.\n\nRepeated fields populate vectors.\nPackaging Instructions:\n\nAfter making changes to the codebase, provide a downloadable .tar archive that includes all new modifications properly integrated.\n\nCommit changes at logical points to ensure clear and traceable version history.\n\nIf you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/17IUBn3IMibGbSGfmLBnLXxJNG5lQVVXv/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/16eNL1LOYAjO5-WPG6LzgrRC9b7Sg0qz-?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is selected. Its use of an enum (FieldKind) instead of ad-hoc boolean flags is more idiomatic, avoids invalid states, and improves modularity. It handles primitives, Option, Vec, and Option<Vec<T>> more completely than Model A. While it still lacks polish in error handling and testing, Model B demonstrates better use of Rust constructs and stronger feature completeness, making it the more review-ready implementation."
+    },
+    {
+      "prompt": "The code does not correctly extract the inner type for Option<T> and Vec<T>. Fix the type parsing logic in the macro so that FieldKind holds the actual inner type instead of leaving it unimplemented.\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1cAQvLqiDJg7IZP7geNIzzHoxXY6M5JJS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1qY8GBYCRNu4c61Pk6zlD2MBjIadUToAe?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is selected. It introduces a proper enum to capture multipart field semantics instead of Model A’s ad-hoc boolean flags, which is more idiomatic in Rust and prevents invalid states. The structure is clearer, modular, and supports primitives, Option, and Vec parsing more completely. While both need stronger error handling and testing, Model B demonstrates better use of Rust constructs and feature completeness, making it the more review-ready choice.\n"
+    },
+    {
+      "prompt": "The macro currently accepts unsupported field types silently. Fix this by returning a compile-time error (syn::Error::new_spanned) instead of ignoring them.\n\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1mIFhgPqWNpCIZ3VjklgtQks2CZ1PG0Qf/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1AU0hcpS53YhHdxVXvjyLuK7FPb0y5OR4?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is the stronger implementation. It adopts a more idiomatic Rust design with structured handling of multipart field types rather than relying on less robust flag-based checks. This improves clarity, correctness, and modularity. While error handling and test coverage are still limited, Model B demonstrates better Rust constructs and higher feature completeness, making it the more review-ready option.\n"
+    },
+    {
+      "prompt": "The Vec handling does not properly cover the case when the field is optional and missing. Fix the expansion so that missing values are represented correctly rather than treated the same as an empty vector.\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1WJgOKlPqpg61vTY0SoXftoT0rVfOI5-I/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/file/d/1WJgOKlPqpg61vTY0SoXftoT0rVfOI5-I/view?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is preferred. Its approach to multipart parsing is more aligned with idiomatic Rust, using structured handling of field semantics in lib.rs rather than spreading logic and flags as seen in Model A. This yields clearer, more modular code and prevents invalid states. While both need improved error handling and stronger documentation, Model B shows better Rust constructs and higher feature completeness, making it the stronger candidate for review and merge. \n"
+    },
+    {
+      "prompt": "The handling of duplicate fields is incomplete. Fix the generated code so that Required, Optional, and Vec fields each enforce the correct duplicate policy instead of using placeholders.\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1ybL5A4vEIl6zq7yuI4p8fCb5vgVHJsVF/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Gy_OjxxKUJNsQx5MpFljWeff295SSmUi?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is preferred. It applies more idiomatic Rust constructs and organizes multipart field parsing with clearer structure than Model A. Its use of stronger abstractions improves correctness and modularity, while also making the implementation more extensible. Although both models still lack rigorous error handling and comprehensive documentation, Model B demonstrates higher feature completeness and better alignment with Rust’s design principles, making it more suitable for merge"
+    }
+  ]
+}
