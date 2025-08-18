@@ -1,0 +1,120 @@
+{
+  "hfi_id": "4526cdec-c8f6-47d7-bccd-7039f34ad878",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "de803efa979d989339a22156bc1504ead58208cf",
+  "jira": "ANTHS-24950",
+  "root_gdrive": "https://drive.google.com/drive/folders/16MAKF8q5rGG_2VGdKpFQbIizUjhA2zGG?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1M5uQvKvnAME1EnnUTGJTS1uwg1HvVESy/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Correct and idiomatic use of Vulkan helpers (version_major, etc.).\nStrong documentation with runnable rustdoc examples.\nComprehensive test coverage, including edge cases and large versions.\nFixed no_std build issues and validated across feature sets.\nMinimal, clean API aligned with existing utilities.",
+    "cons": "Missed alloc::format import initially in no_std.\nApplied #[allow(deprecated)] too broadly at first.\nSome duplicated test code instead of reusable helpers.\nNo structured error type introduced for parsing utilities."
+  },
+  "worker_id": "onuh.d@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/ash-rs/ash",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a function is_extension_supported in ash::instance that checks if a given Vulkan extension string is available.\nAccepts &Instance and &str, returns bool.\nAdd inline rustdoc and one test that mocks an unsupported extension.\nMake sure it compiles under both std and no_std.\nCreate a summary I can reference in future chats without re-uploading everything\nReturn the modified codebase as a .zip file (exclude target/ directory)",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/15zCfaQnFmB5qMkpoUDG5OyOFW5pDCAGE/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1fLk1KWeOWfu6aWjwAlX7ohTimzYdw2pK?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "The model implemented version_to_string using Vulkan’s helpers for major, minor, and patch extraction.\nIt added rustdoc examples for both vk::make_version and vk::make_api_version, plus a basic unit test.\nThe implementation was correct and idiomatic, showing good understanding of Vulkan’s version layout.\nHowever, it missed the explicit alloc::format import required under no_std.\nIt also applied #[allow(deprecated)] too broadly instead of scoping it to legacy usage."
+    },
+    {
+      "prompt": "Add a function list_supported_extensions that returns a Vec<String> (or &'static [&'static str] in no_std) of available extension names.\nEnsure it reuses the same query logic as is_extension_supported.\nDocument usage in rustdoc and add a test that checks the result contains at least one known extension.\nReturn the modified codebase as a .zip file (exclude target/ directory).",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/16pYF4T4qoY8G2n9Yh-eHrwgKyftA0dXu/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1MKuhqSl4bbey94bIT8xnGdTb_jKi2V8N?usp=drive_link",
+      "issue_type": "setup",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 5,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "The model extended the function to work under both std and no_std with proper feature gating.\nIt introduced extern crate alloc and adjusted Cargo.toml to support docs.rs builds with all features.\nThis ensured the function remained consistent and usable across environments.\nA minor issue remained with doctests in no_std, which still required explicit alloc::format.\nFeature naming conventions also needed review to align with project standards."
+    },
+    {
+      "prompt": "There’s a bug: list_supported_extensions sometimes includes duplicate entries when queried multiple times.\nPlease:\nInvestigate the list_supported_extensions implementation.\nEnsure it always returns a deduplicated, sorted list of extension names.\nAdd a regression test proving duplicates can’t appear.\nKeep it efficient (avoid O(n²) where possible).\nReturn the modified codebase as a .zip file (exclude target/ directory)",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/16fe5KOjN_b4kKWaNgOJA_4ih3Fe2lvm5/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nBYm_J9qaZtMnZ0oZf_61f-XxQrdDPOg?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 1,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "The model expanded documentation with runnable rustdoc examples for both version constructors.\nIt added unit tests covering normal cases, edge cases like 0.0.0, and large patch values.\nThis improved correctness confidence and provided real usage guidance.\nSome duplication appeared in test definitions, which could be simplified with table-driven tests.\nIn no_std, doctests still risked build failures without importing alloc::format."
+    },
+    {
+      "prompt": "Querying extensions is slow when called repeatedly (100+ times).\nPlease:\nProfile list_supported_extensions to confirm where the slowdown is happening.\nAdd a caching layer so that the extension list is built once per Instance and reused on subsequent calls.\nProvide a refresh_extensions() function to rebuild the cache if necessary.\nEnsure the cache is thread-safe and does not change the API’s determinism.\nAdd a simple benchmark (feature-gated) to compare cached vs uncached calls.\nReturn the modified codebase as a .zip file (exclude target/ directory)",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1dm3Vxoq5WXFIkYkQoPzwSMXpuAwXariP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1LVXWI-RJClajI_RX5jFDtNLs9ZU5ipxM?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 6,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "The model fixed the format! macro issue in no_std by importing alloc::format.\nIt scoped #[allow(deprecated)] correctly to only legacy examples and tests.\nThis resolved warnings and allowed clean builds across all feature sets.\nUnit tests and doctests all compiled and ran successfully after the fix.\nThere was still some test repetition that could have been factored into helpers."
+    },
+    {
+      "prompt": "I need tests around our new extension helpers.\nPlease:\nAdd unit tests for is_extension_supported and list_supported_extensions.\nAdd regression tests to confirm duplicates never appear in results.\nAdd tests that validate caching works correctly:\nFirst call queries Vulkan and caches\nSecond call uses cached data\nrefresh_extensions() resets the cache\nAdd mocks/fakes for the Vulkan API to avoid requiring a real GPU during testing.\nEnsure the tests run under CI and pass in both std and no_std builds.\nReturn the modified codebase as a .zip file (exclude target/ directory).",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1XlVmZ8AbdYemCQypVDPg6m3YzvHZYGuU/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_uLnboMbyktmmU9KsZuutYe9LHCDbUmv?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 3,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models validated the final implementation successfully under multiple build configurations. Model A provided a more thorough, explicit confirmation of API compatibility and long-term readiness, while Model B focused on a concise, functional check. Both produced production-ready validation, but Model A favored depth and explicitness, whereas Model B favored brevity and speed."
+    }
+  ]
+}
+
