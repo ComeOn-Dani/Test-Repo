@@ -1,0 +1,100 @@
+{
+  "hfi_id": "19fc2e3f-b981-4906-b3e6-51a6e28a3c81",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "86c8688ab5c599b49ca49a6a5015597ebb54f78f",
+  "jira": "ANTHS-25582",
+  "root_gdrive": "https://drive.google.com/drive/folders/1HH7TvjfxFPKR4CrOXpp2IEJK5PlFTx6D?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1rpEHgLJgDo6hVAgDdKxIhMqn4Mpf8Udu/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/proptest-rs/proptest",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "The model understood the core requirements of your prompts well. It consistently produced the right file targets (error.rs, macros.rs, tests/ui), introduced structured error kinds, compact codes, and hints as requested, and even scaffolded out UI tests with pinned snapshots. The integration steps—adding the new crate to the workspace, wiring partial conversions, and mimicking the style of proptest-derive—show that the model was aligned with your architectural intent. In short, it was able to sketch and partially implement the requested diagnostic layer and follow the overall design direction.",
+    "cons": "The model’s code quality revealed gaps: several implementations contained compile errors, such as incomplete From<DslError> handling or unstable #![feature] usage on stable builds. The conversation could not move forward—when prompted to fix these issues, the model failed to progress and responded with “prompt too long” errors. While most of the implementation was present, errors remained unresolved and the refinement cycle was blocked."
+  },
+  "prompts": [
+    {
+      "prompt": "Create a unified diagnostic layer in proptest-dsl/src/error.rs and wire it in proptest-dsl/src/macros.rs so all\nparse/type/codegen failures map to sub‑spans inside the #[strategy=\"…\"] literal. Use structured kinds, a\ncompact error code, and a one‑line actionable hint (the repo’s proptest-derive/src/error.rs is the style\nreference).\nSuggested skeleton:\n// proptest-dsl/src/error.rs\npub enum DslErrorKind {\nUnexpectedToken { expected: &'static [&'static str], found: String },\nUnknownForm { name: String },\nInvalidRange { start: i128, end: i128 },\nTypeMismatch { expected: String, found: String },\nUnionUnify { branches: Vec<(Span, String)> }, // multiple notes\nInvalidClosure { reason: String },\nPerfLimitExceeded { phase: &'static str },\n}\npub struct DslError {\npub span: std::ops::Range<usize>, // byte offsets into the attr string\npub kind: DslErrorKind,\npub code: &'static str,\n// e.g., \"DB-1001\"\n}\nImplement From<DslError> for syn::Error that slices a proc_macro2::Span for the relevant byte range (the\nrepo already translates spans cleanly in its proc‑macro crates). Emit primary + note errors for UnionUnify\n(one main error plus per‑branch notes).\nFiles to add/edit:\nproptest-dsl/src/error.rs\nproptest-dsl/src/macros.rs (conversion to syn::Error and multi‑site reporting)\nproptest-dsl/tests/ui/derive_err/* (cover ≥8 distinct error kinds with pinned snapshots)\nAcceptance: deterministic error text and spans; hints are concise and actionable; all UI snapshots stable\non CI like existing macro tests in the repo.\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all\nnew modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version\nhistory.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This\ndirectory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target\nalone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1xo6fObpoKr2DpkMeJPvPNNx-5z4JHBZw/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1dtlMu9Fb-GM1TdGF_--uUdMsNmw6luOQ?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A introduces a new proptest-dsl crate with structured errors, error codes, and a set of basic tests, along with updates to the workspace. However, the implementation is incomplete: sub-span slicing and multi-site notes are missing, the error layer is not wired into the existing macros, and the tests do not validate attribute-literal spans. Several files still contain placeholders, leaving the codebase un-compilable and falling short of the acceptance criteria."
+    },
+    {
+      "prompt": "Finish the unified diagnostics:\nIn proptest-dsl/src/macros.rs, implement SpanMapper::map_span(range) to slice a proc_macro2::Span\nthat corresponds to range inside the #[strategy=\\\"…\\\"] string literal (use the literal token’s span\nboundaries and byte offsets—mirror the technique used in proptest-derive/src/error.rs).\nIn proptest-dsl/src/error.rs, complete impl From<DslError> for syn::Error to always use\nmapper.map_span(err.span); for UnionUnify, emit a primary error at err.span plus\nsyn::Error::new(mapper.map_span(range), note) for each branch.\nWire this into the real macros: replace ad-hoc error paths in proptest-derive and proptest-macro to\nconstruct DslError and convert via dsl_error_to_syn_error.\nReplace all … placeholders with compiling code.\nAdd UI tests under proptest-dsl/tests/ui/derive_err/* that use real #[strategy=\\\"…\\\"] attributes to assert\ndeterministic sub-span highlights and one-line hints (≥8 kinds).\nEnsure snapshots are stable on CI (pinned trybuild), and document the error codes and hints in\nREADME.md).",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1OvVWvcqND6UsWpR74ylOVbjjh-Ulm0ZJ/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/15hY7jFV615-JnB-ur2HgQSlL5_BiNaoH?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A's Error handling is now structured, with short codes, clear hints, and sub-span accuracy powered by SpanMapper. The UnionUnify logic highlights a main error and attaches notes for each branch. According to the changelogs, UI coverage includes at least eight distinct test categories with stable trybuild snapshots. This assessment, however, is drawn from reported summaries rather than direct inspection of the code."
+    },
+    {
+      "prompt": "proptest-dsl/src/error.rs\nAdd impl From<DslError> for syn::Error that slices a proc_macro2::Span to the DslError.span byte range\ninside the #[strategy=\"…\"] string literal.\nFor DslErrorKind::UnionUnify { branches }, emit one primary error at the main span and combine per-\nbranch note errors at their respective sub-spans.\nproptest-dsl/src/macros.rs\nReplace any helper-only conversions with the trait impl: construct DslError and use .into() to yield\nsyn::Error.\nEnsure the sub-span mapping used here matches the slice inside the attribute literal.\nWire all macro failure paths\nIn proptest-derive/** and proptest-macro/**, replace ad-hoc syn::Error::new calls for parse/type/codegen\nfailures with construction of DslError { span, kind, code } and rely on the From<DslError> impl.\nResult: all parse/type/codegen failures map to sub-spans inside the #[strategy=\"…\"] literal.\nKeep the current proptest-dsl/tests/ui/derive_err/* cases; ensure snapshots remain deterministic for both\nerror text and spans (≥8 kinds), per the original acceptance.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/15E28OD_RtLpecox92jK6hzpjz9q3UeNV/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1GM5RJznEv_XCmrYNJTZO6IovWnjxJ_I-?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B delivers a fully unified diagnostic system: structured error kinds with concise codes, single-line hints, and From<DslError> integration with syn::Error. Sub-span mapping works correctly inside #[strategy=\"…\"]. The UnionUnify mechanism produces a primary error with accompanying notes. UI tests run deterministically, and the workspace cleanly integrates proptest-dsl across both derive and macro sites. Model A fell short of Model B."
+    },
+    {
+      "prompt": "Fix `proptest` so it compiles on stable Rust by gating nightly features.\n\n1. In proptest/Cargo.toml add:\n[features]\nunstable = []\n[dependencies]\nrustversion = \"1\"\n\n2. In proptest/src/lib.rs replace:\n#![feature(...)]\nwith:\n#![cfg_attr(all(feature = \"unstable\", rustversion::nightly),\n    feature(allocator_api, try_trait_v2, coroutine_trait, never_type))]\n#![cfg_attr(all(feature = \"std\", feature = \"unstable\", rustversion::nightly),\n    feature(ip))]\n\n3. Add proptest/src/compat.rs with stable fallbacks:\n- use core::convert::Infallible instead of never_type\n- standard Vec/Box instead of allocator_api\n- explicit matches instead of try_trait_v2\n- gate coroutine_trait and ip code with the same cfg\n\n4. Update call sites to use compat on stable, nightly code under:\n#[cfg(all(feature = \"unstable\", rustversion::nightly))]",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1O-054INo_xI_anzEo_7ewCHkKk3Jxq7g/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1G4p9T7OL-UfXh2U7lOHqamZoF0_5Qbsc?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A had the “more” button issue, which prevented it from producing a proper response. Model B managed to create a proper response, but it did not actually fix the errors that were requested in the prompt."
+    }
+  ]
+}

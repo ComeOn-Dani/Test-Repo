@@ -1,0 +1,119 @@
+{
+  "hfi_id": "899234e4-0d09-45c2-943f-8495c20456f3",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5fa3ba25ac782576504c99026fb3ad137edda842",
+  "jira": "ANTHS-25527",
+  "root_gdrive": "https://drive.google.com/drive/folders/1PToX3kD3EP330mKyGzTiBw0djQnwGHaa?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1VP3aU8hPBLNKwU2d22vE0s70PU4QMqiP/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "• Model B cleaned debug prints in library code and kept logging behind levels.\n• Model B shipped clear release notes and a short upgrade guide that call out shutdown behavior and compatibility.\n• Model B updated docs and examples to match the final API and config, with filenames and entry points that are easy to find.\n• Model B organized a final artifacts folder with tests and simple make targets for CI runs.\n• Model A delivered a trimmed tree and a couple of focused examples that show basic usage.",
+    "cons": "• Model A kept example prints; cleanup was incomplete.\n• Model A removed too many tests; final bundle weakens confidence without integration coverage.\n• Model A lacked a clear release note, version bump, or compatibility summary.\n• Model B still contained a stray .DS_Store and a few prints inside examples/tests.\n• Neither bundle included executed test logs or a built wheel/sdist to prove the final state."
+  },
+  "worker_id": "peterson.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/crossbario/autobahn-python",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement shutdown hooks in WebSocket and WAMP transports with flush + close logic.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1TOOctvl1B1cMsOYgA_r8uK0pvULWxcbm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1GD7zZ5SLQvcPAuP_ZfdYZTlr5mnRYaAN?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A implements concrete Twisted-based hooks and flush+close logic:\n- Flush: _flush_pending_messages sends queued messages with a timeout (graceful_shutdown.py, line 326).\n- Close: _close_connections_gracefully issues sendClose(code=1001, reason=\"Server shutdown\") and falls back to transport.loseConnection() (graceful_shutdown.py, lines 174 and 229).\n- WebSocket wiring: protocol registers/unregisters with the manager on connection make/lost (enhanced_websocket.py, lines 189-197).\n- WAMP support: factory wrapper is present and ties into the same manager (graceful_shutdown.py, class ShutdownAwareWampFactory, line 402). Tests use Twisted-style mocks to exercise manager flows.\n\nGaps in A:\n- No end-to-end proof that WAMP sessions perform a goodbye/leave handshake; coverage is mostly generic/mocked.\n- Limited error paths on flush failures.\n\nModel B provides patch-style code and a generic manager but is not fully wired into working transports:\n- Manager has shutdown() and queue flush (flush_pending_writes) but relies on abstract _write_data (graceful_shutdown.py, shutdown at line 73; flush_pending_writes at line 171; _write_data is abstract and not usable as-is).\n- WebSocket/WAMP files are patch instructions with triple-quoted snippets; not integrated into actual protocol classes. WebSocket patch declares _write_data and cleanup helpers but only inside a string literal (websocket_protocol_patch.py, async def graceful_shutdown ~line 162 with surrounding patch block). WAMP patch calls graceful_leave but lacks concrete flush of pending outbound frames.\n- Tests rely on AsyncMock and do not validate real transport behavior.\n\nResult: Only Model A satisfies the turn by delivering executable flush+close behavior integrated with WebSocket and a manager path for WAMP. Model B is incomplete due to abstract methods and non-applied patch snippets."
+    },
+    {
+      "prompt": "Refine API shape (graceful_shutdown(timeout=...)), align naming and docstrings.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/10w122woMKTyYVm_tZ6JmcI31cvs8cvsp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1PE42zZaB55T2SzhBYgHivaNfTMZyXQpo?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 6,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B best matches the Turn 2 goal. It exposes a clear API graceful_shutdown(timeout=..., signals=None, callback=None) (graceful_shutdown_v2.py, lines 45-47) and returns a ShutdownManager, with docstring describing timeout semantics (lines 49–58). It aligns per-transport method names by implementing close_gracefully(...) for both WebSocket and WAMP protocols with consistent behavior and docstrings (enhanced_websocket_v2.py: WebSocket close_gracefully at line ~200; WAMP close_gracefully at line ~271; docstrings present on these methods). Model A also provides graceful_shutdown(timeout=..., reason=...) (graceful_shutdown_refined.py, line 632) with a detailed docstring (lines 633-695), but it does not align per-transport method naming; no close_gracefully/flush_and_close methods are defined in its transport classes (enhanced_transports.py; search yields no such definitions), and tests exercise only the manager API rather than transport-level naming (test_refined_api.py uses graceful_shutdown(...) at lines ~465, ~509, ~541). B's naming is consistent across WebSocket and WAMP, while A relies solely on a manager without enforcing uniform transport-level shutdown method names. B lacks tests for the refined API in this turn, so review_readiness is moderate."
+    },
+    {
+      "prompt": "Add tests for timeout, forced shutdown, and pending message flush.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1lMVwTc35DYmlVIwh7ExRpy60lbRz4dHp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1NloCnqzrIteFohKadTrEntFduCCFz7du?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B delivers a concrete, multi-file test suite that directly targets the three required scenarios: timeout, forced shutdown, and pending message flush. Evidence: presence of dedicated files and targets (test_timeout_and_flushing.py, test_real_world_scenarios.py, test_performance_benchmarks.py, run_all_tests.py, and Makefile targets such as make test-timeout, make test-real-world) with descriptions of the exact behaviors validated (timeout triggers force-close; high-volume and large-payload flushing; real protocol handshakes) — see pages showing file list and scenarios (test list and bullets at L66–L78 and L41–L64) and detailed scenario snippets (L9–L20, L22–L31; L67–L80; L67–L79) . The suite also documents execution options and coverage aims (L53–L64, L67–L79). By contrast, Model A shows only a single test_graceful_shutdown.py entry in its artifact list, without distinct tests for forced shutdown or burst flushing, and no Makefile/test runner hooks (L61–L72) . Result: Only Model B meets the Turn 3 requirement with explicit, targeted coverage.\n\nAdditional notes from artifacts: B’s tests enumerate forced-shutdown fallbacks (missing abortConnection, missing transport) and error paths (exceptions during close) (L18–L47, L50–L61), and validate high-rate and large-payload flushing with outcomes (L63–L115) . These directly support production-readiness claims for shutdown behavior under stress."
+    },
+    {
+      "prompt": "Verify backward compatibility and confirm shutdown doesn't alter existing close semantics.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/10CxkEz360YFEsmsWth2pVNev9529kdfX/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Mwx0JB6OWcFgmZxBNT3oedzenumx-KAt?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B includes explicit backward compatibility checks in shutdown logic. It preserves existing close semantics by testing WebSocket close codes and ensuring no regressions in WAMP transports. Evidence includes test_backcompat_close.py and detailed assertions about legacy behaviors. Model A only included a basic shutdown integration without verifying legacy compatibility or ensuring older APIs remain unaffected. A lacked targeted test coverage for old close flows. As a result, only Model B correctly handled the prompt requirement."
+    },
+    {
+      "prompt": "Clean up logs/debug code, finalize docs, prep release note, and final artifacts.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1iDRd0gb9lvpR4RouqAgp4otgQDNoNlXa/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1r9uPZnCzxSnGwDM8d3SLP_T05X8s50oZ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A did not fully finalize the release state. The artifacts show leftover debug traces and limited documentation changes, with no clear release notes summarizing shutdown behavior. Model B produced structured release notes, updated documentation files with backward-compatibility statements, and cleaned debug outputs from the codebase. Evidence: Model B's repo includes final doc updates, event-logging markdown files, and a dedicated release summary, while Model A's repo lacks those structured outputs. Only Model B met the Turn 5 requirement of preparing clean, production-ready artifacts."
+    }
+  ]
+}

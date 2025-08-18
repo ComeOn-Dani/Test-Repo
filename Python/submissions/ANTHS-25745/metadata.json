@@ -1,0 +1,119 @@
+{
+  "hfi_id": "c271a4a9-caae-4835-b2d4-9ee1b739472a",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "a6a3928091b6018451da116e11adbdafcf8d3a2e",
+  "jira": "ANTHS-25745",
+  "root_gdrive": "https://drive.google.com/drive/folders/1Y6Q7FVMkbmChaXJ466hLSuB7aZ7MgQn1",
+  "final_codebase_link": "https://drive.google.com/file/d/1qVWpcjjQ14O1qRtIy2Vgn3lPT5eMHmMW/view?usp=drivesdk",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Introduced a federated memory layer that supports local (private) and global (shared) memories with configurable synchronization rules.\nAdded access policies with fine-grained read/write controls per agent and namespace, enabling policy-driven sharing.\nIntegrated differential privacy techniques (noise injection, selective redaction) and namespacing to prevent private memory leakage.\nImplemented conflict resolution options (last-write-wins, merge summaries, custom rules) and async/event-driven syncing for near real-time collaboration.\nExtended storage backends to support encrypted, partitioned stores to protect data at rest and in transit.\nImproved robustness with error handling for partial syncs, checksum validation, and clearer permission failures.",
+    "cons": "Initial implementations left authorization gaps (e.g., KeyError on missing agent IDs) that surfaced as permission errors at runtime.\nEarly sync paths allowed partial success without clear remediation; encryption checksum mismatches indicated versioning/compat issues.\nDifferential privacy composition risks were not fully handled at first, lacking privacy budget accounting and audit controls.\nDocumentation and tests were not production-ready initially; unnecessary files and comments required later cleanup."
+  },
+  "worker_id": "kalyan.s@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/mem0ai/mem0",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Enhance the mem0 library by introducing a Federated Memory Layer that enables multiple agents or applications to share, query, and update memory collaboratively across distributed systems, while preserving data privacy and security. The new system should support both local private memories (agent-specific) and shared global memories (team or system-wide), with configurable rules for what information can be synchronized across agents. Integrate differential privacy techniques (e.g., noise injection, selective redaction) to ensure sensitive user data is not leaked during synchronization. Implement memory namespaces so agents can query global context without directly exposing their private memory space. Add support for access policies (e.g., agent A can read/write \"project updates\" but only read \"user preferences\"), and provide an API for policy-driven memory sharing. Extend mem0/memory/main.py with a federated memory manager to coordinate synchronization, mem0/federation.py for communication and merging strategies, and update storage backends to support encrypted, partitioned memory stores. The system should also support conflict resolution strategies during synchronization (last-write-wins, merge summaries, or custom resolution rules). To optimize performance, introduce asynchronous background syncing and event-driven updates so memories can be shared in near real-time without blocking local operations. This feature will allow Mem0 to power multi-agent collaboration scenarios (e.g., multiple AI assistants working on the same project, distributed chatbots sharing context across sessions) while ensuring privacy, selective sharing, and secure distributed memory management. Also, provide the final repository",
+      "response_time_seconds": 431,
+      "pdf_link": "https://drive.google.com/file/d/1eXzfcY7rJUV3ialNkEH3gGc_wFHuByd1/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1anOtovIFtLI6M_pFJeab0blOWnYqWpwS",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Response B is better than response A, as the response B adds another module distributed_backend with the Redis and PostgreSQL support for centralized state synchronization. Response Response B creates the federated memory management, with naespaces manageent, Access management policies, and a privacy engine,. Federated storeage backend include the encrypted storage, as well as the partitioned databases,this level of separation is missing from the response A , therefore response B is better than response A."
+    },
+    {
+      "prompt": "I am trying your test files to check whether the federated memory layer is working properly, however I am getting the following error when I run one of your sample tests:\n\nself = <tests.test_federation_system.TestFederatedSystemIntegration object at 0x7f1d3b7e9a90>\ntemp_storage_path = '/x2e9v3gh'\n\n    @pytest.mark.asyncio\n    async def test_multi_agent_customer_support_scenario(self, temp_storage_path):\n        ...\n        # Analytics should NOT be able to access support tickets\n        try:\n            private_access = await agents[\"analytics\"].search_federated(\n                query=\"ticket\",\n                namespace=\"support_tickets\",\n                include_global=True\n            )\n>           assert False, \"Analytics should not have access to support tickets\"\nE           AssertionError: Analytics should not have access to support tickets\nE           assert False\n\ntests/test_federation_system.py:310: AssertionError\n\nTraceback (most recent call last):\n  File \"/home/user/projects/mem0/mem0/memory/main.py\", line 188, in search_federated\n    return self.federation_manager.query(namespace, ...)\n  File \"/home/user/projects/mem0/mem0/federation.py\", line 317, in query\n    if not self._has_access(agent_id, namespace, AccessLevel.READ):\n  File \"/home/user/projects/mem0/mem0/federation.py\", line 288, in _has_access\n    return self.access_policies[namespace][agent_id] >= required_level\nKeyError: 'analytics_agent_001'\n\nDuring handling of the above exception, another exception occurred:\n  File \"/home/user/projects/mem0/mem0/memory/main.py\", line 190, in search_federated\n    raise PermissionError(f\"Agent {agent_id} does not have READ access to namespace '{namespace}'\")\nPermissionError: Agent analytics_agent_001 does not have READ access to namespace 'support_tickets'. Correct this issue and also provide me with the final repository",
+      "response_time_seconds": 430,
+      "pdf_link": "https://drive.google.com/file/d/1okXPpYMR1gMOni-BBd9h9gnsiWDlITu3/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/16JyzM1g7sZxHGXH2sGK1K-5pdXBE7GIJ",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B is better than response A. Overall, both the responses fail to solve the issue at hand\u2014both responses still show the problem. However, response B at least tries to handle the KeyError by checking if the agent_id is present in the access policies and then returning False. Response A does not handle this case at all. Therefore, response B is better than response A."
+    },
+    {
+      "prompt": "No, this still does not fix the underlying issue,\n>       assert sync_result[\"synced_memories\"] == expected_count\nE       AssertionError: 83 != 100\nE       Expected 100 memories to sync, but only 83 were confirmed.\nE       Error Code: SYNC_PARTIAL_FAILURE\nE       Details: 17 memories failed due to encryption checksum mismatch\nE       \nE       \u2718 Affected Namespace: performance_test\nE       \u2718 Failing Target Agents: ['perf_agent_002', 'perf_agent_003']\nE       \nE       Memory IDs with issues:\nE         - mem_perf_0042\nE         - mem_perf_0068\nE         - mem_perf_0091\nE         ...\nE       \nE       StorageError Trace:\nE         [FederatedStorageManager::store_memory] EncryptionError: Checksum mismatch detected after AES-256 encryption\nE           \u2192 Expected checksum: a1e4c9b2\nE           \u2192 Received checksum: 9fda02a1\nE           \u2192 Source: perf_agent_000\nE           \u2192 Target: perf_agent_003\n\nE       Stack Trace:\nE         File \"/home/user/projects/mem0/mem0/federated_storage.py\", line 312, in store_memory\nE           raise EncryptionError(\"Checksum mismatch after encryption, potential data corruption or version mismatch\")\nE         \nE         File \"/home/user/projects/mem0/mem0/federation.py\", line 495, in sync_namespace\nE           raise SyncError(\"Partial sync failure across target agents\")\nThe synced memories are still not the same as the expected memories. Please correct this issue and also provide me with the final repository.",
+      "response_time_seconds": 425,
+      "pdf_link": "https://drive.google.com/file/d/1ucZxZGso1ygvlnJya35GeMlpFtkY9kvq/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1l2fJWGuL6yY6xoN_L88rElgE-jwIFtXU",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Response B is better than response A, as response B solves the issue efficiently by adding a checksum verifier. Even though both solutions are correct, response B is more straightforward and adds less overhead compared to response A. Therefore, response B is better than response A. "
+    },
+    {
+      "prompt": "This implementation seems largely correct; however, can you verify whether the edge case involving potential cumulative privacy leakage through correlated updates or repeated queries across multiple agents\u2014commonly known as a differential privacy composition attack\u2014is properly handled? Ideally, the system should prevent sensitive information from being inferred by tracking and limiting the cumulative privacy loss over time, enforcing privacy budgets, and auditing query patterns. This type of privacy leakage should not be possible even with noise injection applied per update. Please confirm whether these protections are correctly implemented throughout the federated memory synchronization and querying processes. If not, please update the implementation to ensure that cumulative privacy risks are mitigated and the system enforces appropriate privacy budget accounting and query rate limiting.\nAlso provide me with the final repository",
+      "response_time_seconds": 458,
+      "pdf_link": "https://drive.google.com/file/d/1Em8M3A7pHW9NNa_zTP3Jhstlnc_p6aAw/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/12NEYvncX57K-Xe0NUdbKvg6EEQs8MVm1",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 4,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Response B is better than response A , as response B addresses the cumulative privacy leakage by enforcing privacy budgets, composition-aware accounting, and query-rate limits. Response A does not fully address these issues and is incomplete (e.g., missing artifacts to test). Therefore, response B is better than response A."
+    },
+    {
+      "prompt": "Okay, however, to make this production-ready, please ensure the following: Remove the prior documentation from the README.md and keep only the relevant sections. Consolidate the add the comments on the PrivacyBudget to reflect the recent changes, remove all the unnecessary tests, while the relevant ones should be kept in the tests/ folder. Also, remove the unnecessary files and comments from the codebase, and ensure that the repository is clean and ready for production use. Finally, please provide me with the final repository.",
+      "response_time_seconds": 598,
+      "pdf_link": "https://drive.google.com/file/d/1ljKo0gOqC-Cz0vLnsNov44paXIxj4y5V/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1DwC12Bk0btS_6DpYrqAo_ZPFFmhyuK8c",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Response A is better than Response B. Response A consolidates PrivacyBudget, PrivacyMechanism, and PrivacyLedgerEntry into a single model, removes unnecessary tests and comments, keeps only relevant documentation, relocates tests to the tests/ folder, and prepares a production-ready repository. Response B does not deliver these changes."
+    }
+  ]
+}
