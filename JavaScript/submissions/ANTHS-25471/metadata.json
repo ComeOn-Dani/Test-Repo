@@ -1,0 +1,119 @@
+{
+    "hfi_id": "0838e722-cefb-4a63-85df-a18b841fa2d7",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "69dafe1136781e1a620b33413f87e38d06aa79fe",
+    "jira": "ANTHS-25471",
+    "root_gdrive": "https://drive.google.com/drive/folders/1l-BJofsC5VELfP723_ODWkkcAX4UevKn?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/14D2Hny0iMDLFZw5nlJxoB32rt7wjLBb8/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "Implemented configurable timeouts with both a global default and per-test overrides, and correctly treated over-timeout cases as skipped with a single standardized warning that embeds the test name and timeout in ms. Preserved backward compatibility by falling back to the original testRunner() path when the timeouts option is absent or invalid; the generation output explicitly gated the timeout-aware path vs. the legacy path. Hardened configuration parsing: validated finite positive integers (including robust string→int handling), rejected out-of-range values, and gracefully ignored malformed entries; added concise JSDoc with inline examples that clarify expected shape (timeouts.default plus per-test keys). Production-readiness improved: timers are always cleared and nullified, added helper(s) to centralize timeout parsing (e.g., parseTimeoutConfig/timeoutUtils) within the same module, and used consistent function naming (executeTest/complete) to mirror the existing codebase style. Error semantics improved for non-timeout failures: promise rejections and thrown errors were surfaced via standardized logging without crashing unrelated tests, while ensuring legitimate errors aren’t silently swallowed when no timeout occurs. Added lightweight test harnesses that exercise config validation paths (invalid defaults, per-test overrides, unknown keys), which helped expose edge cases and drive fixes.",
+        "cons": "Observed a scoping/ordering bug where the timeout utility was referenced before definition, producing a runtime TypeError ('parseTimeoutConfig' on undefined); indicates insufficient module-level organization and missing unit tests for the code-gen layer. Async coverage had inconsistencies: some paths applied only the global default or missed including the test name in warnings; per-test mapping should be enforced uniformly for both sync and async tests. Error-handling strategy wavered (throw vs. log) in generated code; rethrowing inside generated test wrappers can break builds—this should be standardized (log + mark failure) and documented. Name normalization for per-test keys initially produced mismatches (e.g., collapsing path segments like storage/localstorage); this led to failed lookups until normalization rules were tightened—these rules should be codified and unit-tested. Timeout tracking had a subtle cleanup bug (removing from the tracking array after nulling the id) before being corrected; this risked memory leaks and duplicate warnings under race conditions. Some nonessential artifacts and verbose example blocks crept into the repository/tests, conflicting with the earlier constraint to avoid new files/readmes; extraneous debug scaffolding should be pruned to keep the diff focused. Accepting unknown test keys in the timeouts map without warning can hide configuration drift; either warn on unknown keys or provide a strict mode so teams can opt into tighter validation."
+    },
+    "worker_id": "chuluunbayar.r@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/Modernizr/Modernizr",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Extend the generate function in src/generate.js to support configurable timeouts for feature-detection tests. Introduce a timeouts option in the configuration, allowing users to set time limits for each test. If a test exceeds the timeout, it should be skipped with a warning. Ensure backward compatibility and no disruption to existing functionality.",
+            "response_time_seconds": 342,
+            "pdf_link": "https://drive.google.com/file/d/14KBxLrfIR376_scvCYHqJGoJ3uyRZ3tz/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1uKq5cnNAqgO-jue6R8usoVr5NqpgmFlN?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B cleanly extends generate.js by gating between the original runner and a new timeout-aware runner, passes a structured timeouts config, and implements skipping with warnings when a test exceeds its limit. It also adds supporting docs and clearer error handling. Model A adds a wrapper module and passes a timeouts argument but never integrates it—testRunner ignores the extra arg and the wrapper is unused—so the requested behavior isn’t actually enabled. Issues: A’s core functionality is missing (generate.js/testRunner integration). B’s minor gaps include potentially incomplete wiring for async tests (a separate timeout-aware addAsyncTest is created but not obviously included), but the main requirement—configurable per-test timeouts with skip+warning—works via the timeoutTestRunner and preserves backward compatibility when disabled."
+        },
+        {
+            "prompt": "Please wire the timeout handling through both sync and async test paths in generate.js so every feature-detection test honors a per-test override and a global default; a timed-out test must be marked skipped (not failed) and emit exactly one standardized warning that includes the test name and configured timeout in ms, and when timeouts is absent the behavior must remain identical to today.",
+            "response_time_seconds": 346,
+            "pdf_link": "https://drive.google.com/file/d/15CSEOMe0pn-Cx3tdDBF8a1BHZX8Zaezb/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ZSUQrLhVVjpD1byOCSFhiQvee3qYsdcI?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better. It wires timeouts through the main runner, adds a per-test map plus a global default, and skips timed-out sync tests with one warning. It also wraps async tests to enforce a timeout. Gaps: the async timeout warning does not include the test name and async handling appears to use only the global default (not the per-test map), so it doesn’t fully meet the prompt. Model A incorrectly treats timeouts as failures (sets result=false instead of skipping), and the integration is incomplete—wrappers exist but aren’t reliably applied across both sync and async paths or guarded for backward compatibility."
+        },
+        {
+            "prompt": "Harden the configuration parsing and validation: support timeouts.default plus a per-test map (e.g., timeouts['feature-x']), ignore unknown test keys, validate values as finite positive integers, gracefully fall back to prior behavior if the option is missing or malformed, and document the option with concise JSDoc and an inline example (no new files or readmes).",
+            "response_time_seconds": 246,
+            "pdf_link": "https://drive.google.com/file/d/1dwFXb8WNFAzbQyZiftXZgnm72LxS-_t5/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1TDSrsDp39UZCcsM9OdR-8UcNKzQxB4ti?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B provides a robust implementation with clear error handling, comprehensive validation of the timeouts configuration, and solid documentation. It correctly supports both default timeouts and per-test overrides. However, the string parsing for timeout values and handling of malformed timeouts need slight adjustments. Model A lacks sufficient validation and has some incorrect behavior when encountering malformed timeout values. Additionally, Model A missed the feature to ensure fallback behavior when timeouts are invalid, which is correctly handled by Model B."
+        },
+        {
+            "prompt": "Make the implementation production-ready: ensure timers are always cleared to avoid leaks, don’t swallow real test errors when no timeout occurs, keep naming consistent with the existing codebase, remove debug logs/commented-out code, and factor any new helper into a small internal utility within the same module to keep organization/modularity tight.",
+            "response_time_seconds": 241,
+            "pdf_link": "https://drive.google.com/file/d/1yKOxJ9_zp139mV9Xh2CWqas875tbpYEp/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1GWXqiXyiXtTz1Yg2gJxChNOrD-1YpOeS?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 7,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is stronger with better scoping of the timeout utilities and an improved overall structure, especially with the separation of timeout configuration validation logic into `timeoutUtils`. It also correctly implements the error handling improvements and robust timer management, ensuring clear error propagation and timer nullification. The error handling, especially in the async context, has been enhanced for production readiness, with clear warnings in case of timeouts. Model A also performs well but requires more careful structure around resource management and some additional cleanups to make it fully production-ready, especially in managing scoping and error handling."
+        },
+        {
+            "prompt": "Can you build the codebase with new features, and provide the full repository with new features and changes and write list of all file paths that were changed in this process updated/added.",
+            "response_time_seconds": 279,
+            "pdf_link": "https://drive.google.com/file/d/1Fu-wooqtiLkqS9R847Tmo4mBe_7m15Hh/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1OG_JBOz2T1UTUYRsMe9PMKuoY-VcxosF?usp=drive_link",
+            "issue_type": "other",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 7,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models have implemented the timeout feature, but Model B has added more comprehensive configurations and cleaner integration with existing files. Model A provided a clean output without timeout features, but it required external changes to reflect the intended functionalities. Model B successfully validated all features, ensuring both backward compatibility and new timeout support. It also provided robust validation and clear documentation. Minor improvements are needed to ensure consistency across all test types, especially in async test handling."
+        }
+    ]
+}
