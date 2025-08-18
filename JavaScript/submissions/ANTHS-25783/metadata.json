@@ -1,0 +1,119 @@
+{
+  "hfi_id": "1eeba5df-3f8b-411e-905e-6f9d7d4f7ba9",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "61ff22961b69d1e99bf986b61150e3916e26a31b",
+  "jira": "ANTHS-25783",
+  "root_gdrive": "https://drive.google.com/drive/folders/1cx8w-2Ynu76WL6GqolzpRKvUDNnp8cJX",
+  "final_codebase_link": "https://drive.google.com/file/d/1rf0aLudphMkvdfjUorFS0AG0sRdBA_2t/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Precise alignment with prompt: clear policy module, lean context, presentational form, Explicit ElementPlan improves readability and testability, Thorough tests for listeners/idempotent mount/tokenize readiness, Cohesive state-machine approach with multi-element support (future-friendly), Richer validation paths; stronger on error-handling breadth, Includes an integration-style example to demonstrate policy usage.",
+        "cons": "Focused on card flow; less generic than B, Error taxonomy is simpler; fewer type-specific validations, Slightly more repetitive “update state after X” helpers vs. a unified state machine, Scope creep beyond the brief; added complexity not required, Higher surface area increases maintenance and review effort, Risk of subtle API/behavior changes due to generalized paths"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "react-square-web-payments-sdk",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "The task is to refactor the React Square Web Payments SDK repo by introducing a new pure policy module (src/core/payments-policy.ts) that centralizes validation and lifecycle decisions for payment elements, ensuring consistent rules around when to create, attach, register listeners, and allow tokenization. The context provider in src/contexts/form/form.tsx should be simplified to only handle validation, data exposure, and SDK loading with cleanup, while the payment form component (src/components/payment-form/payment-form.tsx) is trimmed down to presentation only. The credit card component (src/components/credit-card/credit-card.tsx) should delegate its lifecycle logic to the new policy module but keep the same public props and behavior. Finally, add unit tests in tests/payments-policy.test.ts to verify validation and element planning logic across edge cases like idempotent mounting, listener rules, and tokenize readiness. This refactor improves readability, testability, and separation of concerns without changing the public API or introducing new dependencies.",
+      "response_time_seconds": 890,
+      "pdf_link": "https://drive.google.com/file/d/1GXMcy1RxZ30-eHCRBNvRDH7SOX9kP9ti/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18rwF4uqPYm2kw63x15HrRuqUx__pIwaM?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 5,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is simpler and spec-focused, with a clear PaymentsPolicy, slim form context, and presentational form, making it easy to test and review. Model B adds an unnecessary state machine and extra complexity with narrower listener coverage. Overall, A is tighter, more aligned, and easier to verify."
+    },
+	{
+      "prompt": "Harden src/core/payments-policy.ts: finalize a pure ElementPlan with explicit reasons, strict idempotency guards (no double create/attach/register), listener policy (only functions, dedupe by name), and tokenize‐readiness gates; add table-driven unit tests in tests/payments-policy.test.ts for mount/unmount cycles, racey re-renders, invalid states, and readiness transitions; no new deps and no API changes.",
+      "response_time_seconds": 690,
+      "pdf_link": "https://drive.google.com/file/d/1UIbV4dRej5BXpnOXCnd5koLdxitsXfkO/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1mLl0iwfAGaWBb-1YmDwfgrmje02C4E-z?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 5,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is tighter and safer with a clear ElementPlan, explicit reasons, strict idempotency, and well-tested readiness gates, while Model B adds extra validation but allows duplicate listener attachment and misses submission nuances. Overall, A better meets the hardening goals."
+    },
+	{
+      "prompt": "Slim and stabilize src/contexts/form/form.tsx: implement a race-safe SDK loader with AbortController/teardown on unmount, SSR guards, stable context shape (validation, data, sdk status), and deterministic cleanup of elements; add faked SDK tests covering loader cancellation, repeated mounts, and error surfaces; enforce ≥95% branches/lines",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1ph8qUGhzZhdBZg6h3KQwERTwG7K7DJZh/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1GAkvFaizte9Lol25HzzAJZ4C1tqm2-02?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models handle validation and AbortController well, but Model A goes further with explicit teardown, aborted-signal checks, and clearer error handling, reducing leaks and keeping state consistent. Model B is clean but skips resetting the instance. Neither adds the required fake SDK tests, coverage gates, or SSR guard, yet A aligns more closely with the brief’s cleanup and race-safety goals."
+    },
+	{
+      "prompt": "Delegate in src/components/credit-card/credit-card.tsx: route all lifecycle to the policy (create → attach → register → tokenize), keep public props/behavior identical, ensure deterministic listener register/unregister and error mapping; add snapshot and behavior tests for prop passthrough, idempotent remounts, and listener ordering; zero coupling to SDK globals.",
+      "response_time_seconds": 280,
+      "pdf_link": "https://drive.google.com/file/d/19OJB8Up-fS6T-89F-5Wa0_2uvVAVQcYP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1TbH73xUiDRDwLfefvQGjEwzeG13C-p2-?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A cleanly delegates to PaymentsPolicy, keeping credit-card.tsx minimal, idempotent, and predictable with proper listener cleanup and centralized error mapping, while Model B mixes logic into the component, couples to SDK globals, and risks duplicate handlers with weaker tests. Overall, A is safer, simpler, and more review-ready."
+    },
+	{
+      "prompt": "Make src/components/payment-form/payment-form.tsx presentation-only: consume context data, render UI, and forward callbacks without importing policy/SDK; verify a11y roles/labels and loading/disabled states; add tests that assert no side effects, stable prop contracts, and compatibility with the existing public API.",
+      "response_time_seconds": 350,
+      "pdf_link": "https://drive.google.com/file/d/1GBuidvkhcHUvGpZvr6YUjxtrlHysR_6E/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1krhri3TPmikeLPrYW6bx5ilpO3sngQ2W?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A keeps payment-form.tsx as a pure view with no side effects, strong a11y, stable props, and tests confirming clean separation, while Model B mixes in orchestration logic, weakens a11y, and lacks “no side effects” checks. Overall, A aligns tightly with the prompt, making it safer and more predictable."
+    }
+  ]
+}
