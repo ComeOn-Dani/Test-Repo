@@ -1,0 +1,100 @@
+{
+  "hfi_id": "afe0f7ca-f6af-4a73-9784-e8c0400af977",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "8a4e85993a641c4f3749d65fb41c6d89e565cdbf",
+  "jira": "ANTHS-24776",
+  "root_gdrive": "https://drive.google.com/drive/folders/1003ORmnRulbWxYORm7r9z-X5e6NjJu7P?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1NMvtuemb3TFBH3RVOgM6R7DV1Bybr70K/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The model implements duplicate-suppression and adaptive rate-limiting with an in-package engine (loguru/_coalesce.py), wires the pipeline in loguru/_handler.py and loguru/_logger.py, exports in loguru/init.py, and adds tests (tests/test_coalesce.py), docs (docs/advanced/coalescing.rst, README.rst), and CHANGELOG.rst; behavior is verified for serialize=True and enqueue=True.\nThe model documents the coalesce option on both logger.add() and logger.configure() with concise, Loguru-style docstrings in loguru/_logger.py and aligned RST updates, including practical, minimal examples.\nThe model demonstrates no measurable overhead when disabled via early-return guards in hot paths (loguru/_handler.py and the enqueue consumer), and includes a micro-benchmark (scripts/bench_coalesce.py) plus PR_DESCRIPTION.md comparing baseline vs coalesce=None.\nThe model delivers a clean, ready-to-merge package (.tar) containing only repo files—source (loguru/_coalesce.py, loguru/_handler.py, loguru/_logger.py, loguru/init.py), tests (tests/test_coalesce.py covering window/token-bucket/LRU/TTL/serialize/enqueue/noop/concurrency), concise docs, and CHANGELOG.rst, with no new dependencies.",
+    "cons": "The model should add explicit churn/eviction tests to prove LRU/TTL bounds and enforce a stable, filterable summary schema (e.g., summary_type, suppressed_count) consistently in both text and JSON paths.\nThe model needs minor tone/placement polish—keep option descriptions terse and ensure final wording in docs/advanced/coalescing.rst and README.rst remains modest and factual.\nThe model must verify guards exist in every hot path (handler and enqueue consumer) with no timers/allocations when coalesce=None, and rephrase any “zero overhead” language to “within measurement noise.”\nThe model should confirm summaries flush on shutdown/rotation, ensure behavior is byte-for-byte identical when the feature is unset, and keep the PR bundle free of caches/artifacts while aligning with project style.”"
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/Delgan/loguru",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement built-in duplicate suppression and adaptive rate-limiting with periodic coalescing summaries. Add coalesce to logger.configure() (global default) and logger.add() (per-sink override). Support keying by \"message\", \"callsite\", \"message+callsite\", \"exception\", or a callable. Provide both “first N per window” suppression and an optional token-bucket (rate_per_sec, burst). Emit summaries at an interval and/or on flush with total suppressed count, respecting serialize=True via a stable JSON field. Ensure thread safety, LRU/TTL bounds, enqueue-consumer-side suppression for enqueue=True, and full backward compatibility when unset.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1_jCR4UErDky2MfZ9-ufazuJHAN_jtX3Y/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1OTNbht3RLmSeKSJC9N1sEUfZ4IS2XMpE?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A isn’t production-ready: it lives outside the package layout, misuses internal APIs when synthesizing summary records, and relies on ad-hoc scripts instead of proper tests—hard blockers for merge. Model B integrates the feature cleanly inside loguru, wires it into logger/handler paths, and covers serialize=True and enqueue=True with docs and tests. It still needs small polish (doc trimming, LRU/TTL eviction tests, summary structure parity), but those are routine. Overall, Model B is the clear choice for merge, pending the few targeted fixes above."
+    },
+    {
+      "prompt": "The new coalesce option appears on both logger.add() and logger.configure(). Ensure docstrings & rst docs match Loguru’s tone and do not over-promise.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/12pa1B17OE60r0KsZnGrajbg4EfVnBI3P/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1u_s83vrJUZ6c5zBLerBUP7KXNsQwHIRt?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A over-promises, drifts into marketing language, and doesn’t consistently update both logger.add() and logger.configure() docstrings.\nModel B documents coalesce in both places with concise, factual wording that matches Loguru’s style and avoids sweeping claims.\nB’s RST/docs include small, practical examples and keep details modest; A reads like a launch note with guarantees it doesn’t prove.\nModel B satisfies the prompt precisely; only minor polish (tone/placement consistency) remains."
+    },
+    {
+      "prompt": "The summary claims no overhead when not configured; please gate all coalescing branches behind a single if self._coalesce_manager is None: return in hot paths and show a micro-benchmark diff in PR description.",
+      "response_time_seconds": 840,
+      "pdf_link": "https://drive.google.com/file/d/1x8EtEBWY6KqTJCnFYcAT-3D-Ld6AF4b7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1-B_9WP22ZS5FIKyfIqLbvA7mUfGn_SrR?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": " Model A contradicts itself: its script prints a “WARNING: Measurable overhead detected when coalesce=None,” yet the PR text still claims it “guarantees zero overhead” and even says “This benchmark proves zero overhead” (numbers show −6.3% vs baseline and the script flags that as non-zero), which undermines credibility.\nModel B is internally consistent: it reports a small −2.25% difference for coalesce=None, explicitly treats that as measurement noise, and documents the early-return “hot path” gating cleanly. Both mention the fast-path check, but only B’s write-up avoids over-claiming and pairs the claim with a clear table and rationale.\nModel B is closer to production-ready because its claims match its measurements and it frames the “zero overhead” point appropriately as “within noise,” whereas Model A’s PR text over-promises relative to its own benchmark output.\n"
+    },
+    {
+      "prompt": "Package the coalescing/duplicate-suppression feature into a clean .tar containing source updates, tests (window/token-bucket/serialize/enqueue/noop/LRU/TTL/concurrency), concise RST/README docs, and a CHANGELOG.rst entry.\nEnsure hot paths short-circuit when coalesce=None (no allocations), summaries are consistent in text/JSON, suppression runs on the enqueue consumer and flushes on shutdown, config is validated/immutable, and no new deps are added.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1JH17C75wGa6-hT5znJpqg0u9kvAlM13b/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19NggIwpR_So-cxsrJMqYYK5t9CVtJVNF?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both are close, but in different ways. Model A nails the Loguru-style docs—clear, modest, and easy to adopt—yet lacks the engineering rigor shown in B. Model B has the stronger implementation (hot-path guards, enqueue-consumer handling, benchmark), but over-claims “zero overhead.” Recommended path: merge B for code and benchmarks, swap in A’s calmer docs; if forced to choose one, pick Model B contingent on toning down its claims."
+    }
+  ]
+}

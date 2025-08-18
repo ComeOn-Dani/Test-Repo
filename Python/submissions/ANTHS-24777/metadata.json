@@ -1,0 +1,119 @@
+{
+  "hfi_id": "f544a28b-7cd5-4ae9-b0cf-59b4a6bcc7f3",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "8a4e85993a641c4f3749d65fb41c6d89e565cdbf",
+  "jira": "ANTHS-24777",
+  "root_gdrive": "https://drive.google.com/drive/folders/1-VBvg5nGRUsiBhqzXRdHiix7G01UMkE2?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/18NkowQU48hC4PqWWtt_wKkMGmFlW6a4Y/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "The model implements duplicate suppression with adaptive rate-limiting as a first-class feature using an in-package engine (loguru/_coalesce.py) and clean wiring in loguru/_handler.py and loguru/_logger.py, with exports in loguru/init.py and targeted tests in tests/test_coalesce.py; docs added in docs/advanced/coalescing.rst and README.rst, plus a CHANGELOG.rst entry.\nThe model aligns documentation tone and coverage: concise docstrings for coalesce on both logger.add() and logger.configure(), modest RST examples, and removal of over-promising language.\nThe model validates the “no-overhead when disabled” claim with early-return guards in hot paths and a micro-benchmark; results are summarized in PR_DESCRIPTION.md and framed as within measurement noise.\nThe model hardens producer overflow handling: atomic drop_oldest under contention, native queue.put(..., timeout=...) for blocking semantics, and a guarded on_overflow hook (reentrancy flag + try/except); changes localized to loguru/_handler.py and helper types in loguru/_queue.py, with stress and timeout tests in tests/test_enqueue_overflow.py.\nThe model delivers a ready-to-run package: tarball contains only repo files, QUICK_START/BUILD_AND_RUN instructions, runnable examples (examples/overflow_demo.py), full tests (window/token-bucket/LRU/TTL/serialize/enqueue/noop/concurrency and overflow cases), and preserves backward compatibility/no-op behavior when features are unset.",
+    "cons": "The model should consistently phrase performance claims as “within measurement noise” and keep a reproducible micro-benchmark (scripts/bench_enqueue_overflow.py) pinned in PR_DESCRIPTION.md.\nThe model can tighten config guarantees: explicit precedence tests for logger.configure(queue_defaults=...) vs per-sink kwargs, strict validation (rates ∈ [0,1], non-negative sizes/timeouts), and immutable configs post-add in loguru/_logger.py.\nThe model should ensure summary/overflow structures are stable and filterable (e.g., summary_type, suppressed_count) across text/JSON and keep OverflowEvent minimal, frozen, picklable, and version-stable in loguru/_queue.py.\nThe model’s sampling should use a per-sink RNG isolated from global state and document a bold “do not log from on_overflow” warning; verify byte-for-byte equivalence when features are unset.”"
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/Delgan/loguru",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement backpressure & overflow controls for enqueue=True. Add to logger.add() the options queue_maxsize, queue_overflow (\"block\" | \"drop_oldest\" | \"drop_newest\" | \"sample\"), queue_block_timeout, queue_sample_rate, and on_overflow(OverflowEvent). Apply policies in the producer path, keep defaults backward-compatible, and expose an optional logger.configure(queue_defaults=...). Include tests for timeout/drop/sampling/visibility and no-op when not enqueued, plus docs under “Advanced: Enqueue”. No new dependencies; maintain current performance when options are unused.",
+      "response_time_seconds": 1920,
+      "pdf_link": "https://drive.google.com/file/d/1h5MR4PfxtKR1k9IHHwyl1KGPUBkLmK5e/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/16ZVp_JeP1c75by4oW0GyFMPRAknzeyeD?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A implements backpressure for enqueue=True with capacity, blocking, and drop policies, but the integration is invasive and risky: enqueue logic is split across new globals and patched producer code, on_overflow callbacks sometimes log (risking recursion), drop_oldest is not atomic, and block lacks a precise timeout path. Tests are ad-hoc and don’t cover sampling distribution, shutdown flush, or the no-op path when enqueue=False. File changes are broad (e.g., heavy edits in loguru/_handler.py, cross-cutting hooks in loguru/_logger.py, and a large helper module) and raise regression risk; docs are verbose and light on edge-case guarantees.\nModel B adds the feature with a smaller, clearer surface: queue capacity and overflow policies (block with timeout, drop_oldest, drop_newest, sample) are enforced strictly in the producer path, with a single configuration flow through loguru/_logger.py and a focused implementation in loguru/_handler.py. It introduces a lightweight OverflowEvent (in a new loguru/_queue.py) and a safe on_overflow hook (documented as non-logging), ensures sampling is probabilistic and bounded, and short-circuits entirely when enqueue=False. Tests are comprehensive (tests/test_enqueue_overflow.py covers timeout/drop/sampling/visibility and shutdown drain), and docs are concise (docs/advanced/enqueue.rst, README.rst) with a clean CHANGELOG.rst entry.\nModel B is better: it meets the feature goals with minimal, well-factored changes (primarily loguru/_handler.py, loguru/_logger.py, loguru/_queue.py, plus tests/docs), preserves backward compatibility, avoids recursion and race conditions, and provides production-grade validation without over-touching unrelated code."
+    },
+    {
+      "prompt": "Fix producer-side overflow handling: make drop_oldest atomic under multi-producer load (single critical section or a bounded deque with explicit locking), replace looped timeouts with queue.put(item, block=True, timeout=...), and harden on_overflow against recursion and exceptions (guard flag + try/except; never log from the hook).\n",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1aow1ctq8ksAtby5agI1PD2JANYJo-Ryk/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/181mN7qPkEY-gMbMpEFwSpxWO_7_0q0A3?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A acknowledges the asks but stays mostly conceptual. It doesn’t convincingly show an atomic evict-then-enqueue, continues to imply looped timeout behavior rather than using the queue’s native timeout, and lacks a concrete recursion/exception guard around on_overflow. No targeted stress tests are presented to prove correctness under multi-producer load, timeouts, or hook failures.\n\n\nModel B delivers the three fixes end-to-end. Atomic drop_oldest under a single critical section with rechecks and completion-signal protection (edits in loguru/_overflow.py). Native timeout via queue.put(..., block=True, timeout=self.timeout)—no custom spin loops. Hardened on_overflow hook with a thread-local/global guard and full try/except so it never recurses or stalls producers. Adds a focused test script verifying atomicity, timeout behavior, recursion safety, and completion-signal preservation.\n Model B clearly meets the follow-up’s acceptance bar with concrete code and proofs; Model A falls short on implementation rigor and verification.\n"
+    },
+    {
+      "prompt": "Analyze the enqueue backpressure feature for production: finalize precedence (logger.configure(queue_defaults=...) vs per-sink kwargs), make OverflowEvent a frozen, picklable, minimal dataclass with stable fields and __repr__, and expose optional, non-logging per-sink counters (dropped_newest/oldest, timeouts, sampled) via a getter. Guarantee strict no-op behavior when overflow options are unset (byte-for-byte identical output), ensure sampling uses a per-sink RNG that doesn’t touch global state, and document a concise decision table plus a bold “don’t log in on_overflow” warning.\n",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/17YuzY_CCdruW0Wj0Ux8__pOwyFqpEd1F/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1QXEDM-E64cS3si636elbw170Hw1RQ9d7?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A implements the fixes cleanly: drop_oldest runs in a single locked critical section (atomic under multi-producer load), replaces spin loops with queue.put(..., timeout=...), and wraps on_overflow to prevent recursion/stalls. However, it forgoes a non-blocking fast path and lacks the same depth of race recovery and stress validation, which may impact throughput under contention.\nModel B delivers an atomic drop_oldest with a fast path plus a locked fallback (protects sentinels and rechecks capacity), uses native queue.put(..., timeout=...) correctly, and hardens on_overflow via thread-local reentrancy guards and exception handling. It also adds targeted stress tests (atomicity, timeouts, hook safety) and clearer docs about non-logging hooks.\nModel B is better: stronger production hardening and performance with comprehensive tests; just tone down any “zero overhead” phrasing to “within measurement noise.\n"
+    },
+    {
+      "prompt": "Package the finalized enqueue backpressure feature (capacity, blocking timeout, drop_oldest/newest, sampling, hardened on_overflow) into a merge-ready .tar containing only repo files: source updates, focused tests (atomic drop_oldest under contention, native timeout, hook recursion safety, shutdown flush, strict no-op when unset), concise RST/README docs, and CHANGELOG.rst. Ensure defaults preserve current behavior; hot paths short-circuit with zero allocations when options are unset.\n",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1CVojg_cYA7pBYYtDXF0wFDU4483BM2ZS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/11GZ4w5jqlx_otsT8ar6u1bjQwNYV83O4?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A strengthens structure but is light on validation: it upgrades OverflowEvent to a frozen, picklable dataclass and begins refactoring overflow strategies, which improves safety for cross-process use, though the excerpt shows little end-to-end concurrency/timeout evidence.\nModel B targets the operational hot spots: it exercises high-contention, multi-producer scenarios with accounting checks, adopts native queue.put(..., timeout=...) semantics for blocking behavior, and verifies overflow-callback exception handling/recursion guards via runnable tests, giving stronger proof of correctness under load.\nModel B is better: it directly addresses atomicity and timeout behavior with concrete tests and native queue semantics, increasing confidence for production readiness."
+    },
+    {
+      "prompt": "Package the finalized enqueue backpressure/overflow feature into a ready-to-run .tar repo.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/10O7P3RbTRzVqL5ukhJHnNSvdzGKFCyXs/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Mmb2g147z-_WREKTcd8TO4iPFNfKxtU9?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A packages the feature and writes helpful docs, but its validation is lighter: it asserts “zero overhead when not used” without pairing that claim with concrete, reproducible measurements, and the packaging steps are less verifiable end-to-end.\n\nModel B completes the packaging loop: it verifies the tarball (size and contents), ships QUICK_START.md, runnable examples and a test installer, and provides exact extract/run/test commands. It also calls out atomic queue operations and callback isolation, aligning with earlier review points.\n\nModel B is better for its reproducible, ready-to-run packaging, operational safeguards, and verifiable deliverables that meet production-readiness expectations."
+    }
+  ]
+}
