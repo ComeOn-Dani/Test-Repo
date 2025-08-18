@@ -1,0 +1,81 @@
+{
+  "hfi_id": "6db6538f-9b50-4a35-9899-8c72c5626498",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "86c8688ab5c599b49ca49a6a5015597ebb54f78f",
+  "jira": "ANTHS-25574",
+  "root_gdrive": "https://drive.google.com/drive/folders/1O_yrN_S9g5d7SUrAFBenkylmI5FWYSM-?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1AwluYStR36YMmopIHbtZMI0ELSgz1LIp/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/proptest-rs/proptest",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "The model was able to produce a largely complete implementation of the requested features, creating the required files (lib.rs, macros.rs, dsl.rs) and integrating them into the proptest-dsl crate. It successfully scaffolded the derive macro, added trybuild UI tests, and ensured workspace integration with examples and Cargo configuration. Its responses generally stayed aligned with the prompt, providing structured reasoning, specific file references, and actionable follow-up prompts. Overall, it demonstrated a good grasp of Rust macro scaffolding, proptest integration, and stable vs. nightly feature gating.",
+    "cons": "The model struggled with completing advanced details such as type inference, balanced union generation, and precise span error reporting, often leaving these partially implemented. It repeatedly generated code using nightly-only features, leading to compilation issues on stable Rust. When asked to fix errors, it sometimes produced redundant or overly verbose prompts, and in later stages got stuck with the “prompt too long” error, preventing progress on small remaining issues. While the structure and majority of implementation were correct, the model’s inability to move forward smoothly on refinements reduced overall efficiency and left some minor but important issues unresolved."
+  },
+  "prompts": [
+    {
+      "prompt": "Implement the derive macro in proptest-dsl/src/lib.rs and proptest-dsl/src/macros.rs. This macro should\nparse the #[strategy=\"...\"] DSL string at compile time, perform type inference, and expand into a fully\nmonomorphized impl ::proptest::strategy::Strategy without trait objects.\nExample usage:\n#[derive(DslStrategy)]\n#[strategy=\"(union (int 0..3) (filter (int 0..10) |x| x%2==0))\"]\nstruct MyStrat;\nThe macro must:\nInfer the Value type and unify union branches.\nMap DSL forms into static-dispatched combinators from proptest.\nUse absolute paths for hygiene.\nEmit compile errors with spans targeting the attribute string.\nConstraints: zero Box<dyn Strategy> in the generated code; linear or near‑linear token growth in the size\nof the AST; balanced generation for large unions to avoid deep chains.\nAcceptance: trybuild UI tests succeed for both success and failure cases with spans inside the attribute; at\nleast two demonstration types compile and run with proptest!.\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all\nnew modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version\nhistory.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This\ndirectory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target\nalone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 990,
+      "pdf_link": "https://drive.google.com/file/d/169zpHmvLh7ylsoU-5mNqc3QBYvFZeIfh/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1a_3ixwntNLTFbDbl3Pkn1Pj3drL4DF7X?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B produced a functional implementation of the proptest-dsl crate with derive macro support and initial integration across lib.rs, macros.rs, dsl.rs, and UI tests. However, it falls short of the original design goals — key features like type inference, union unification, balanced union generation, and span-accurate error reporting are missing, leaving the implementation incomplete."
+    },
+    {
+      "prompt": "Refine the proptest-dsl macro implementation:\n1. In src/dsl.rs, implement type inference and union branch unification.\n2. In src/macros.rs, enforce zero Box<dyn Strategy> by emitting only static-dispatched combinators.\n3. Add balanced tree generation for large unions inside src/dsl.rs.\n4. Improve error reporting in src/lib.rs so compile errors highlight spans inside #[strategy=\"...\"].",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/10nPfRVtshjjNy5TA_b9b25kyRoMxhhfF/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1qhLU_ec3K4u8S8-pPOHOQORjZV1XjbZi?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B was more closely aligned with the prompt, though the codebase still contained some errors. Model A, on the other hand, produced code that was not fully integrated."
+    },
+    {
+      "prompt": "Fix features in proptest/src/lib.rs:\n\n1. Remove the following unstable feature gates:\n   - allocator_api\n   - try_trait_v2\n   - coroutine_trait\n   - never_type\n   - ip (inside cfg_attr)\n\n2. Replace them with stable equivalents:\n   - For allocator_api: use std::alloc types directly from stable std/alloc.\n   - For try_trait_v2: replace with Result/Option combinators or custom error handling.\n   - For coroutine_trait: refactor code to async/await if needed, or remove unused imports.\n   - For never_type: use `!` type where possible; if not yet stabilized in your Rust version, replace with `enum Never {}` placeholder.\n   - For ip: use std::net::IpAddr, Ipv4Addr, Ipv6Addr which are stable.\n\n3. Update proptest/src/lib.rs to remove the `#![feature(...)]` lines entirely and adjust imports or type usage accordingly.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1nxL501s9lMLlwzmSm4INmY0jVP1tIB2m/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1RG2LMBNnsxWvSAEtuoAvxzUCNK8QOFiE?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models failed to produce a completely error-free codebase. However, Model B demonstrated a stronger implementation of the prompt and resulted in fewer errors compared to Model A. Now no further error fixing can be done as hfi is getting stuck with 'prompt too long' error."
+    }
+  ]
+}
