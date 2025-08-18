@@ -1,0 +1,119 @@
+{
+  "hfi_id": "a60b15e9-ff4b-4473-8768-33e8bb3610a0",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "ad44548b045240dc50ff8f17bb8e651e3d3fe244",
+  "jira": "ANTHS-25859",
+  "root_gdrive": "https://drive.google.com/drive/folders/1sdRZG_NyToFHrOvRNNTk79FmMr2uMHol",
+  "final_codebase_link": "https://drive.google.com/file/d/1xPyu0bZByhjCoEFw6l4FZI4OFZ8KoEGT/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Much faster end-to-end restores: On an 8-core server with SSDs, extracting a 200 GB archive finishes in ~¼ the time versus single-threaded, as workers decompress and write different files in parallel.\n\nResponsive UX with trustable ETA: Operators see live throughput (e.g., 850 MB/s), remaining time (e.g., 6m 20s), and a rolling list of current files, so they can decide whether to wait or postpone maintenance.\n\nBetter hardware utilization: On NVMe + fast CPU, compute and I/O stay saturated; when running on slower disks, the scheduler auto-dials threads down to avoid thrashing.\n\nGranular failure visibility: If two files fail due to permission issues, the UI highlights just those, while the rest complete; a summary shows “2 failed, 12,348 succeeded,” with exact reasons.",
+    "cons": "I/O contention on spinning disks: On RAID of HDDs, too many threads cause head-seeking and lower net throughput; users may perceive “stuttering” unless auto-tuned.\n\nComplexity and edge cases: Mixing sparse files, hard links, and symlinks across threads risks races (e.g., extracting a hard-linked target after its link) unless carefully ordered.\n\nNoisy progress on huge file counts: Per-file updates for millions of tiny files can overwhelm the UI/logs, requiring batching or rate-limiting of status events.\n\nHigher memory/CPU overhead: Multiple decompressors and buffers increase resource usage; on small machines this can slow other workloads.\n\nPermission pitfalls: Extracting as a non-root user may fail to restore ownership/ACLs; without clear prompts and fallbacks (e.g., map owners), restores can be incomplete."
+  },
+  "worker_id": "amanuel.g1@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/borgbackup/borg",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a parallel archive extraction system that uses multiple worker threads to extract files concurrently from Borg archives, with real-time progress tracking showing extraction speed, remaining time estimation, and per-file status updates while maintaining the original file permissions and attributes.",
+      "response_time_seconds": 2260,
+      "pdf_link": "https://drive.google.com/open?id=1PJbz-Tm2RS0b-cwxFKuTywlUA7oObiuv&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=18EZ7v0-Hdo9XakGYqHf_tgxhvn_8yTFy&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "A parallel archive extraction system is needed to use multiple worker threads for extracting files concurrently from Borg archives, with real-time progress tracking (extraction speed, remaining time estimation, and per-file status updates) while preserving original file permissions and attributes. I choose response B because, although both didn’t work, it provided a clearer plan for concurrent extraction and progress tracking."
+    },
+    {
+      "prompt": "Fix the race condition where multiple worker threads accessing the same ChunkIndex instance cause segmentation faults during parallel extraction, and resolve the deadlock that occurs when progress callback functions attempt to acquire the repository lock while extraction threads hold chunk locks.",
+      "response_time_seconds": 1840,
+      "pdf_link": "https://drive.google.com/open?id=15rhUh_kJHaPFSK_M_G4hnneO5dMH2f5A&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1-zCTs7gJlwZu4rXM-E8im_YFKzTz9_Q7&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "Multiple worker threads accessing the same ChunkIndex cause segmentation faults during parallel extraction, and progress callbacks that acquire the repository lock while extraction threads hold chunk locks lead to deadlocks; both responses didn’t fix these problems, but I choose response B because it offered a clearer plan to serialize ChunkIndex access and decouple progress callbacks from repository locks."
+    },
+    {
+      "prompt": "Resolve the progress counter overflow error when extracting archives larger than 2GB that causes negative progress percentages, and fix the thread-local storage issue where progress updates from worker threads aren't properly aggregated causing the main progress bar to show incorrect completion status.",
+      "response_time_seconds": 2100,
+      "pdf_link": "https://drive.google.com/open?id=1LTTuF22wKArilfsCt5fZNEbsQfI6K17-&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1ld6KiHEJAsx5HcsbShHIIskwS6xKqbW2&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Extracting archives larger than 2GB causes a progress counter overflow, resulting in negative percentages, and thread-local storage issues prevent worker thread progress from correctly updating the main progress bar. Both responses didn’t fix these issues, but I choose response B because it proposed a clearer strategy for aggregating progress across threads and handling large archive sizes."
+    },
+    {
+      "prompt": "Fix the permission restoration failure on Windows where extracted files lose their read-only attributes due to incorrect platform flag checking, and resolve the extended attribute (xattr) race condition where parallel threads overwrite each other's xattr data causing \"xattr value too large\" errors.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/open?id=1JUX0g09P78aY9gFR1kW4QqRIIdf7Ss-e&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1KYf2FZ4Gmz1Vqn3peSL2N4BQBLsUgcSQ&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 4,
+        "interface_design": 0,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "On Windows, extracted files lose read-only attributes due to incorrect platform flag checks, and parallel threads cause xattr race conditions leading to “xattr value too large” errors. Both responses didn’t resolve these problems, but I choose response B because it suggested a more structured approach for handling platform-specific permissions and coordinating xattr updates across threads."
+    },
+    {
+      "prompt": "Address the memory leak where completed extraction tasks aren't properly cleaned up from the worker queue causing OOM errors on large archives, and fix the file descriptor leak where temporary extraction buffers aren't closed when workers encounter ChunkIteratorFileWrapper exceptions.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/open?id=10dXiDvaXXnrk4dQJd4CXJ3PZ6FyjCo17&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1ow1ICf9NPWTfwKEkLiphAaz87ohnkFWv&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Completed extraction tasks weren’t being removed from the worker queue, causing memory leaks, and temporary extraction buffers remained open when ChunkIteratorFileWrapper exceptions occurred. Both responses resolved the issues, but I choose response A because its cleanup approach was more straightforward and easier to maintain, ensuring proper resource deallocation with minimal complexity."
+    }
+  ]
+}
