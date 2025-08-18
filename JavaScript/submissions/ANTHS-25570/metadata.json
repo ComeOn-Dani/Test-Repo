@@ -1,0 +1,119 @@
+{
+  "hfi_id": "f8e4d341-28bc-4af3-b9ea-1e1698bbd2b8",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "4015d994aafa148a97b1f6bdac69ae45298845b9",
+  "jira": "ANTHS-25570",
+  "root_gdrive": "https://drive.google.com/drive/folders/1gL6CvNtit01krwB1YAXFP5DJFSMfRXK0",
+  "final_codebase_link": "https://drive.google.com/file/d/1BwpKKwj723DEVq2c7c-i6mEPoAinSusH/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Straightforward flow in handlers; easy to follow end-to-end, Tests explicitly check compression options, path strings, and like/unlike actions, Minimal setup for Firebase app with env fallbacks, Strong plan shapes (path objects, atomic update descriptors) and reusable helpers (compressImage, execute*), Typed ValidationException with structured errors; utilities demonstrate differentiated handling, Tests cover more facets (notifications, post-ID propagation) while targeting the prompt’s assertions",
+        "cons": "String-based doc refs and implicit operations (likesOperation) invite misuse, Throws generic Error with concatenated text; weak for programmatic handling, Handlers contain extra orchestration (e.g., manual “latest doc” lookup) instead of reusable executors, Firebase app uses placeholder config and logs + rethrows on init; could be gentler in dev, Slight folder depth (lib/lib, util/util) adds path verbosity, Some redundancy in tests; a few expectations could be consolidated"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/Pierce-44/instagram-clone",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Create lib/posts/pipeline.ts implementing buildPostPlan() and buildLikePlan() and lib/posts/validate.ts implementing validateOrThrow(). Create lib/firebase/app.ts that initializes and re-exports configured Firebase app, Firestore, and Storage accessors used by util files. Refactor util/handleAddNewPost.ts to consume the post plan and validator; refactor util/handleLikePost.ts to consume the like plan and validator. Add tests/posts/pipeline.test.ts with focused assertions for compression/path/doc decisions and like/unlike toggling. Output only these five files in their edited or newly created form.",
+      "response_time_seconds": 670,
+      "pdf_link": "https://drive.google.com/file/d/1YTGShUGOmvq0P6AMqAt_dcIpG-fDpEv_/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1H9KCaCzi451ABsiEDSVd3UWr7YoHL7m1?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A refactors handlers with a clear flow but relies on stringly refs, ad-hoc fields, and generic errors, limiting flexibility. Model B is more modular and robust, using structured plan objects, centralized compression, reusable executors, and structured validation errors with broader tests. Overall, B offers cleaner design and easier extensibility."
+    },
+	{
+      "prompt": "Tighten lib/posts/pipeline.ts to use explicit typed operations (set, update, arrayUnion/Remove) and Firestore transactions for like/unlike to guarantee concurrency safety; add idempotency keys for post creates (dedupe on {userId, hash(content, media)}) and guard double likes. Extend lib/posts/validate.ts to a schema validator (e.g., Zod or handcrafted) with size/mime constraints, max caption length, forbidden HTML, and structured error codes; cover edge cases (missing auth, empty media, oversized file). Update util handlers to surface typed errors and return {ok, code, details}.",
+      "response_time_seconds": 470,
+      "pdf_link": "https://drive.google.com/file/d/1zeU24BkBGMNcAYMAeVZKaBnhUEMcxrQD/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zQBYTbvfCLsxj7Q6vhTQECUlvoOjOgG6?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A works but leans on raw strings and generic errors, making it brittle and harder to extend. Model B is more robust with typed update descriptors, structured ValidationException, and broader plan-focused tests, giving it cleaner ergonomics and easier extensibility. Overall, B is closer to production needs."
+    },
+	{
+      "prompt": "Add a shared lib/media/ module exposing validateMime, computeStoragePath(userId, postId, ext), compressImage/thumbnail, and safeFilename; enforce WebP/JPEG output with max dimensions & bytes. Implement resumable upload with retry + exponential backoff and checksum verification; delete partial uploads on failure. Store canonical media metadata on the post doc (format, width, height, bytes, hash) and ensure atomic write with the post create/update plan.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1qP49pcsY5dsJ-TcCIDJRR-4a3hpBnhQS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Ea1e7bDEIBNBLUU3th1dmd6lK3gNQ2AQ?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 3,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model B offers a simple all-in-one uploader with progress and retries but weak integrity checks, while Model A splits concerns cleanly, enforces strict formats, verifies checksums, handles retries with cleanup, and uses idempotent session paths. Overall, A is closer to production-grade reliability and media hygiene."
+    },
+	{
+      "prompt": "Write production Security Rules for Firestore and Storage: only owners can create/delete their posts, like toggles require authenticated users, writes validated against schema (lengths, mime, ownership). Add composite indexes required by queries. Create rules-unit tests and emulator integration tests that simulate create, like/unlike, and forbidden paths. Document required indexes and add firestore.indexes.json and storage.rules with CI checks that fail on missing indexes/rules drift.",
+      "response_time_seconds": 700,
+      "pdf_link": "https://drive.google.com/file/d/1OQEr3_k-ZpCyONR7sF9h23S_cTjGJPKh/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1pMF9QhciyI1lOpLsIBjBk3GbOMibR2nx?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A is simple but relies on string refs and generic errors, making enforceable Rules hard to build, while Model B uses typed paths, atomic ops, and machine-readable error codes that align with rule helpers and emulator tests. Both miss deliverables, but B’s structure makes rules, indexes, and CI much easier to implement."
+    },
+	{
+      "prompt": "Expand tests/posts/pipeline.test.ts to include transaction conflict tests, idempotent create, media validation failures, and retryable upload errors; add factories for fake users/posts and deterministic media buffers. Mock Firebase via emulator or thin DI wrappers; achieve ≥95% coverage lines/branches and assert error codes. Wire CI (Node 18/20/22) with lint/typecheck/test:cov, emulator spin-up, and artifact uploads; block on coverage and rules tests.",
+      "response_time_seconds": 760,
+      "pdf_link": "https://drive.google.com/file/d/1cnKtVeGxpB3hIFuJIxG_uEXh_wxmuENo/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1auLiURj_zXTxFiJAD8BO6bVb9lj94h_8?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model B is clean and readable with compact tests and inline helpers, but it skips deeper checks like structured errors, strict idempotency, detailed retry metrics, factories, and strong CI. Model A delivers broader pipeline coverage with retries, validation failures, mocks, emulator setup, coverage gates, and rule/index validation scripts, making it far closer to production-ready."
+    }
+  ]
+}
