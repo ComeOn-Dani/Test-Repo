@@ -1,0 +1,119 @@
+{
+  "hfi_id": "a408c01f-b4ff-4de4-a2c6-086d41ecae2d",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "9242cb0ee60de72475ab4c0041e1720aff5de004",
+  "jira": "ANTHS-25700",
+  "root_gdrive": "https://drive.google.com/drive/folders/1A5Q5QNsxy_03ZaeYfn690vRKbrEbLoxE?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/open?id=1cxwX4lZZp566iTu3c7h1pda52IRri4PN&usp=drive_copy",
+  "worker_id": "sourabh.e@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/actix/actix-web",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "final_comment": {
+    "pros": "Correctly implements file upload support via TempFile, ensuring large files are handled efficiently with async I/O.\nFixes previous misuse of BufWriter by switching to proper AsyncWriteExt::write_all with awaited flushes, improving reliability of disk writes.\nIntroduces consistent error mapping into MultipartError, removing unsafe unwrap/expect calls and improving robustness.\nProcedural macro (MultipartForm derive) now generates usable FromRequest implementations that map multipart fields to struct fields.\nCode is more idiomatic Rust, with proper error propagation, type-safety, and feature-gated modules.\nRemoves unused imports and dead code, improving maintainability and allowing the project to pass cargo clippy checks.\nIntegration of dependencies (e.g., uuid) and test coverage ensures feature completeness and practical validation of file uploads.",
+    "cons": "Some parts of the derive macro implementation remain minimal — only baseline mappings are generated, without deeper type coverage (e.g., vectors, complex collections).\nDocumentation remains sparse; comments explain fixes but don’t provide detailed usage examples for developers integrating multipart file uploads.\nProject history shows multiple incremental fixes (async writes, error handling, dead code cleanup), indicating the first-pass implementation lacked thoroughness.\nWhile error mapping is improved, certain MIME parsing and custom error hooks could still be made more granular.\n"
+  },
+  "prompts": [
+    {
+      "prompt": "Feature: Add support for file uploads.\n\nBackground: Multipart often includes file uploads. The macro should map file fields into a TempFile abstraction compatible with Actix.\n\nRequirements:\n\nParse file fields from multipart payload.\n\nStore them in a TempFile type.\n\nEnsure large files are handled efficiently.\n\nAcceptance Criteria:\n\nFile uploads are captured into TempFile.\n\nTests confirm files are parsed and saved correctly.\n\nLarge file parsing does not block or crash.\nPackaging Instructions:\n\nAfter making changes to the codebase, provide a downloadable .tar archive that includes all new modifications properly integrated.\n\nCommit changes at logical points to ensure clear and traceable version history.\n\nIf you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 1080,
+      "pdf_link": "https://drive.google.com/file/d/163CfCp-crb-QmzfJoUXljqqVKodKusAY/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Jp81r9HsZEAv-sQmR_sCWPIHLCr9Fwmu?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 3,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is preferred overall. It introduces meaningful feature-related changes (e.g., proper dependency additions like uuid, schema integration hooks), improves interface clarity, and demonstrates better handling of Rust constructs around error propagation and type-safety. While Model A is cleaner in some places and avoids unnecessary changes to repo metadata, Model B achieves closer alignment with the feature requirements and completeness.\n"
+    },
+    {
+      "prompt": "The current tempfile.rs implementation incorrectly wraps tokio::fs::File with BufWriter without properly flushing or awaiting writes. Fix the async file writing logic so that it uses AsyncWriteExt::write_all with correct await handling, ensuring data is reliably written to disk.\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.",
+      "response_time_seconds": 840,
+      "pdf_link": "https://drive.google.com/file/d/1ApDWjWlbujHSN-0ss2g5e6aV19MzWo20/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1VHX9-Sb1ofDuIL04f_6IzMYoiPK7WWdU?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 2,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is slightly stronger overall, mainly because it wires in external crates (uuid) and demonstrates more complete interface usage, giving better feature coverage and correctness in Rust constructs like async I/O and derive handling. However, Model A has clearer documentation but weaker implementation completeness. On balance, Model B’s feature completeness and integration make it the better candidate for review/merge.\n"
+    },
+    {
+      "prompt": "In form/mod.rs and tempfile.rs, the error mapping logic is not fully implemented — certain I/O and MIME parse errors are just propagated without being converted into MultipartError. Fix the error handling so that all branches return a consistent MultipartError type instead of leaving unhandled cases.\n\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1pqfHnch2WPeVi8DsKEFtBRv-Twn2akDd/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1f_ymkQtBqwHzgWfYsmpm1MnboluQz5BJ?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B edges ahead overall because it delivers more complete fixes for error handling, interface consistency, and type-safety in multipart form handling. It reduces unwrap/expect calls and ensures errors are consistently mapped to MultipartError, aligning better with Rust’s robustness principles. Model A, while strong on documenting async file write fixes, doesn’t integrate them as completely across the code."
+    },
+    {
+      "prompt": "The code in actix-multipart-derive/src/lib.rs defines the MultipartForm derive but only stubs out parsing logic. Fix this by generating FromRequest implementations that at least map field names to struct fields, instead of leaving unimplemented!() or placeholder code.\n\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1T3mQwPmp_I7Trimv97yS4z9xNNgAN1br/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1NOVbH_7mpo3BU2LYO85YICSrMc21qWZu?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 3,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B demonstrates stronger correctness and robustness by addressing unsafe patterns (unwrap, expect) and normalizing error handling into MultipartError. It also integrates feature completeness with dependency handling and interface consistency. Model A introduces useful additions but is less rigorous in error safety and type discipline.\n\n"
+    },
+    {
+      "prompt": "There are several unused imports introduced (e.g., BufWriter in tempfile.rs, partially written test helpers). Fix this by removing dead code and cleaning imports so that the code compiles cleanly under cargo clippy.\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 1920,
+      "pdf_link": "https://drive.google.com/file/d/1l-3RCxRHQ7pHnGDzws3T-qaOfn87t7K7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1VA3eFGOn5gO6KP5nwNoH_5wIt5so5SXx?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 3,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is stronger overall due to its more robust error handling (MultipartError mapping, avoidance of panics) and more complete feature integration (e.g., dependency inclusion for uuid). Model A documents the problems clearly but doesn’t reflect the same completeness in Rust constructs. Model B better satisfies idiomatic Rust error safety and feature readiness"
+    }
+  ]
+}
