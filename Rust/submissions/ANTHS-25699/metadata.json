@@ -1,0 +1,119 @@
+{
+  "hfi_id": "39587322-a6cf-4ce8-b5b1-810cc10294ce",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "9242cb0ee60de72475ab4c0041e1720aff5de004",
+  "jira": "ANTHS-25699",
+  "root_gdrive": "https://drive.google.com/drive/folders/1KFa14RWEghfUD1XFY0NzkkDBEI2Z0GlD?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/open?id=1NTLi5V34YxykJf7yvC1rvyBSsI9qgN5K&usp=drive_copy",
+  "worker_id": "sourabh.e@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/actix/actix-web",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "final_comment": {
+    "pros": "Correctly implements parsing of String and primitive types using FromStr, aligning with Rust idioms.\nReplaced fragile string-based type detection with robust syn::Type AST inspection, ensuring correctness and long-term maintainability.\nImproved error handling with syn::Error::new_spanned, surfacing diagnostics tied to the correct spans in source code, which is idiomatic for procedural macros.\nRobust handling of parsing errors: failures now propagate through proper Result returns with descriptive messages instead of panicking.\nCentralized error handling logic, reducing scattered hardcoded messages and improving modularity.\nNon-breaking improvements: FromRequest interface remains stable, so downstream users aren’t forced into breaking changes.\nDocumentation and commit messages clearly highlight error handling improvements and provide context for changes.\n",
+    "cons": "More complex types (Option<T>, Vec<T>) remain unimplemented and deferred to future tasks, leaving feature completeness partial.\nSome inline documentation in code is still minimal; developers may need to rely on commit logs or tests to understand certain error branches.\nThe current design leans heavily on AST pattern matching and error propagation, but does not yet provide examples/tests for all failure scenarios (e.g., malformed input edge cases).\nError messages, while improved, could still benefit from additional contextual hints for developers (e.g., expected vs. received type details).\n"
+  },
+  "prompts": [
+    {
+      "prompt": "Feature: Implement parsing of String and primitive fields from multipart data.\n\nBackground: Most form inputs are simple text-based values like strings or numbers. The macro should generate logic to extract these text fields by name and parse them into target primitive types using FromStr. More complex types such as Option<T> and Vec<T> will be handled in a separate task.\n\nRequirements:\n\nImplement logic to parse only String and primitive types (e.g., integers, floats, booleans) from multipart data.\n\nMap multipart field names to struct fields.\n\nUse FromStr for type conversion.\n\nEnsure this task does not include parsing of collections (Vec<T>) or optional values (Option<T>), which will be covered separately.\n\nAcceptance Criteria:\n\nString and primitive fields are parsed correctly into struct fields.\n\nInvalid values (e.g., parsing failure) return a descriptive error.\nPackaging Instructions:\n\nAfter making changes to the codebase, provide a downloadable .tar archive that includes all new modifications properly integrated.\n\nCommit changes at logical points to ensure clear and traceable version history.\n\nIf you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 1020,
+      "pdf_link": "https://drive.google.com/file/d/1cqN2qB2MRKrzWzfuQX8RDEoMZzVENx9N/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1by8uvAjAiqKv7V_U4ay3ex5TBrRqsgDL?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": 3,
+        "error_handling": 5,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Between the two, Model B is the better choice overall. Its handling of unsupported complex types (like Vec<T> and Option<T>) through explicit checks and descriptive errors improves correctness and robustness in Rust’s type-driven context. While Model A’s implementation is clearer and simpler, Model B’s stronger error handling makes it more complete and merge-ready, particularly for feature coverage in #[derive(MultipartForm)].\n"
+    },
+    {
+      "prompt": "The current is_text_parseable_type implementation relies on to_string() on type paths and naive string matching (e.g., starts_with(\"Vec<\")). This is incorrect and fragile. Refactor it to properly inspect the syn::Type AST instead of comparing stringified tokens.\n\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1QnNX2Q0stP3p6yztUU1bC0EGmvoTA4cH/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1LisWFQ9lxTzSx8LVtI_ymSCjT_0DGi8T?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 6,
+        "organization_modularity": 1,
+        "interface_design": 5,
+        "error_handling": 1,
+        "documentation": 6,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is the preferred version. Its refactor to use syn::Type AST inspection is correct, robust, and safe for merge without introducing breaking changes. While Model B has stronger documentation and naming, its breaking changes make it less merge-ready. In Rust procedural macro work, feature completeness and non-breaking correctness outweigh verbose commentary.\n"
+    },
+    {
+      "prompt": "Error handling when FromStr parsing fails is not implemented properly. Currently, parsing errors are not surfaced clearly. Add proper Result propagation and return meaningful compile-time or runtime error messages when parsing fails.\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1WaSrGst6P9xsn5GSIK93idwiNHMMwENB/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1B0djJHdrYqdtwcoPeUA5U8P7TtuMjuyX?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 5,
+        "organization_modularity": 1,
+        "interface_design": 0,
+        "error_handling": 6,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is the preferred implementation. It correctly fixes unimplemented FromStr error handling, providing robustness and correctness in Rust’s type system. While Model B improves clarity in documentation, it does not enhance the actual feature completeness. For procedural macros in Actix, correctness and runtime error handling are essential, making Model A more merge-ready.\n"
+    },
+    {
+      "prompt": "Error messages for unsupported Vec<T> and Option<T> types are hardcoded and inconsistent. Refactor to use a consistent error handling mechanism (e.g., syn::Error::new_spanned) so compile errors are surfaced at the correct span.\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1O-RxmTqPnRCHmb7B6eKq0DHZs55-YoCQ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1gFKI5UjurBNumtttat_aXCjN-quucgw3?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": -1,
+      "comment": "The model did not provide the files for download"
+    },
+    {
+      "prompt": "Provide the tar file with the updated code changes for the previous prompt. Don't include the target directory as it increases the overall tar filesize. make sure to include all the other code files in the tar file.\n",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1YUYw9k6TkXB_bVnu1n8iBKHu1VbKXmKa/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1mvYxzcUDA2G36aKek80S6ynsSe50dtVR?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 7,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B responded better. By replacing hardcoded error messages with span-aware diagnostics, it makes the #[derive(MultipartForm)] macro far more usable in real Rust projects. The change improves correctness, robustness, and developer feedback without breaking existing interfaces, making it highly merge-ready.\n"
+    }
+  ]
+}
