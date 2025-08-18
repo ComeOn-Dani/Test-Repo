@@ -1,0 +1,81 @@
+{
+  "hfi_id": "17b84150-c983-4091-b6d7-d0b65a923c91",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "94b8752886dc1ac9eaa03b4306cb1359ee32b3f1",
+  "jira": "ANTHS-25367",
+  "root_gdrive": "https://drive.google.com/drive/folders/1ddIz_26u6PlaQ4E_GzwhKcuWFqEkMfFQ?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/16nMiKQNeytVkRPCnll-rThCVtODJIwZX/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "Correctly identified relevant files (swdisplay.rs, skia.rs, test files) for AR24/XR24 handling.\n\nImplemented compatibility checks and some unit tests for AR24 fallback logic.\n\nPreserved existing code style and functional design patterns.\n\nCI/build scripts updated minimally, avoiding large deviations from project setup",
+    "cons": "Left partial duplication in format-negotiation logic rather than fully centralizing compatibility checks.\n\nTests missed several negative/fallback scenarios (e.g., unsupported-format rejection, multiple-format negotiation).\n\nBuild/test scripts lacked proper exit codes and did not address unnecessary test reruns.\n\nDocumentation changes were minimal, missing environment specifics and reproducible test steps."
+  },
+  "worker_id": "sahil.t@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/slint-ui/slint",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Update LinuxKMS/LinuxFB format negotiation to treat AR24 as compatible with XR24 (ignore alpha channel during rendering). Ensure Skia software backend can bind to AR24 without requiring explicit alpha channel support. Rebuild and validate on a device where /dev/fb0 reports only AR24 to confirm AppWindow initialization succeeds.",
+      "response_time_seconds": 298,
+      "pdf_link": "https://drive.google.com/file/d/1di5peymvV-PNlIxfo00l36RJanWyumzs/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Qb9adAa-jfHllpijpydls7q_KL81c8wu?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 4,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A observations (m1)\n\nIdentified relevant parts of the LinuxKMS/LinuxFB codebase for potential modification.\n\nReviewed framebuffer format detection logic but did not implement explicit AR24 to XR24 compatibility handling.\n\nDid not update Skia renderer mapping to ensure AR24 binds without requiring alpha channel support.\n\nProvided partial analysis without making the required changes to cover devices exposing only AR24.\n\nModel B observations (m2)\n\nLocated and modified format negotiation to treat AR24 (ARGB8888) as compatible with XR24 (XRGB8888).\n\nUpdated Skia software backend mapping to bind AR24 without requiring alpha channel support.\n\nEnsured compatibility when /dev/fb0 reports only AR24, preventing AppWindow initialization failure.\n\nAdded clear comments explaining why AR24 is treated as XR24.\n\nModel A vs Model B\n\nModel B implemented both the negotiation logic and Skia renderer adjustments, while Model A only performed partial code inspection without implementing the changes.\n\nModel B’s output is directly testable on AR24-only devices and follows the functional requirement to ignore the alpha channel, whereas Model A left the requirement unmet.\n\nModel B provided better inline documentation, which is beneficial for future maintainability.\n\nChoice: Model B is better given the prompt, as it implemented the required compatibility fix and ensured Skia integration, making it production-ready, whereas Model A did not fulfill the request."
+    },
+    {
+      "prompt": "Update the AR24/XR24 compatibility implementation with the following improvements:\n\nAutomated Tests – In display/swdisplay.rs, add unit tests to verify:\n\nAR24 (Argb8888) is selected when Xrgb8888 is requested but only Argb8888 is in display_formats.\n\nExact format matches are still prioritized.\n\nSkia renderer initializes with Argb8888 mapping to BGRA8888 without alpha blending.\n\nBuild Script (build_and_test.sh) – After building, run cargo test --release to execute the new tests. Print clear PASS/FAIL results.\n\nDocumentation (README_AR24_Support.md) – Add a “Testing” section showing how to run automated tests locally and on AR24-only framebuffer devices. Include a note that alpha in AR24 is ignored, with implications for apps using transparency.\n\nTest App (test_fb_app.rs) – At startup, detect and log framebuffer format, and note if AR24→XR24 fallback is in use. Exit with non-zero code if negotiation fails, for CI integration.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1NcX2Hi5FfLoSZMkCF5Lhhkguj4ylV8ln/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1QSkeIvl7FNvB-tXPlqTZLS1yoNSWHrgB?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A observations \n\nAdded unit tests in display/swdisplay.rs for AR24→XR24 fallback, but missed a case for exact format priority.\n\nSkia renderer mapping tests were not implemented.\n\nDid not modify build_and_test.sh to run tests post-build.\n\nREADME was updated with a “Testing” section, but no mention of transparency implications.\n\nTest app logs framebuffer format but does not exit with non-zero status on negotiation failure.\n\nModel B observations \n\nImplemented complete unit tests for both AR24 fallback and exact match priority.\n\nAdded Skia renderer initialization tests to confirm alpha is ignored.\n\nUpdated build_and_test.sh to run cargo test --release and print PASS/FAIL.\n\nExpanded README with clear test instructions and alpha transparency note.\n\nModified test app to log detected format, indicate fallback use, and exit with non-zero on negotiation failure.\n\nModel A vs Model B\n\nModel B met all requested improvements, while Model A only partially implemented testing and documentation changes.\n\nModel B’s build script integration ensures tests run automatically, improving CI readiness; Model A left this step out.\n\nModel B’s README changes fully match the documentation request; Model A’s was incomplete.\n\nChoice: Model B is better, as it fully implemented the follow-up prompt requirements across code, tests, build scripts, and documentation."
+    },
+    {
+      "prompt": "Improve AR24/XR24 compatibility for maintainability, test depth, and clarity.\n\nCode:\n\nRefactor ar24_xr24_compatibility.patch to centralize format-matching logic in a helper.\n\nEnsure naming, formatting, and linting match the codebase style.\n\nTests:\n\nIn test_fb_app.rs, add cases for:\n\nFallback when only AR24 is available.\n\nCorrect behavior when XR24 is reported.\n\nUnsupported formats with graceful failure and clear logs.\n\nBuild & CI:\n\nUpdate build_and_test.sh to output debug logs on failures, not just re-run tests.\n\nEnhance ci_test_ar24.sh with explicit exit codes, skipped-test messages, and VERBOSE mode.\n\nDocs:\n\nExpand README_AR24_Support.md with tested hardware/software, known limitations, and reproducible test steps.\n\nLink to IMPROVEMENTS_SUMMARY.md for tracking further work.\n\nVerify on a device where /dev/fb0 reports only AR24, ensuring AppWindow initializes in both LinuxKMS and LinuxFB.",
+      "response_time_seconds": 320,
+      "pdf_link": "https://drive.google.com/file/d/1dpT7ItsJQmQ5sT74D5_9DRnRYsLDlnPF/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xFKqD3Zm1CCC7a21xxE328RFgWvZgPrJ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 4,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations\n\nRefactored AR24/XR24 matching into a helper but left some duplicate logic in fallback checks.\n\nAdded new tests in test_fb_app.rs, but missed unsupported-format failure scenarios.\n\nbuild_and_test.sh updated with minimal debug logging, but still re-runs failed tests.\n\nDocumentation update in README lacked hardware/software config details.\n\nCI script changes lacked explicit exit codes for skipped tests.\n\nModel B observations \n\nFully centralized AR24/XR24 logic into a single helper function, removing duplication.\n\nExpanded tests to include fallback, XR24 match, and unsupported format failures with clear log outputs.\n\nbuild_and_test.sh enhanced to log failure context and avoid unnecessary re-runs.\n\nci_test_ar24.sh updated with exit codes, skipped-test notices, and verbose mode toggle.\n\nREADME updated with test environments, limitations, and reproducible steps; linked to IMPROVEMENTS_SUMMARY.md.\n\nModel A vs Model B\n\nModel B’s code cleanup removed duplication fully, while Model A left some redundant checks.\n\nModel B’s test suite was broader and matched the prompt requirements better.\n\nBuild and CI changes in Model B improved developer feedback loops; Model A’s changes were minimal.\n\nModel B’s documentation was complete and met all requested improvements; Model A’s was partial.\n\nChoice: Model B is better, meeting all prompt criteria comprehensively.\n\n"
+    }
+  ]
+}

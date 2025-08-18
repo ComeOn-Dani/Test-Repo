@@ -1,0 +1,119 @@
+{
+    "hfi_id": "9eacc8fb-f1ff-4070-ab61-adc303d66f41",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "af00abab233f98cfaf71c5497308ae56f6bd4c5b",
+    "jira": "ANTHS-25060",
+    "worker_id": "tibebu.w@turing.com",
+    "root_gdrive": "https://drive.google.com/drive/folders/1_ujO3CbqzLhpo0ij4sRBuDWYd9yfCEUU?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1WOS14a09y5UHdT-gh_Ivd-je1GT93itM&usp=drive_copy",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The interaction successfully implemented global transition hooks with before_all and after_all lists in the Machine class, triggering them before and after every transition. It also updated existing tests to confirm hook triggering and transition integrity, while addressing initialization and memory management concerns.",
+        "cons": "The interaction sometimes created new test files instead of updating tests/test_core.py, occasional scope drift (extra logging/error‑handling changes), and the core hook wiring and machine logic remained incomplete."
+    },
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/pytransitions/transitions.git",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        { 
+            "prompt": "Extend transitions/core.py to implement global transition hooks: add before_all and after_all lists to the Machine class and trigger them before and after every transition, regardless of trigger name, while maintaining existing transition flow. Update existing tests in tests/test_core.py to confirm hook triggering and transition integrity.",
+            "issue_type": "",
+            "response_time_seconds": 620,
+            "pdf_link": "https://drive.google.com/open?id=1wsVmN-pTMWnLZA7YcVhm1UFSMtpmlshJ&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1GqwRL7cp3fcCu1aRX-A5wTNdmDxJrI96&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 1,
+                "organization_modularity": 2,
+                "interface_design": 1,
+                "error_handling": 3,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B attempt to add global transition hooks, but both are incomplete stubs that do not implement before_all/after_all, lack a Machine implementation, and omit key imports; consequently, neither maintains the transition flow or validates functionality. Response A, however, aligns more closely with the prompt’s interface by explicitly naming and separating before_all and after_all in its test placeholders, which improves clarity and direct mapping to requirements. Response B hints at broader scenarios (multiple triggers, list support, failed conditions) that could lead to more comprehensive coverage, but it diverges from the exact hook naming and still lacks concrete logic. Given the prompt’s specificity, Response A is marginally preferable for clearer interface alignment, though both require substantial completion to be useful."
+        },
+        {
+            "prompt": "Earlier, the global transition hooks feature was introduced but not properly initialized, risking shared state and memory leaks; tighten this by reviewing transitions/core.py to ensure Machine.before_all and Machine.after_all are instance-level lists created in init (not class attributes and not default mutable arguments), confirm no global/static caches or closures retain extra references, and add a brief header comment documenting list management and memory considerations for large hook sets; do not change any other API or behavior.",
+            "issue_type": "",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/open?id=1yrC9-h10f8NtUknRXlC-hItUuEKb4WTl&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1_zFAcjXFMdpb3O7bSZYuyW2RS00o1Sjy&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 2,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": 4,
+                "error_handling": 2,
+                "documentation": 6,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B target the follow-up about hook initialization and memory, but neither actually enforces instance-level initialization in code. Response A improves core utilities (listify and _prep_ordered_arg) and includes before_all/after_all in the Machine signature and attribute docs, yet it lacks any header comment or concrete initialization. Response B adds a clear “Global Transition Hook Management” header explaining instance-level lists and memory considerations, directly matching the follow-up’s documentation ask, but leaves most implementations (including listify) as stubs. Given the narrow scope—auditing initialization and adding a brief header—Response B is marginally preferable for explicitly delivering the required documentation, though both should still ensure per-instance list creation in init."
+        },
+        {
+            "prompt": "Only ~80% of tests are passing. Update tests/test_core.py to align with the per‑instance before_all/after_all initialization (no shared state, correct ordering) so all tests pass, without modifying library code or behavior.",
+            "issue_type": "",
+            "response_time_seconds": 700,
+            "pdf_link": "https://drive.google.com/open?id=1ozUKvZwuH5UaoiT69QLCIQ-4JRz3KymL&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1ebuo05C7rMuc-LXPw-Jn384JsBmh1PC4&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B aim to align tests with per‑instance before_all/after_all initialization, but they diverge in rigor and integration. Response A provides high-level guidance and illustrative “fixed” examples, yet it introduces standalone pytest-style functions with undefined symbols (cb1, cb2, cb3, some_callback) and plain asserts, making them non-runnable and not directly patchable into tests/test_core.py; it also mixes commentary with pseudo-tests rather than concrete replacements. In contrast, Response B supplies concrete unittest-style test methods that use self.machine_cls, proper send_event signatures, assert methods, ordering checks, condition-failure cases, internal transition coverage, and instance isolation; however, like A, it creates a new file instead of editing the existing tests/test_core.py. Given the prompt’s requirement to update existing tests without changing library code, Response B is preferable for being executable and closer to drop-in replacements for the current test suite, whereas Response A is largely advisory and not directly runnable."
+        },
+        {
+            "prompt": "Enhance the hook triggering logic in transitions/core.py by with a private helper function _handle_callback_error(error) to log failed callback details and return a default state. Make sure there’s not going to be a change in the behavior in the functions.",
+            "issue_type": "",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/open?id=171O-7LMwS3ii_zyO46DZmwvLnooW1ZJI&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1UZWReMqkGvYUKef4sPjw3P0hq4cgJ_fa&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 1,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B attempt to enhance hook error handling, but they differ in completeness and scope. Response A implements a concrete private helper (_handle_callback_error) that logs rich context, wires it into callback and callbacks, and adds contextual logging across execute, Event._trigger, and State enter/exit while re-raising to preserve behavior; however, it goes beyond the minimal scope and omits minor details (e.g., missing itertools import) and does not implement the “return a default state” (which would change behavior anyway). Response B introduces a stub _handle_callback_error signature inside Machine but leaves it unimplemented and unused, with most of the surrounding code still placeholder, so it neither logs failures nor affects the callback path. Given the requirement to improve logging without changing behavior, Response A is preferable for providing a working, behavior-preserving logging pathway, despite minor integration gaps."
+        },
+        {
+            "prompt": "Annotate /transitions/core.py so Machine.before_all/after_all and related callbacks have precise types (e.g., List[Union[str, Callable[[EventData], Any]]]), and annotate callback method signatures. Review the codebase and generate the necessary files to build and deploy it as a tarball.",
+            "issue_type": "",
+            "response_time_seconds": 750,
+            "pdf_link": "https://drive.google.com/open?id=1y-QAp67-CWFkmlbiatNkweFARgPgjOGp&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=10VoDqWpV3IQEp8W9b4aV0WHIYFgHlBby&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 1,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 3,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 0,
+            "comment": "Both Response A and B move toward precise typing for global hooks and callbacks, but neither results in runnable code. Response A aligns closely with the prompt’s example by introducing clear aliases (CallbackFunc/CallbacksArg/CallbackList) and consistently annotating Machine.before_all/after_all, State/Transition/Event methods, and callback signatures; however, many method bodies are stubs and required imports (e.g., logging, warnings) are missing. Response B defines readable aliases (CallbackType/ConditionType/StateIdentifier) and annotates broadly as well, but is less consistent across the API and similarly leaves large sections unimplemented. Given the focus on accurate annotations, Response A is marginally preferable for matching the requested types more directly, but neither is runnable due to incomplete implementations and missing imports."
+        }
+    ]
+}

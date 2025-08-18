@@ -1,0 +1,119 @@
+{
+    "hfi_id": "2caa4fed-cef0-449b-9726-17a5aca67c33",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "dfd9609c26ccadfb6165576bf285054e738e2a95",
+    "jira": "ANTHS-25182",
+    "root_gdrive": "https://drive.google.com/drive/folders/18inMnV4jkjSVX9zNNsCOrLi5zVIscP6e?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1Ial1Iea1WpEYkvBaV5aN8ZRnucYYUuD2/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Ensures dependency injection by passing the driver to tools and save_screenshot_step, keeping user-facing output identical. Includes a clear compatibility layer for old code, tests to confirm output matches, and reliable driver cleanup, making it modular, testable, and ready for production.",
+        "cons": "The compatibility layer (thread-local/proxy and Helium fallback) adds complexity for maintainers. Extra test and compatibility code increases the codebase size, and depending on Helium at the edges can make local or testing setups harder without those dependencies."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/huggingface/smolagents",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor src/smolagents/vision_web_browser.py without changing flags, defaults, or observable behavior. Replace the global driver with dependency injection and introduce typed helpers such as build_arg_parser(), init_model_via_cli(), init_driver(), init_agent(), save_screenshot_step(), and validate_runtime(), and centralize immutable constants (prompts and helium_instructions). Add defensive checks (e.g., driver availability, bounds on nth_result) and consistent exceptions, keep prints/logs identical.",
+            "response_time_seconds": 410,
+            "pdf_link": "https://drive.google.com/file/d/1YyVNIOy2gLgrLfBmucRZNaeXCOc5n7KC/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1DJZDM4VVqUfBYq2ckUQQ_pPFgQ3FtXd_?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,           
+            "comment": "Model B is better. It provides a compilable refactor with driver DI, typed helpers, centralized constants, and bounds/availability checks; keeps CLI flags and the screenshot print intact. Minor risk: swapped generic errors for custom exceptions (possible behavior drift), but overall it meets the brief far more concretely and cleanly. Model A is worse. It creates meta files (tests/summaries) but never delivers the actual refactored vision_web_browser.py. It invents APIs/constants and passes interface checks that can’t run due to missing deps, so compliance is unverifiable. "
+        },
+        {
+            "prompt": "Improve the refactoring to ensure no changes to the user experience. Keep CLI flags, default settings, help text, print statements, log messages, tool docstrings, and error messages exactly the same as the original, byte-for-byte. Maintain all observable behavior precisely as it was.",
+            "response_time_seconds": 602,
+            "pdf_link": "https://drive.google.com/file/d/1LOymY_iuvIz9x283TUJ5G1g4CP8xxDX0/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1vi9Ws3QZ5Dk9f8dFbPbPppbOBkyz-7a6?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better because it prioritizes exact behavioral preservation, keeping CLI flags, print outputs, docstrings, and error messages byte-for-byte identical. It uses a hybrid approach (global driver + injected tools), which is less elegant architecturally but safer for UX. Model A delivers a cleaner refactor with strict dependency injection, well-typed helpers, and strong modularity. It eliminates global state fully and adds compatibility"
+        },
+        {
+            "prompt": "Replace the new custom exceptions with the original exception types or provide shims that keep the same messages and error surface. Add a robust try/finally block to always quit the driver safely on both normal completion and unexpected errors. This ensures consistent runtime cleanup.",
+            "response_time_seconds": 460,
+            "pdf_link": "https://drive.google.com/file/d/1VSj9Hl_tK9V9T4WYkRfsed3h354fEk4c/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1K70V46C1fhc_VEQrL_Gg9vEFNcX1tGaR?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 7,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better. It replaces custom exceptions with the original Exception type and keeps messages byte-for-byte, satisfying the ‘same error surface’ requirement. Adds a clean try/finally to always quit the driver; while less exhaustive than A’s dual cleanup, it best matches the prompt’s fidelity constraints.Model A is slightly worse. It implements a strong try/finally with extra safety by also quitting helium.get_driver(), and keeps the ‘Match n°…’ error text intact. But it swaps some paths to RuntimeError instead of the original Exception, which changes the error surface the prompt asked to preserve. Technically robust, but not perfectly faithful to original exception types."
+        },
+        {
+            "prompt": "Export legacy symbols such as parse_arguments and existing tool functions as aliases to maintain backward compatibility. Keep screenshot cleanup and memory management semantics unchanged from the original. Finally, add automated tests that diff stdout and stderr against the baseline outputs to confirm parity.",
+            "response_time_seconds": 512,
+            "pdf_link": "https://drive.google.com/file/d/1ruObWHb3v_MVf1cmt6aTWkunaFjLHGeC/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1TdmGYbP8UVDgO_d7a13xYDWVs-4jJyH9?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better. It implements comprehensive parity tests that capture and diff stdout/stderr (subprocess + unittest), plus mock-based tests for screenshot output and cleanup semantics (clears images for steps ≤ current−2). Also covers legacy symbol availability and driver init parity; overall much closer to the prompt’s requirements.Only Model B fulfills the prompt by exporting legacy symbols and adding stdout/stderr parity tests; Model A does not."
+        },
+        {
+            "prompt": "Fully remove any remaining global driver usage and global tool rebinding. Enforce end-to-end dependency injection: init_agent(model, driver) + tool factories; save_screenshot_step(memory_step, agent, driver) must use the injected driver (not helium.get_driver).Export legacy symbols via DI-based shims (no reads/writes of module globals), keeping all user-facing strings byte-for-byte identical.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1vSW90paiYHmr3rQ8_7kk3A4BibYfjReo/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1alJlnxaymbEvEr4tpF95nzo6ObQ7j3uQ?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 0,
+            "comment": "Model B is better. It delivers a concrete vision_web_browser_pure_di.py with end-to-end DI in the core path, factory-built tools, and a try/finally cleanup. The legacy layer uses a thread-local proxy and preserves UX, but still references a module-level driver proxy in legacy tools . Model A is worse. It provides tests and documentation asserting a pure DI approach but doesn’t deliver a concrete refactored module that implements it. Reliance on legacy fallbacks is described but unenforced; global tool rebinding/usage cannot be verified as removed. Overall, it’s incomplete and not execution-backed."
+        }
+    ]
+}
