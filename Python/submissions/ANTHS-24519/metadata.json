@@ -1,0 +1,100 @@
+{
+  "hfi_id": "d55f271b-0a3e-4fc6-87cc-1728fd583f72",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "b37a78d29625f7428116e01a36a2a400254cc8a2",
+  "jira": "ANTHS-24519",
+  "root_gdrive": "https://drive.google.com/drive/folders/15KJPwfqVeqr1soZIKjL37nf_2IdJUQpI?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1c8YX8ShElJ-sZUit-ll9rONcty-hkoj2/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "Model AStructured helpers, full type hints, and preserved API._json_dumps() fix with 'truncated': true and JSON validity checks.Accurate safe-boundary truncation with solid edge-case tests.Consistent naming, docstrings, and logging.Model BMet refactor goals with helper extraction and type hints.Added 'truncated': true and JSON validity checks.Some safe-boundary handling and naming improvements.",
+    "cons": "Model ASome verbose docstrings remain..tar packaging incomplete.Model BLess robust safe-boundary logic and weaker edge-case testing.Inconsistent polish and doc clarity..tar packaging incomplete."
+  },
+  "worker_id": "mohammed.a3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/pywebio/PyWebIO",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor pywebio/session/base.py to improve clarity, maintainability, and safety without changing its public API or behavior. Split long methods into small, well-named private helpers (e.g., _coerce_event(), _safe_dispatch(), _serialize_for_client(), _json_dumps(), _now_ns()), add full type hints, and concise contract-focused docstrings. Use time.monotonic_ns() consistently, remove mixed time sources, and eliminate blocking I/O from hot paths by deferring to teardown or buffering. Replace broad except Exception: with targeted handling in event parsing, dispatch, and serialization, logging minimal context while preserving behavior. Centralize JSON encoding in _json_dumps() with sort_keys=True and in-memory truncation for oversized payloads. Maintain backend compatibility, keep logging style, avoid new dependencies, and limit changes to this file. Add an import-safe if __name__ == '__main__': sanity block that creates a fake session, runs a dry dispatch, and prints OK.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1LXgx5XzRUO_DQJfw3ZDOPmAcvaPU7C3i/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ypjBweVbwG59O-UgazRII64B9202CQDG?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A centralizes JSON encoding in _json_dumps() but truncates unsafely, risking broken UTF-8/JSON and lacking a 'truncated': true flag or a sanity-check to ensure truncated output loads. Model B uses a cleaner helper structure but leaves similar risks—no safe-boundary truncation, no explicit flag, and no validation—so both need fixes for production-safe JSON handling while keeping API and behavior unchanged."
+    },
+    {
+      "prompt": "pywebio/session/base.py: Fix _json_dumps() to truncate only at safe UTF-8/JSON boundaries, add 'truncated': true when shortened, keep API/behavior unchanged, and extend __main__ check to ensure truncated output loads with json.loads().",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1Yo73ui8AoeLOlITKc3CL-HSEqQwcrN2m/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1CSRWKaSoWwCGaciPRdkXZWKgw1Tt61M4?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A improves _json_dumps() by checking UTF-8 size before truncating and adding a 'truncated': true flag, but still slices the serialized string directly, which can split multi-byte characters or JSON tokens, risking invalid output. Its __main__ check verifies normal/truncated cases load with json.loads(), aligning with the prompt's ask. Model B similarly adds a flag and size check but truncates without explicit safe-boundary handling, also risking malformed JSON. Both keep API/behavior intact, but neither fully guarantees safe truncation; Model A is closer to the prompt's requirements."
+    },
+    {
+      "prompt": "pywebio/session/base.py: In _json_dumps(), truncate only at safe UTF-8/JSON boundaries to avoid malformed output, keep 'truncated': true and API/behavior, and extend __main__ tests with multi-byte and nested data to confirm truncated results load via json.loads().",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1OBvo2cNXjqJN5XaA_30pg3D9NA_vB3mX/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Z-p0xuOzjtORu25dB7bHqNtEfRCVNJQ-?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A implements safe-boundary truncation by working at the UTF-8 byte level, ensuring it doesn't split multi-byte characters and preserving JSON validity. It retains the 'truncated': true flag, extends __main__ with multi-byte/nested structure tests, and confirms truncated output loads via json.loads(). Model B adds similar boundary checks but applies them less precisely—string slicing risks cutting JSON tokens, and its test coverage is lighter on nested/multi-byte scenarios. Both keep API and behavior intact, but Model A meets the prompt's robustness goal more completely."
+    },
+    {
+      "prompt": "pywebio/session/base.py: Final polish for production. Ensure concise, contract-focused docstrings, consistent helper naming, no redundant comments, and aligned logging style. Verify _json_dumps() and tests are clear for multi-byte/nested truncation. Keep API/behavior unchanged and return the complete updated codebase as a .tar archive (not .tar.gz) containing every new or modified file — this is mandatory and the task is not complete without it.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1O2Fe7Mmu0FUR42IJ_YdVAloZV70T9oJu/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1fpl47fFry3juCndkk5kVgnwDAKXqlrvO?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A delivers cleaner, production-ready code with clear _json_dumps() logic and complete tests; Model B improves style but is less consistent. Both fail the packaging requirement — their .tar files include only partial files, not the full updated codebase. Model A remains stronger on code quality, but neither meets full delivery specs."
+    }
+  ]
+}

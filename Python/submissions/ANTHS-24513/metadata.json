@@ -1,0 +1,81 @@
+{
+  "hfi_id": "6ffd3529-4039-42dc-b865-a1cf71ce819f",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "c548aa3db1ae51157c7569e7b41c62846553f947",
+  "jira": "ANTHS-24513",
+  "root_gdrive": "https://drive.google.com/drive/folders/1j0PKBEq45fkCgyRVm5PkpwvfPLazKPEh",
+  "final_codebase_link": "https://drive.google.com/file/d/13bwzsqHiBfbsYY8Mu_uQiecOnkeqOKxW/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model A removed out-of-scope glue files and correctly switched CLI manager discovery to use the running App instance, addressing the previous stub returns.\nModel A’s enable/disable hot-reload wiring and kwargs back-compat in app_hot_reload.py are reasonable incremental improvements and closer to production.\nModel B improved create_hot_reload_app by composing the HotReloadApp mixin with the provided app class and normalized hot_reload_config handling.\nModel B renamed kwargs to the consistent hot_reload_* form in a few places, which aligns with the package naming consistency goal.",
+    "cons": "Model A still redeclares a new @click.group in reflex/reflex.py, which would shadow the existing CLI instead of mounting its group; this breaks the real entrypoint.\nModel A references both get_running_instance and _get_running_instance across helpers, making manager discovery inconsistent and error-prone.\nModel B adds out-of-scope patch files (reflex/app_patch.py and a CLI patch file), regressing on prior feedback to avoid extra glue modules.\nModel B’s CLI commands set cli.cli.manager and then check cli.manager, and also reference an undefined reflex_console object, so the commands would crash at runtime."
+  },
+  "worker_id": "timothy.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/reflex-dev/reflex",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement Zero‑Downtime Hot Reload & Live State Migration for Reflex so teams can deploy server‑side code changes (state classes, server actions, routers, background tasks) without restarting the process or dropping WebSocket sessions. Introduce versioned state schemas, an event‑draining/quiescence protocol, rolling module swaps with compatibility windows, and one‑click rollback. Provide DX commands, safety rails (shadow/canary), deep metrics, and exhaustive tests under load. Return only the changed files (no .tar archive) and summarize what was added and where",
+      "response_time_seconds": 980,
+      "pdf_link": "https://drive.google.com/file/d/15bhp1nu-vuIuHGdEwie6xoZJ7aKh2spb/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1quzSNgRcWZ9YwqrVEZldSODgPPeHYO-i?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": -1,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": 2,
+      "comment": "Pros: Model A delivers a coherent end-to-end hot reload and live state migration system, with a complete schema/versioning layer for migration decisions, a HotReloadApp wrapper that implements event tracking and quiescence, and a fully featured CLI that supports checkpoint, rollback, and metrics. Cons: Model A uses inconsistent naming/layout that could cause import path issues, contains some placeholder integrations instead of fully wiring into the real app lifecycle, and has minor typing/syntax errors that would break runtime execution. Model B, in contrast, is fragmented—its app patch lacks necessary imports and integration, contains CLI syntax errors that would fail immediately, and its core manager is incomplete without demonstrating actual end-to-end wiring."
+    },
+    {
+      "prompt": "The problem is the  implementation is close but not production‑ready due to inconsistent package naming (hotreload vs hot_reload), stubbed integrations that don’t actually enable the manager in the real app lifecycle or the existing CLI, and a few syntax/type errors that will fail at import time; make the naming consistent (reflex/hot_reload/…), replace placeholder “fall back” paths with real hooks into the current Reflex app startup and CLI command group, wire the manager to the running App instance (including clean registration/unregistration and quiescence tracking), and fix all syntax/type issues found (e.g., invalid tuple[str, .] annotation), updating exactly these files: reflex/app_hotreload.py (rename to reflex/app_hot_reload.py and update imports/usages to hot_reload), reflex/hotreload/__init__.py (rename dir to hot_reload and adjust __all__/imports), reflex/hotreload/cli.py (rename to reflex/hot_reload/cli.py and mount under the main Reflex CLI group), reflex/hotreload/manager.py (rename to reflex/hot_reload/manager.py and expose a stable get_status/create_checkpoint/deploy_changes/rollback_to_checkpoint surface), reflex/hotreload/schema.py (rename to reflex/hot_reload/schema.py; keep deterministic hashing and compatibility checks), and any imports in reflex/app.py or CLI entry that need to reference the unified hot_reload package; You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 1350,
+      "pdf_link": "https://drive.google.com/file/d/1m-Y0EgCXpM_CZQoBiIIu3KFiNiym2W-Q/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1GbqUO6RpF5TslAOVLOGKdsR-ldirV4jc?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": -1,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "Pros: Model B maintains consistent package naming under reflex/hot_reload and cleanly exposes create_hot_reload_cli_group; adds meaningful event tracking hooks around on_event for quiescence tracking. Model A makes a minimal attempt to introduce hot-reload CLI hooks without creating unrelated new files.\n\nCons: Model A overwrites reflex/reflex.py almost entirely with a stub, removing core CLI behavior and breaking imports; relies on fragile monkey-patching of App methods instead of clean lifecycle integration; CLI group is defined but never actually mounted in the real CLI entrypoint. Model B introduces extra integration files (app_integration.py, cli_integration.py) instead of wiring through existing app/CLI code; CLI manager lookup is stubbed to return None, leaving commands non-functional; method and parameter naming/signature mismatches cause API drift and break expected behavior."
+    },
+    {
+      "prompt": "The problem is that your update still adds out-of-scope files and leaves gaps in wiring and API consistency (typoed method name, mismatched kwargs, stubbed manager lookup, and CLI mounting outside the real entrypoint), so please remove the extra glue modules and finish the in-scope wiring by fixing the method/argument names, exporting the CLI group, mounting it under the real Reflex CLI, and ensuring the app lifecycle exposes a retrievable running instance; do the following in place: in reflex/app_hot_reload.py rename get_hotreload_status to get_hot_reload_status, make HotReloadApp.__init__ accept enable_hot_reload and hot_reload_config (keeping backward compatibility with enable_hotreload/hotreload_config), restore create_hot_reload_app(app_class, ...) so it extends the provided App class and passes the corrected kwargs, and ensure enable_hot_reload(app, ...) cleanly registers and can unregister; in reflex/hot_reload/cli.py keep create_hot_reload_cli_group() but replace the stubbed manager discovery so commands resolve the running app’s hot_reload_manager reliably (no “returns None for now”), and import any missing types; in reflex/hot_reload/__init__.py export create_hot_reload_cli_group; in the real CLI entry reflex/reflex.py mount the hot-reload group under the main click group (no wholesale file replacement), and in reflex/app.py add a minimal, non-monkey-patched way to set/get the running app instance used by the CLI (e.g., set on init and clear on shutdown) so the CLI can find the manager; delete the out-of-scope reflex/app_integration.py and reflex/cli_integration.py; You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 500,
+      "pdf_link": "https://drive.google.com/file/d/12Xg2gIZdburuBsZtSFZxmU_IsycuTMLt/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1fbfzw0QYRkja2Ye1n-Gzbn5pTi9F4b79?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": -1,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": 2,
+      "comment": "Pros: Model A removes the extra integration files; Model A resolves the manager via the running App (no more None stubs); Model A fixes hot‑reload enable/disable lifecycles.\n\nCons: Model A redefines the top‑level click group (should only mount the hot‑reload group); Model A mixes App.get_running_instance() with a separate _get_running_instance() path; Model B introduces patch files and breaks CLI commands (incorrect cli.cli.manager usage, undefined reflex_console)."
+    }
+  ]
+}

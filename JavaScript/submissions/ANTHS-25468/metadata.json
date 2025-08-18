@@ -1,0 +1,119 @@
+{
+  "hfi_id": "3dcf344d-fc32-4ae2-8fa0-4117a6664336",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "062990282a354cf4186692a0a6807ac71f181901",
+  "jira": "ANTHS-25468",
+  "root_gdrive": "https://drive.google.com/drive/folders/1MimYlS6_7Z54ByR92tpE47IQBiHfOpwd",
+  "final_codebase_link": "https://drive.google.com/file/d/1pvySYzfCMzLcPkp9FrCxlpC14hoJIPQu/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Correct modular paths under src/*, matching the refactor brief, Clear plan/execution split (queued actions; plugin_loader consumes plan), Centralized ZIP wrapper (src/native/admzip.js) and a batched ConfigStore, Straightforward, readable code with clear intent, Adequate try/catch coverage in core paths.",
+        "cons": "liteloader_api/main.js still imports admzip (ZIP duplication not fully removed), Deep src/src/* nesting (archive layout) may require a shallow move to src/*, Some console-based error logs could be normalized/typed for tests, Planner mixes Electron/UI and file ops—weak separation of concerns, main.js still imports admzip, leaving ZIP duplication in the API layer"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/LiteLoaderQQNT/LiteLoaderQQNT",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Create src/core/plugin-plan.js and src/core/config-store.js plus src/native/admzip.js. Refactor src/loader_core/plugin_loader.js to consume planned actions and central config. Refactor src/liteloader_api/main.js to use config store and remove ZIP duplication. Output only edited and newly created files in their edited or newly created form.",
+      "response_time_seconds": 785,
+      "pdf_link": "https://drive.google.com/file/d/1awViHJImo2E1t08r8hG1xp0lN8VQ2yVK/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1-iZVgsorlc2RYuvKey-i41UgHrOrHk9s?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A shows better structure with clear separation (planner, loader, native ZIP wrapper) and safer extension points, while Model B mixes file and UI logic in the planner, hurting portability and testing. Both miss by keeping admzip in main, but overall Model A aligns more with the intended design."
+    },
+	{
+      "prompt": "Refactor src/liteloader_api/main.js to remove all ZIP imports/logic; delegate installs/deletes strictly via PluginPlan + plugin_loader. Confirm all target files live under src/core, src/native, src/loader_core, src/liteloader_api. Ensure plugin_loader consumes only PluginPlan’s queued actions and reads all config via ConfigStore. Output only changed files.",
+      "response_time_seconds": 560,
+      "pdf_link": "https://drive.google.com/file/d/1HJQ2PKhKwbD0sYFShg6xDELOs4cGrv8N/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19JpJ7uypOEsHYNeYJiBI8ymwXT7zklHI?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A better follows the intended architecture with a clear planner/loader split under src/*, keeping main.js thin and testable, while Model B mixes planning with execution and sits at the repo root. Both wrongly keep admzip in main.js, but Model A is closer to the target and just needs admzip removal and proper ConfigStore routing to comply fully."
+    },
+	{
+      "prompt": "Add unit/integration tests for ConfigStore (read-through cache, default merge, batched writes, fs error handling), PluginPlan (plan add/delete/install, progress/rollback), and plugin_loader (executes queue, reports results). Mock fs/path; stub admzip. Enforce ≥95% coverage (branches included) with CI on Node 18/20/22 (ubuntu/windows). Output only new/changed test files, nyc config, and workflow.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1_GKHcfmDfXBAehrHT7TYTs_QlBcK7ahE/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ZMo22siekovb4n2z59nfzxY9QNXvVjCT?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 3,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B has better test organization with clear unit/integration splits and an isolated admzip test, aiding speed and CI targeting, while Model A verifies behaviors but groups tests less cleanly. Both lack CI workflows and coverage thresholds, but overall Model B is stronger and closer to the brief."
+    },
+	{
+      "prompt": "Introduce structured errors (typed codes), manifest validation, path traversal guards, atomic writes (tmp → rename), concurrency locks per plugin slug, and rollback on partial failure. Replace console prints with a pluggable logger interface. Add input sanitization and limits for ZIP entries. Output only changed files.",
+      "response_time_seconds": 490,
+      "pdf_link": "https://drive.google.com/file/d/1I4X3EIN5BsaslUXQCKuEvDOyNZS4hAJ9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1EFB4FH-cj7cpmR6prtQeBInOCo6UuHNh?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A focuses on transactional integrity with solid rollback and atomicity tests, directly addressing failure safety, while Model B has cleaner organization but misses deeper checks like error taxonomy, logger, schema, and ZIP guards. Both need new core modules and wiring, but A’s stronger failure coverage makes it closer to the reliability goals."
+    },
+	{
+      "prompt": "Add JSDoc (or .d.ts) for PluginPlan, ConfigStore, and admzip wrapper; expose minimal public surface. Provide DI hooks for fs and ZIP so Electron/UI concerns stay external. Finalize package.json with dual ESM/CJS exports, files whitelist, sideEffects:false, engines.node>=18. Output only changed/new files.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1d3wi_nUhGF4AOJL3z67dGk2tWEbXtSKV/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1E1B8g-mHemRC0Z2MdzM-EUkMiRspseAZ?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 5,
+        "organization_modularity": 2,
+        "interface_design": 5,
+        "error_handling": -1,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A nails the package setup with proper dual ESM/CJS exports, file allowlist, sideEffects:false, and Node ≥18, ensuring clean compatibility and tree-shaking. Model B shines on the API side with typed definitions and DI hooks but stays CommonJS-only. Overall, A is the stronger baseline, with B’s type and DI patterns worth merging in."
+    }
+  ]
+}
