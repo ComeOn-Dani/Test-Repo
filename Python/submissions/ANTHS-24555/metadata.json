@@ -1,0 +1,119 @@
+{
+  "hfi_id": "85c31347-1759-4a48-8ce0-08fef4244e09",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "1794fb920f6b050e82b4bd5cd3aa8a6cb7850f7f",
+  "jira": "ANTHS-24555",
+  "root_gdrive": "https://drive.google.com/drive/folders/1mA13Qr5pYQtIarB2VFQKiygV0wl4U140?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/11ApOtLbhGPxaxadwZvtE2KYx2MEWXCp_/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Public API is correctly aligned (tz, fmt, breaks, minor_breaks, limits, expand) with clear UTC normalization (naive→tz→UTC, aware→UTC) and consistent handling in train/transform_df.\nEdits are coherent and isolated to the right places; files changed: plotnine/scales/scale_datetime.py (major rewrite), plotnine/scales/scale_alpha.py, plotnine/scales/scale_color.py, plotnine/scales/scale_size.py—keeping surface area small and predictable.\nTimezone display is thoughtfully implemented via AutoDateLocator and ConciseDateFormatter, improving label correctness across zones and paving the way for reliable cross-TZ plots.",
+    "cons": "Breaks/labels now rely on Matplotlib instead of mizani, which may diverge from upstream behavior; consider reverting to mizani for parity or adding a compatibility layer.\nNo deprecation shim or migration notes for removed date_* params (date_breaks/date_labels/date_minor_breaks), risking breakage for existing users.\nNeeds additional unit/integration tests (limits normalization, mixed naive/aware inputs, large data) and brief docs/changelog to be fully production-ready."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/has2k1/plotnine",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add first-class, time-zone aware datetime scales: scale_x_datetime_tz and scale_y_datetime_tz with DST-safe breaks, locale-aware formatting, and smart tick density. The scales must accept naïve/aware datetimes (or pandas Series) and render correctly for any IANA zone via zoneinfo, without breaking existing scale_*_datetime behavior.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/12F0Vutj81pk9vGZLm1HSpIbLH_nQjjEI/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1wKyk_fN4iw-vEIVwkzQbfj15mMsI6Vxk?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models miss key spec items: neither guarantees DST-safe breaks via a tz-pinned AutoDateLocator + ConciseDateFormatter, and neither keeps domain math strictly in UTC with tz only at break/format time.\nModel A is closer: it roughly sketches the right pieces but deviates from the public API, lacks robust handling for ambiguous/nonexistent times, and doesn’t fully implement the limits/UTC policy.\nModel B is farther: it introduces disallowed runtime deps, applies tz during transform/training, and documents a non-spec API, making integration riskier."
+    },
+    {
+      "prompt": "Verify if it aligns exactly to the specified API (tz, fmt, breaks, minor_breaks, limits, expand) and check if all data/limits to UTC for domain math (naïve → interpret in tz → UTC; aware → UTC) are normalized.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1YaH4mx_PYNj1uUa9Iaz-rgHizP-DNXWh/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1pFf6-MLhZqeMgynq64OSKdTXBmduOax5?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is the better base: it stays closer to the intended design, keeps dependencies minimal, and requires targeted fixes (API renames, UTC-domain normalization, DST-safe locator/formatter) to reach production readiness. Model B drifts from the spec, introduces disallowed dependencies, and would need a broader redesign—making A the faster, lower-risk path to a clean, mergeable PR"
+    },
+    {
+      "prompt": "The previous attempt was a little off. Please resolve the critical issues related to alignment of the public API and normalizing to UTC for domain math. Check if a tz-pinned AutoDateLocator + ConciseDateFormatter is used.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1cDrwanK9kZjeT8BOL1mFF8gI5lnE0JBs/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1vqGJ4Yrwbj-p8NVD3f8iBzwtMNl8aT32?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed. Model A got closest but still missed key requirements (exact API with tz, full UTC-domain normalization, and a tz-pinned AutoDateLocator + ConciseDateFormatter).\nModel B drifted further from the spec (scope creep in core classes, custom wrappers instead of the required Matplotlib pair, and only partial UTC handling)."
+    },
+    {
+      "prompt": "Align the public API exactly to tz, fmt, breaks, minor_breaks, limits, expand (add tz, remove date_* aliases), wire real exports, and delete debug/temp artifacts.\nNormalize all data and limits to UTC for domain math (naïve → interpret in tz → UTC; aware → UTC), applying tz only for breaks/labels.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1a2rwFdnRV-X9hqNE11g-ld_F9oPAzDCj/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1J8L1BYzlFpGIacdG6Y5RsXJQq7EVWLeN?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B lands the right direction (adds tz/fmt, normalizes data before training, and uses tz-aware Matplotlib locators/formatters). On the other hand Model A ambitiously refactors with UTC-first training/transform and tz-aware breaks/labels, but it leaves sharp edges: limits may not be normalized reliably during init, get_breaks/label logic mixes pandas/Matplotlib in brittle ways, and—critically—it doesn’t update the datetime subclasses (alpha/color/size), so the new API can break there."
+    },
+    {
+      "prompt": "Polish the code with necessary P0 fixes to make it more production ready. Package the new feature implementation in a complete project.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1B_t6n41T7MiiqDh0YSXdgtZvYR5sH16j/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Ejg5ETJ2fIS2c9qdEspGixC-Oaov9swc?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is closer to plotnine/mizani’s design, has coherent UTC normalization. Model A isn’t production-safe yet due to structural risks (limits property override, Matplotlib-driven breaks/labels that bypass mizani)."
+    }
+  ]
+}

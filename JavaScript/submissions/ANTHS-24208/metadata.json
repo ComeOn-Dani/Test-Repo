@@ -1,0 +1,119 @@
+{
+    "hfi_id": "731b021f-a2d3-4cad-adf8-6bdf46467314",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "5697ae5187746c24732e62cd625f3f83004a44ce",
+    "jira": "ANTHS-24208",
+    "root_gdrive": "https://drive.google.com/drive/folders/1PcHTJXLjv-JM3FNCY78p7orYOKGAm5ZR?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1kzQK3gB03M3zmG1McXGTM70_bd3Ej_DB/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Introduced a coherent factory architecture for modes: a single createMode(config) with MODE_DEFAULTS and thin wrappers (createStringMode/createNumberMode/createTitleMode/COMMENT/SHEBANG), which reduces duplication and normalizes options; grouped the file into clear sections (constants → helpers → factories → exports) improving navigability. Centralized error handling via an internal ModeError(code, message, context) and validateModeConfig(config); early validation replaced scattered try/catch and console.* usage, making failures uniform and easier to trace. Consolidated regex usage behind a registry (PATTERNS/REGEX_PATTERNS) and a memoized getRegex(key, source, flags) to avoid recompilation and keep flags consistent; common literals (BACKSLASH_ESCAPE, shebang, doctag, regexp char-class) were routed through the cache. Preserved legacy exports (MATCH_NOTHING_RE, IDENT_RE, UNDERSCORE_IDENT_RE, NUMBER_RE, C_NUMBER_RE, BINARY_NUMBER_RE, RE_STARTERS_RE) so public API remains intact. Added targeted helpers like positionValidator for shebang and extracted doctag/natural-language detectors to keep COMMENT creation self-contained. Supplemented with unit-style scaffolding (regex cache and validator tests) and a repo reorganization narrative that clarifies the intent of each change.",
+        "cons": "At points, the surface area was widened by exporting internals such as _getRegexCacheStats/_clearRegexCache and additional helper modules (mode_factory.js, mode_validator.js, regex_cache.js), which conflicts with the requirement to preserve the exact public API. Several validations became stricter (e.g., END_SAME_AS_BEGIN throwing when no capture group; validateModeConfig enforcing types) and could change failure timing or messages—risking test breakage unless message parity is proven. Some naming/registry inconsistencies (e.g., DOCTAG_LOOK vs DOCTAG_LOOKAHEAD) and mixing string vs RegExp sources/flags may subtly alter matching semantics; the default of empty flags in the cache can diverge from prior behavior if flags were implicit elsewhere. The repository build steps were asserted rather than verifiably integrated (e.g., attempted CHANGES.md replacement failed in logs), and there’s no evidence that existing tests were executed and passed post-refactor. A few long explanatory comments and change logs drift from the prompt’s 'concise and purposeful' guidance, and no reproducible benchmark was added to substantiate the performance claims from memoization."
+    },
+    "worker_id": "chuluunbayar.r@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/highlightjs/highlight.js",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the modes.js file in src/lib/ to improve its maintainability and performance. Consolidate redundant regex patterns and modes, isolate mode creation logic, and optimize error handling to eliminate duplication. Organize the file for better readability and extendability, ensuring all existing functionality and tests remain intact.",
+            "response_time_seconds": 462,
+            "pdf_link": "https://drive.google.com/file/d/1WWsANMfik7EmzqbwEsq21rLhcDc5ZIRW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/17TycfReh293HbXhgzQo-T6Tc0nBmUONC?usp=drive_link",
+            "issue_type": "other",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 2,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 1,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B delivers a clean, single-file refactor with clear sections (constants/helpers/factories), consolidated regex patterns, and focused factories (e.g., COMMENT, createStringMode, doctag) while preserving the public API surface. It avoids extraneous exports and console noise, making it more merge-ready and better organized. Model A goes deeper on robustness (RegexCache, validateModeConfig, safeCreateMode) and reduces duplication, but widens the API with additional exported helpers and adds console.* calls; its output is interleaved with environment setup/test narration, which hurts review readiness and interface minimalism. In short: A is slightly stronger on defensive logic and error handling; B is notably better on organization, interface discipline, and overall PR readiness."
+        },
+        {
+            "prompt": "Centralize and de-duplicate error handling in src/lib/modes.js: add a small internal ModeError(code, context) + validateModeConfig(config) and replace scattered try/catch and console.* calls with early validation and uniform throws; keep messages and behavior identical to today so all existing tests still pass and do not widen the public API.",
+            "response_time_seconds": 267,
+            "pdf_link": "https://drive.google.com/file/d/1pqo45jwukG4OsyJecDcTXpW9A2naGJ8Z/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1E3hsQr4OjQSLcPuWsoJeerBs6Max8PaU?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 7,
+                "documentation": 5,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is the clear winner. It introduces a proper internal ModeError class with (code, message, context), a validateModeConfig gate, and a small createSafeMode wrapper, then routes factories through these—achieving centralized, uniform throws without widening the public API. Model A repeatedly does throw ModeError (a single shared Error instance), which discards context and is incorrect; it also drags in many extra exports (logger/regex helpers, etc.), effectively widening the public surface and mixing narration/build logs with code. Both add early validation that could change failure timing; for merge-readiness, B still needs to ensure error messages exactly match current behavior to keep tests green, but A’s singleton-Error throws and broadened exports are blocking issues."
+        },
+        {
+            "prompt": "Consolidate and memoize all regex usage: introduce a tiny getRegex(key, source, flags) cache/registry and replace duplicated literals (doctag, comment, string, number, identifier, whitespace, etc.); ensure flags are consistent, avoid re-compilation hot paths, and handle invalid patterns by failing fast via ModeError—no behavior changes, just DRY + perf.",
+            "response_time_seconds": 289,
+            "pdf_link": "https://drive.google.com/file/d/1mCIoKXuSzQixlFzi2y5B51mkPXFHn55_/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1mjkm5zuAUeTYuqLujrtvpdNmq6LKOO3z?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is a clear winner in terms of consolidating regex patterns and introducing a caching mechanism. It improves performance and maintains behavior without unnecessary duplication. Model A lacks proper error handling integration, uses redundant regex definitions, and does not implement a proper memoization system for regex patterns. While Model B keeps the logic clean and centralized, Model A falls short on DRY principles and scalability. Model B is more production-ready with the improved organization and handling of regex caching."
+        },
+        {
+            "prompt": "Tighten the mode-creation layer: make every mode go through a single pure factory path (createMode(config) + thin createXMode wrappers) with a consistent config object and shared defaults; remove dead code, align naming, and group sections (constants → helpers → factories → exports); preserve the exact public API and keep comments/JSDoc concise and purposeful.",
+            "response_time_seconds": 165,
+            "pdf_link": "https://drive.google.com/file/d/1nO4Fvfai8BnRD3E-EKB86zU8z9Dvg8Ef/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1lxBrwTgVYtZM5X-fM78ejc3smrqeP1Tw?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B excels at centralizing mode creation through a unified factory path (e.g., createMode(config)) and reduces complexity by cleaning up dead code, aligning naming conventions, and organizing sections logically (constants, helpers, factories). The code structure is more modular and scalable. It adheres to the prompt's focus on maintainability and readability. Model A also addresses some of these goals but lacks consistency in naming and a clear, single factory path. Model A's organization is less coherent, with mixed sectioning and redundant code that could make future updates difficult."
+        },
+        {
+            "prompt": "Can you build the codebase with new features, and provide the full repository with new features and changes and write list of all file paths that were changed in this process updated/added.",
+            "response_time_seconds": 581,
+            "pdf_link": "https://drive.google.com/file/d/1t0tG6s7n5qMj7bEi2696rMOLnFsPABh7/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/13VyC0GZCqw0oeTkrkvrEbhcCiMB6x7sB?usp=drive_link",
+            "issue_type": "other",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 7,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B effectively addresses the task by building a comprehensive repository that includes all new features, optimizations, and clear documentation. The new file paths are outlined, and the code is organized into separate modules for maintainability and performance improvements. It includes key features like enhanced regex handling, mode creation improvements, and better error handling, all while maintaining backward compatibility. Model A's implementation lacks this level of organization and fails to provide as comprehensive a change log or detailed feature implementation, making Model B the clear winner."
+        }
+    ]
+}

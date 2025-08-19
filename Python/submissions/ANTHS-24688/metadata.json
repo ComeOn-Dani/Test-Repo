@@ -1,0 +1,119 @@
+{
+  "hfi_id": "60f966b7-d4bd-45f9-a9cf-36baed07f84e",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "7025fc0de2328abf56d0da7de72f49481436f5f8",
+  "jira": "ANTHS-24688",
+  "root_gdrive": "https://drive.google.com/drive/folders/1zAK08z9v2ZxBBSo2gSiPD_o-fPy9H0cE?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1It5qrFcLFdHazdN-4OGHaMSQU6zOO3oK/view?usp=sharing",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "1. The model effectively resolved issues when they were clearly described in the prompt — for example, it corrected the missing space in nutrition values ('10.0 g' instead of '10.0g') in NutritionHelper.format_nutrition_value, which had been causing test_calculate_nutrition_per_serving to fail.\n2. It delivered a well-structured, modularized refactor of recipe_scrapers/_utils.py, splitting concerns into focused utility classes such as TimeParser, UrlParser, and NutritionHelper while preserving the public API, eventually passing all 79 related tests in later iterations.",
+    "cons": "1. It often did not produce a fully correct or prompt complete solution in the first attempt — such as in the initial _utils.py refactor, where unit abbreviation mismatches ('grams' vs 'g') and range parsing errors persisted across multiple iterations.\n2. In some cases, fixes were applied too narrowly, leaving related failing tests unaddressed — for example, after fixing the spacing issue in calculate_nutrition_per_serving, extract_unit was still returning the abbreviated form instead of the required long-form unit name, causing nutrition helper tests to continue failing."
+  },
+  "worker_id": "vidhant.m@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/hhursev/recipe-scrapers",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor recipe_scrapers/_utils.py into smaller modules to improve readability, maintainability, and performance while preserving all existing external behavior and public API. The file currently mixes unrelated concerns like time parsing, yield parsing, string normalization, HTML processing, URL parsing, and nutrition data handling, with large multi-responsibility functions such as get_minutes() and complex logic in functions like get_yields(). Create a new recipe_scrapers/utils/ module containing focused classes, mapping each existing function to an appropriate class method. Break large functions into smaller, testable methods with type hints and input validation, optimize regex patterns, and remove redundant operations. Update _utils.py so existing public functions (get_minutes(), get_yields(), get_nutrition_keys(), etc.) delegate to these new class methods without changing signatures or return values. Ensure all current tests pass unchanged, add dedicated unit tests for the new classes with 90%+ coverage, benchmark performance, and update documentation to reflect the new structure. Give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1cLBqL2zs4xKUfo1kNrYjzrn5htlmCABi/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1ujZVRfHvvaqucPotTUmG042LkuXq7WcX?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B is slightly better than Response A due to stronger test coverage for the refactored recipe_scrapers/_utils.py. It passed 59 out of 66 tests, covering both the original utils tests and the new modular utils tests. The 7 failures in Response B relate to incorrect yield type detection, broken range parsing, incomplete HTML script tag removal, negative parsing of range numbers, incorrect acceptance of FTP URLs, lack of path case normalization, and mismatched unit abbreviations in nutrition calculations. Response A, on the other hand, passed 45 out of 60 tests, covering a mix of original utils and related helper tests. Its 15 failures include problems with metadata handling, nutrition calculations, string normalization, URL processing, and yield parsing. Hoowever, both responses are incomplete and fail to address the prompt."
+    },
+    {
+      "prompt": "There are 7 failing tests in the refactored recipe_scrapers/utils/ module without changing any public API or breaking compatibility. Address the following:\nReturn \"4 dozen\" for \"4 dozen cookies\"; don’t convert to \"4 cookies\".\nFor \"4-6 servings\", extract the upper bound and return \"6 servings\" instead of \"0 servings\".\nFully remove <script> and <style> tags (including contents) in HTML cleaning.\nExtract only absolute numbers (e.g., \"4 -6 1.5\" → [4.0, 6.0, 1.5]).\nAccept only http/https URLs, rejecting ftp, file, etc.\nNormalize URL scheme/host to lowercase; preserve case in path/query.\nReturn \"10.0 g\" instead of \"10.0 grams\" for nutrition values.\nApply fixes within the refactored class methods. Keep _utils.py as a delegate layer, preserve modular structure, avoid circular imports. Give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 330,
+      "pdf_link": "https://drive.google.com/file/d/1N98eEgi6HbTh2QteTJAd2lxWZ0StENEu/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1apFuFJq0G27OCDlPxT2SEgvwNBwr_kv9?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than Response B due to having broader test coverage for the refactored _utils.py. Response A passed 73 out of 77 tests, covering both the main _utils.py tests and an extensive set of modular utils tests across multiple components, including time parsing, yield parsing, string normalization, HTML processing, URL parsing, nutrition handling, inspection utilities, and general data utilities. Its 3 failures involve a case sensitivity issue in URL path normalization, a mismatch between unit abbreviations (“cal” vs “calories”), and a spacing issue in nutrition value formatting (“15.0 g” vs “15.0g”). Response B passed 63 out of 66 tests, covering the original utils tests and modular utils tests. Its three failures are similar in nature but slightly narrower in scope: a case sensitivity issue in URL path normalization, a unit formatting difference (“10.0 grams” vs “10.0 g”), and the same spacing inconsistency in nutrition value formatting. Overall, both responses are incomplete."
+    },
+    {
+      "prompt": "Still there are 3 failing tests in the modular recipe_scrapers/utils/ codebase. These failures relate to formatting and case normalization:\nUpdate UrlParser.normalize_url to also lowercase the URL path.\nModify NutritionHelper.extract_unit to standardize calorie unit extraction by returning 'calories' instead of 'cal'.\nFix NutritionHelper.format_nutrition_value to eliminate the space between numeric values and units.\nFix this without altering the public API or breaking compatibility. Apply these adjustments within the existing refactored class methods while maintaining the modular structure and delegation through _utils.py. Ensure all tests now pass. Give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 310,
+      "pdf_link": "https://drive.google.com/file/d/1FOyeMwnaiNrf-s1tFVuYzCnmXqBZdefX/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1WcWnzvQ4hHxqznngZCnTzc4qFaPuZqig?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than Response B as it delivers broader test coverage for the refactored _utils.py. Response A passed 77 out of 79 tests, covering core _utils.py tests, modular utils tests, and related utility tests. Its only failures were in the nutrition helper functionality: one due to a missing space in a formatted nutrition value (“10.0 g” vs “10.0g”) and another due to a unit abbreviation mismatch (“grams” vs “g”). Response B passed 71 out of 75 tests, covering main utils tests, modular utils tests, nutrition order tests, JSON order tests, and main methods tests. It failed four tests in total : three in nutrition helper functionality and one in main methods — indicating slightly weaker alignment with the refactored _utils.py scope. Overall, both responses are incomplete."
+    },
+    {
+      "prompt": "There are 2 failing tests in NutritionHelper, fix these tests without changing public API, file structure, or other behavior. Update calculate_nutrition_per_serving to always insert exactly one space between the numeric value and the unit symbol (e.g., \"10.0 g\" not \"10.0g\"), and update extract_unit to return the canonical plural long-form unit name (\"grams\" not \"g\"), using a proper abbreviation to-long-form mapping. Apply changes only in the nutrition related utils files, keep all other logic and tests unchanged. Give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/15xJ2hAkT9oYKImdSzQ1s4I4PSsxOVxcf/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1XCUFuiZNcWMlj2ZrmQsIlN37cw20HCVH?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B is slightly better than Response A due to having better test coverage for the refactored _utils.py. Response B passed 75 out of 77 tests, covering core utils tests, modular utils tests, and additional related tests tied to _utils.py. Its two failures include a unit format mismatch in nutrition helper output and a missing test data file in main methods testing. Response A passed 73 out of 75 tests, covering core _utils.py tests, modular utils tests, and a small set of additional tests including JSON order, nutrition order, and main methods. Its two failures were a unit format mismatch in nutrition helper output (expected “10.0 g” but got “10.0 grams”) and the same missing test data file in main methods testing. Since both responses still fail to resolve the issue described in the prompt, neither fully meets the requirements."
+    },
+    {
+      "prompt": "Still 1 test is failing in TestNutritionHelper.test_calculate_nutrition_per_serving- Because of unit format mismatch (Expected: \"10.0 g\"; Actual: \"10.0 grams\"), fix this test and do not make any unnecessary changes in the codebase. Apply changes only in the nutrition related utils files, keep all other logic and tests unchanged. Give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 210,
+      "pdf_link": "https://drive.google.com/file/d/19vXJLYzoq_an3mTegzMCVfYp3LBkJEz3/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1lIVouAFM3Z3zTULVErUEKpw308Rd0s0n?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Response A is slightly better than Response B because it delivers a stronger refactored implementation of recipe_scrapers/_utils.py. Both responses have passed all 79 tests related to _utils.py, making them equally comprehensive in terms of functionality. Response A’s test coverage includes: main utility functions (10 tests), modular utility classes (56 tests), JSON key ordering (1 test), nutrition key ordering (1 test), and grouping utilities (11 tests). Response B’s coverage is identical, with the same distribution across these categories. While both adhere fully to the prompt and meet its requirements, Response A is preferred for the quality of its refactoring work."
+    }
+  ]
+}

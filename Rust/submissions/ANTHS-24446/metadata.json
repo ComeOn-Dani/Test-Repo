@@ -1,0 +1,100 @@
+{
+    "hfi_id": "840f61e2-945c-4d93-a8ce-6dec07bd413f",
+    "task_type": "rework",
+    "language": "rust",
+    "interface": "pr_writer_rust_v2",
+    "starting_commit_hash": "f815fceb4e73a3ac13037b2a56450e8fb486e626",
+    "jira": "ANTHS-24446",
+    "root_gdrive": "https://drive.google.com/drive/folders/1dl6oABM66bOVEkFPifk7Ksa801o3tlZ0?usp=sharing",
+    "final_codebase_link": "https://drive.google.com/file/d/16MlvrLVl6t3q_d5TYzONR1T5iTtGI4XZ/view?usp=sharing",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Response A was stronger overall in 3 out of 4 interactions, delivering correct and complete implementations that aligned with requirements. It featured clear, descriptive naming, consistent terminology, adherence to CLI conventions, and well‑placed modular changes. Documentation was thorough, with man‑page, README, and CLI help updates plus concrete usage examples. Most PRs from A were merge‑ready with minimal reviewer work. Response B’s main strength was in Interaction 2, where it implemented the required config.throttle linkage exactly as specified.",
+        "cons": "Response A missed the required config.throttle() wiring in Interaction 2 and could have added stronger validation for invalid debounce values; some documentation was a bit verbose. Response B was incomplete in most interactions, often missing doc updates, default value changes, or examples. It also showed less attention to naming/help‑text consistency and had lower merge‑readiness in the majority of turns."
+    },
+    "worker_id": "kunal.j@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/watchexec/watchexec",
+        "codebase_category": "small",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Feature: Add --debounce CLI flag to control debounce interval\n\nBackground:\nDevelopers using watchexec may want to fine-tune the responsiveness of triggered commands when files change in rapid succession (e.g., when saving multiple files at once). A configurable debounce interval improves control over event batching and reduces redundant executions.\n\nRequirements:\n\nAdd a --debounce <milliseconds> flag to the watchexec CLI.\n\nDefault debounce interval should remain as current behavior (e.g., 500ms).\n\nDebounce should apply globally to all watched paths.\n\nDocument the new CLI option in the README and --help output.\n\nTechnical Considerations:\n\nIntegrate with the current event coalescing logic.\n\nMinimal performance impact when debounce interval is long or short.\n\nBackward compatible with existing configurations.\n\nIMPORTANT INSTRUCTIONS TO FOLLOW NOW AND IN FOLLOW UP PROMPTS:\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+            "response_time_seconds": 1140,
+            "pdf_link": "https://drive.google.com/file/d/1QpEB6C675K6eXi2CG8iWkBrSTQSoJEVB/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1bS_UJ9bGUxN712pxS1Yv7n5CBOqTwbAz?usp=sharing",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 7,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Response B fulfilled the feature request by correctly modifying the default debounce interval to 500 ms, updating supporting documentation, and ensuring the feature remains backward compatible. Response A did not update the default and thus did not meet the requirement completely."
+        },
+        {
+            "prompt": "please implement the requiement correctly : Default debounce interval should remain as current behavior (e.g., 500ms).\nDebounce should apply globally to all watched paths.\n",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/13xtOh2DlWNP0vmp2uV9NiAnGy3XZOxjH/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1JK9fq3nc4U9C-ZgwPfCJATTDAf0GqNsP?usp=sharing",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 6,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Response A located the `debounce` field and attempted to update the default from 50ms to 500ms, but lacked comprehensive documentation updates and did not fully ensure discoverability in the CLI help and main README. It also did not add example usages, meaning additional reviewer work was needed before merge.\n\nResponse B not only updated the default value in `EventsArgs` to 500ms, matching the requirement, but also improved inline documentation, updated `README.md` feature list, expanded the CLI README with a new 'Advanced options' section containing relevant examples, and ensured the change was backward-compatible and globally applied. This made the code ready to merge without further changes.\n\nChose Response B for balanced correctness, clarity, organization, and production readiness."
+        },
+        {
+            "prompt": "please implement the requirement correctly: \n- Keep the default debounce value at the project’s current behavior (50ms) and do not change code semantics. \n- Ensure --debounce applies globally to all watched paths via the existing config.throttle(args.events.debounce.0) plumbing. \n- Improve production-readiness by:\n  1) Adding unit-level coverage for TimeSpan parsing (unitless ms, “ms”, “s”, long spans) and rejecting/guarding 0 durations where discouraged.\n  2) Adding CLI help and README examples for typical values (50ms default, 100ms, 500ms, 1s, 5min), with a short rationale when to choose each.\n  3) Verifying manpage (doc/watchexec.1.md) shows -d/--debounce with the correct default and examples; update if missing.\n  4) Ensuring no duplicate or conflicting defaults across code, manpage, and READMEs.\n  5) Running a quick self-audit: grep for hardcoded “500ms” and “50ms” to confirm only the intended default is documented; list the updated files.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1rrOPqVmeDMBkqa9cIy4WiYZBKDkZg6y4/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1gEC7IfujXi4yBZwIFJ0yS03GRW2YDy4k?usp=sharing",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 0,
+                "error_handling": 0,
+                "documentation": 0,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Response A correctly preserved the existing 50 ms default as required, ensured --debounce still applied globally, implemented comprehensive TimeSpan unit tests (unitless, ms/s, long spans), added guards for discouraged 0 durations, and cleaned up CLI/README/manpage docs with consistent example values. Response B incorrectly changed the default to 500 ms (breaking backward compatibility), introduced conflicting documentation, and missed proper zero-value guard logic. Therefore Response A is preferred across all axes."
+        },
+        {
+            "prompt": "Enhance your previous implementation by:\n1. Connecting the parsed `--debounce` value in `EventsArgs` to the watcher in `config.rs` via `config.throttle(args.events.debounce.0)`.\n2. Keeping the CLI flag definition and documentation you already wrote.\n3. Verifying the manpage, README, and CLI help show the correct default (50 ms) and examples.\nDo NOT remove or alter unrelated functionality.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1WXSqV1izI4gq2O9v823Th_854OhxFqw7/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1w80WvN0xguDI5CUIZhI743-sV72ZSvTt?usp=sharing",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Response A left debounce unconnected; Response B correctly used config.throttle(args.events.debounce.0) in the right place — chose B."
+        }
+    ]
+}

@@ -1,0 +1,81 @@
+{
+  "hfi_id": "8e97df02-9be2-466b-a284-f4a8569afd27",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "ddc5468b01bd97cbf185756446ce60a25c8d69e0",
+  "jira": "ANTHS-25608",
+  "root_gdrive": "https://drive.google.com/drive/folders/1LoYkoz6UXRviSrLBCZ-RHMawJCaG6Our?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1fhKuNWXzbjHxfegcz7hiAot72YEcQNyf/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/foundry-rs/foundry",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "The model showed a solid understanding of the architectural intent behind your prompt. It successfully scaffolded a provider trait, adapters, cache, retry, and circuit breaker, and even drafted CLI/config integrations. Its responses were detailed, structured, and file-specific when prompted, which demonstrated good alignment with your request for precision. It also correctly identified areas requiring acceptance tests and provided actionable, file-level guidance to complete missing parts.",
+    "cons": "Despite scaffolding, the model struggled with end-to-end integration. It often left the core refactor (fork.rs) partially untouched or duplicated logic into new files instead of consolidating, leading to incomplete wiring. It repeatedly skipped acceptance tests, even though they were part of the original prompt. When issues like cyclic dependencies arose, the model produced long, sometimes overwhelming prompts that eventually triggered “prompt too long” errors, stalling progress. Overall, the code quality was conceptually strong but practically incomplete, requiring multiple iterations to address gaps."
+  },
+  "prompts": [
+    {
+      "prompt": "Please merge the split compressed files (foundry-src.tar.xz, foundry-git.tar.xz) back into a single archive\nand then extract it so that you can restore the original foundry/ folder exactly as it was before splitting.\n\nProvider-agnostic fork engine with hot cache & reorg simulation\nThe current fork backend is tightly coupled and lacks robust reorg tooling; decoupling boosts reliability and scale. Refactor crates/anvil/src/eth/backend/fork.rs to a provider-trait design, add adapters/circuit-breaker/cache modules in crates/common/src/provider/{mod,adapter,retry,cache}.rs, surface config in crates/config/**, and add CLI flags in crates/cli/src/cmd/anvil.rs for provider selection, cache size/TTL, and --force-reorg.\n\nImplementation\n\nDefine Provider trait (getBlock, getState, getCode, getTx, batch); implement HTTP/IPC/Alchemy/Infura adapters.\n\nAdd an LRU+TTL hot cache for accounts/storage/code/receipts with prefetch of next N blocks.\n\nImplement shadow-fork and --force-reorg <depth> rebase over snapshot boundaries.\n\nAdd retry with jitter and a circuit breaker for persistent 5xx.\n\nTests & acceptance\n\nDeterministic replay: equal state roots over 1k blocks across providers.\n\nForced reorgs keep state/receipt invariants; no stale cache leaks\n\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1E6xmbGVk-1PCmEsaKHrlAn1b93kvPWOM/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1ZDxA64ZqpSZRErG48K7NuCaL7qaCbFuu?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 3,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B implemented a solid provider layer (trait, adapter, cache, retry, circuit breaker), along with config and CLI flags, and drafted a provider-agnostic fork engine. However, integration is incomplete: fork.rs remains unchanged, the new engine isn’t wired in, reorg flags aren’t connected, and acceptance tests are missing."
+    },
+    {
+      "prompt": "Complete the missing parts from the provider-agnostic fork engine refactor:\n\n1) In crates/anvil/src/eth/backend/fork.rs:\n   - Replace all alloy::Provider usage with the new Provider trait from crates/common/src/provider/traits.rs.\n   - Remove fork_new.rs and fold its logic into fork.rs so the provider-agnostic engine becomes the active backend.\n\n2) In crates/anvil/src/cmd.rs and crates/config/src/fork.rs:\n   - Ensure CLI flags (--force-reorg <depth>, --fork-cache-ttl, --fork-cache-prefetch, --provider) are parsed, stored in ForkConfig, and passed into the active fork engine in fork.rs.\n\n3) In crates/anvil/src/eth/backend/fork.rs:\n   - Implement --force-reorg <depth> and shadow-fork rebase. Ensure the hot cache (from crates/common/src/provider/cache.rs) invalidates and rewinds correctly across reorgs.\n\n4) In crates/anvil/tests/ or crates/test-utils/**:\n   - Add acceptance tests:\n     a) Deterministic replay over 1000 blocks using different providers (HTTP vs IPC vs Infura/Alchemy) must yield equal state roots.\n     b) Forced reorg must preserve state/receipt invariants and not leak stale cache entries.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1Xhz9LIu9sjb359hNDyOLAVliKXHw-dqu/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/16Y3wF_WrCznTOQ8s5UTmvT3EKLRTZ0G8?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivered an integrated refactor: fork.rs is provider-agnostic, provider infrastructure with cache and retry is in place, and config/CLI flags are wired through anvil/src/cmd.rs. The main gap is testing—acceptance tests for 1k-block deterministic replay, forced-reorg invariants, and stale-cache prevention are missing. Otherwise, the structure and implementation align well with the prompt."
+    },
+    {
+      "prompt": "Add missing acceptance tests:\n\n1) crates/anvil/tests/it/deterministic_replay.rs\n   - Replay 1000 blocks with HTTP, IPC, Alchemy, Infura providers.\n   - Assert equal state roots.\n\n2) crates/anvil/tests/it/reorg_invariants.rs\n   - Use shadow fork; trigger --force-reorg <depth>.\n   - Assert state/receipt invariants and no stale cache from provider/cache.rs.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1ISBA25JSKNWzFC4si4rAZa98wH3o2LJg/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/13qpOxLQ2JUA0YC-Pu90raWM8nulapped?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models failed to deliver a fully functional implementation. Model B attempted the changes but produced no fruitful results—only minimal modifications were made, falling short of the expected scope."
+    }
+  ]
+}

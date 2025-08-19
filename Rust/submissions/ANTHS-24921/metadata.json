@@ -1,0 +1,62 @@
+{
+  "hfi_id": "dddc3c19-8815-4995-b1cd-555c97cc6758",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "cd972977e7a8234e62c7ba8bd4d4ec1da208e576",
+  "jira": "ANTHS-24921",
+  "root_gdrive": "https://drive.google.com/drive/folders/1wf2p5zfDVok5lBxbFUR2HOAVytEAkfow?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1iRV1JXjLlp6JRDzYhnkwh5_unaaMyjm_/view?usp=sharing",
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_implementation",
+  "repo": {
+    "repo_link": "https://github.com/tokio-rs/mio.git",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "final_comment": {
+    "pros": "Fully meets all functional requirements from the prompt, including CLI flag, edge-triggered registration, platform compatibility, and proper flag propagation.\nCorrectly implements ET-safe I/O handling, including draining loops for accept, read, and write operations until WouldBlock.\nMaintains consistency with tcp_server.rs patterns, preserving the edge bit on re-registration and aligning error handling.\nStrong documentation with clear usage examples, inline explanations, and informative console output.\nProduction-grade code quality: robust error handling, no panics, proper cleanup, and adherence to Rust best practices.",
+    "cons": "Minor documentation gap: could briefly explain why connections initially register with WRITABLE interest.\nPerformance implications of ET mode could be noted more prominently for user awareness.\nOptional improvement: richer error context (e.g., anyhow::Context) and metrics for monitoring in production."
+  },
+  "prompts": [
+    {
+      "prompt": "Feature – Edge-Triggered Mode Toggle\nBackground:\nMio currently defaults to level-triggered event notification in its examples and many consumers. However, edge-triggered mode (OS-specific via Poll::registry() with flags) can provide more efficient event handling, especially in high-performance applications. This task adds an explicit toggle for edge-triggered mode, giving users control over the event notification behavior.\nRequirements:\nCLI Flag Implementation: Introduce a --edge-triggered (boolean) option in example binaries or the API config using a CLI parsing library like clap or structopt.\nEdge-Triggered Behavior: When the flag is enabled, register interest with Interest::READABLE.edge() (or chain .edge()).\nDefault Behavior: If the flag is not set, continue using the default level-triggered behavior.\nPlatform Compatibility: Ensure compatibility across supported platforms (e.g., Linux epoll, BSD kqueue).\nCross-Platform Warnings: If the flag is enabled on unsupported platforms, warn the user using trace! or a similar logging mechanism.\nDocumentation: Provide clear documentation explaining the difference between edge and level-triggered modes, including performance implications and usage examples.\nTechnical Considerations:\nFlag Normalization: Use Interest::READABLE.edge() chained in the event registration logic when the flag is enabled.\nPlatform Checks: Implement runtime detection or compile-time checks to identify unsupported platforms.\nError Handling: Log warnings on unsupported platforms when the edge-triggered mode is activated.\nAdditional Instructions:\nAfter making changes, provide a downloadable .tar archive containing all new modifications, ensuring the /target directory is deleted to keep the archive size manageable. Do not delete the .git directory.\nCommit changes at logical points for clear and traceable version history.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/18dYDgEX7oc9TlNhxlU_XmLyefGHL2P9d/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1t4mGrkdE39d-ROvPfIOcz59qRKdFblBN",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A provides a more comprehensive and production-ready implementation compared to Model B. It uses clap with detailed flag documentation and supports additional configurable options like --address, making it more flexible. Platform compatibility is thoroughly checked, with warnings logged for unsupported platforms, such as Windows, using log::warn!. The documentation is extensive, covering platform support, performance implications, migration guides, and debugging tips. Additionally, Model A has better code quality with clearer method names, thorough test coverage, and inline documentation. In contrast, Model B has basic flag implementation, lacks platform compatibility checks, and doesn't provide warnings for unsupported platforms. Its documentation is minimal, missing key elements like a platform support table or performance benchmarks. While Model B works, it lacks the robustness and clarity that Model A offers, especially in platform support and documentation. Model A is the preferred choice for a well-rounded and production-ready solution."
+    },
+    {
+      "prompt": "Update tcp_listenfd_server.rs so that the --edge-triggered flag is fully functional. Ensure the listener and all accepted connections are registered with edge-triggered interests when the flag is set, and that the flag is passed through all relevant functions and call paths. Make the accept loop and read/write handlers edge-triggered safe by draining until WouldBlock. Preserve the edge bit during any reregistration or interest updates, and keep behavior consistent with tcp_server.rs. Remove any mixed LT/ET behavior so that all sockets match the selected mode.After making changes, provide a downloadable .tar archive containing all new modifications, ensuring the /target directory is deleted to keep the archive size manageable. Do not delete the .git directory.\nCommit changes at logical points for clear and traceable version history.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1VoX_tMW39eV4ZM7WQw5zMZuvduhXCQJz/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1jqZ3vNTmpgVFRQDC3V18CjjleIbrHfo4",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivered a fully correct, production-ready edge-triggered implementation. It not only added the CLI flag, proper interest registration, and flag propagation, but also handled all edge-triggered semantics correctly—most importantly, adding a write-draining loop so data is written until WouldBlock. It also improved error handling consistency and documented the reasoning behind ET behavior. Model B implemented the basics—flag parsing, listener/connection registration, and flag threading—but missed the critical write-draining requirement, leaving the write handler unsafe under ET. In short, Model A recognized that accept, read, and write must be drained in ET mode, while Model B assumed writes didn’t need changes. Given the completeness, correctness, and extra polish, I would choose Model A for production."
+    }
+  ]
+}

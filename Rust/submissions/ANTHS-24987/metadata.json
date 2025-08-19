@@ -1,0 +1,119 @@
+{
+  "hfi_id": "d517c941-57e0-446f-b89e-b0ca033a8cca",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "6f864e47ed7c3e548cbe715b8d28041f32ec6e43",
+  "jira": "ANTHS-24987",
+  "root_gdrive": "https://drive.google.com/drive/folders/111E7b179qDc_xJ-zcFqCRUUTrbcTe-Cn?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1znTDwj8srqakqMv0asiuiuz-qaLhPmwo/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/rust-lang-nursery/lazy-static.rs",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "The work successfully implemented ordering = \"SeqCst\" with proper atomic fences in inline_lazy.rs and core_lazy.rs, introduced a dedicated #[cfg(__ORDERING_SEQCST)] flag, and improved macro parsing to reject invalid or non-literal values. Criterion-based benchmarks were added and integrated into CI, and test coverage expanded with compile-fail, macro expansion, unit, and stress tests, all while preserving backward compatibility.",
+    "cons": "several trybuild .stderr snapshots became outdated due to compiler message changes, requiring manual updates. Early versions relied on cargo features instead of the cfg flag, Criterion benches in CI were initially not executed, and some test enforcement gaps needed later fixes. Minor deviations from the original plan also caused extra adjustments to align with requirements."  
+  },
+  "prompts": [
+    {
+      "prompt": "Enhance thread-safety by allowing users to opt into stronger atomic ordering guarantees (SeqCst) for pointer publication in both inline_lazy.rs and core_lazy.rs.\nExtension:\nAdd an optional ordering = \"SeqCst\" parameter to lazy_static! so generated init code emits atomic::fence(SeqCst) instead of the default Acquire/Release ordering.\nCurrent State:\n    • src/inline_lazy.rs and src/core_lazy.rs use std::sync::Once or spin::Once (Acquire/Release).\n    • src/macros.rs does not parse or honor any ordering parameter.\n    • No tests, benchmarks, or docs around ordering semantics.\nProposed Enhancement:\n    1. Macro Parameter\nExtend src/macros.rs to parse an optional , ordering = \"SeqCst\" argument on lazy_static!.\n    2. Conditional Fence Emission\nIn src/inline_lazy.rs and src/core_lazy.rs, branch on a generated __ORDERING_SEQCST cfg flag to emit atomic::fence(SeqCst) before and after initialization; otherwise retain Acquire/Release.\n    3. Validation & Measurement\nProvide compile-fail tests, unit tests for macro expansion, concurrency stress tests, and Criterion micro benchmarks.\nBackward Compatibility:\n    • Default behaviour remains unchanged when ordering is omitted.\n    • Existing code using lazy_static! without ordering must continue to compile and behave identically.\n    • The new ordering parameter is purely additive.\nImplementation Requirements:\n    • Cargo Feature: Add a feature seqcst-ordering in Cargo.toml.\n    • Macro Parsing: Update src/macros.rs to accept ordering = \"SeqCst\", emit a #[cfg(__ORDERING_SEQCST)] flag.\n    • Fence Logic: Wrap fences in src/inline_lazy.rs & src/core_lazy.rs with #[cfg(__ORDERING_SEQCST)].\n    • Tests & Benches:\n        ◦ tests/order_macro.rs & tests/order_unit.rs for compile-fail and expansion checks.\n        ◦ tests/ordering_stress.rs for concurrency.\n        ◦ benches/ordering_bench.rs for performance.\n    • CI: Update .github/workflows/rust.yml to run new tests & benchmarks under --release --target x86_64-unknown-linux-gnu.\n    • Docs: Update README.md and docs/MIGRATION.md with examples and performance notes.\n\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 1800,
+      "pdf_link": "https://drive.google.com/file/d/1CT64-sGKeaWNM3FB5IIN79bbPSxNTkT8/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1uHfw5yNsr9-MFM7ouJQnzsLzTN1DXsUY?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 4,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better because it fully delivers the opt-in seqcst-ordering feature with macro parameter parsing, conditional fences, updated tests, documentation, and benchmarks, all while maintaining backward compatibility. Its only minor deviations were using lib.rs instead of macros.rs, initially missing Criterion benches, and incomplete CI integration. Model B, by contrast, lacks these enhancements and integration, leaving the feature either partially implemented or unsupported.\n"
+    },
+    {
+      "prompt": "I can see a few things are still missing from the original plan. Update the existing implementation to fully match the spec: (1) In src/lib.rs (macro site), when ordering = \"SeqCst\" is present, emit a generated #[cfg(__ORDERING_SEQCST)] flag (not a cargo feature) and thread that flag through so src/inline_lazy.rs and src/core_lazy.rs use #[cfg(__ORDERING_SEQCST)] to wrap atomic::fence(SeqCst) before/after init; otherwise keep the current Acquire/Release path unchanged. (2) Replace the current libtest benches with Criterion micro‑benchmarks as required in benches/ordering_bench.rs (compare default vs SeqCst first and repeated access). (3) Add compile‑fail tests for the ordering parameter (bad strings, non‑literal) and macro expansion/unit tests exactly as outlined: tests/order_macro.rs, tests/order_unit.rs, tests/ordering_stress.rs, plus a trybuild‑based compile‑fail set. (4) Update .github/workflows/rust.yml to run the new tests and Criterion benches under --release --target x86_64-unknown-linux-gnu. (5) Keep all existing behavior and APIs unchanged when ordering is omitted. Build and test both default and the SeqCst path; fix any failures.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1lV3nJ9cheWQd4kKCZIOL7TB9MOrpUZx_/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1omCWQCtGRKTFfaFvoy1bt7BNWhhTTUj0?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 3,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is better because it adds functional ordering = \"SeqCst\" support with fences in inline_lazy.rs and core_lazy.rs, new compile-fail and unit/stress tests, and CI updates for feature testing. Its only gaps are the missing __ORDERING_SEQCST cfg flag, continued use of libtest instead of Criterion benches, and no Criterion run in CI. Model A, by contrast, lacks this direct CI integration for feature testing and does not bundle the same breadth of compile-fail and stress test coverage."
+    },
+    {
+      "prompt": "I noticed a few things are still missing from the last update — the code still relies on the cargo feature and string comparison instead of emitting and using the dedicated #[cfg(__ORDERING_SEQCST)] flag, benches/ordering_bench.rs is not Criterion-based, and the CI workflow doesn’t run Criterion micro-benchmarks.\n\nUpdate the implementation so that:\n\nsrc/lib.rs emits and threads through a generated #[cfg(__ORDERING_SEQCST)] flag when ordering = \"SeqCst\" is specified in the macro, and src/inline_lazy.rs / src/core_lazy.rs branch on it for fences.\n\nReplace the current benches/ordering_bench.rs with Criterion micro-benchmarks comparing default vs SeqCst first/repeated access.\n\nModify .github/workflows/rust.yml to run the new Criterion benches under --features seqcst-ordering --release --target x86_64-unknown-linux-gnu alongside tests. Keep all other behavior and compatibility unchanged.",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/18t7poZcBxdJZcLpwYRvZZ3K7l28Tjg6o/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/13YSGIdfiz7yhLtDI6YNYWHe5KzRhnsQM?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is better because it fully implements the #[cfg(__ORDERING_SEQCST)] flag, integrates it into inline_lazy.rs and core_lazy.rs with proper fences, adds Criterion-based benches, compile-fail and unit tests, and CI steps. The only gap is that CI compiles but doesn’t run the Criterion benches. Model A, by contrast, lacks the dedicated #[cfg(__ORDERING_SEQCST)] flag and the Criterion-based benchmarking integration."
+    },
+    {
+      "prompt": "Fix the unnecessary transmute in tests/test.rs by replacing:\nstd::mem::transmute::<i32, u32>(-1)\nwith\n(-1i32) as u32\nKeep #![deny(warnings)] and ensure tests still pass.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1fWj9Gbmjigeg81K-GsrpUCP8YN0GCuPm/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1ZxP4UvhpRffChThsHW3thxxD8wyGNI6q?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better because it enforces that only ordering = \"SeqCst\" is accepted in src/lib.rs, rejects all others, and updates all outdated .stderr files (invalid_ordering, non_literal_ordering, incorrect_visibility_restriction, static_is_sized) to match current compiler output so tests pass. Model B, by contrast, lacks this strict validation and the corresponding .stderr file updates needed for full test compliance."
+    },
+    {
+      "prompt": "Enforce ordering = \"SeqCst\" in src/lib.rs, rejecting any other string with compile_error! and keeping non-literal rejected. Then re-run trybuild, update .stderr files (invalid_ordering, non_literal_ordering, incorrect_visibility_restriction, static_is_sized) to match current compiler output, and ensure all tests pass with #![deny(warnings)].",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1YwFMY66dINthwR_e628DWTcfrobAoyu4/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1YOUBykUbQ-ffHlHXnxD55Au_jzMuyuQc?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "All the updates from the initial plan are now complete. Model A was chosen because it could provide the full output without needing the mode button. The codebase builds successfully, and all tests pass. If the trybuild test case for static_is_sized.rs fails in the future, you can refresh the snapshot by running: TRYBUILD=overwrite cargo test -p lazy_static -- tests/compile_fail/static_is_sized.rs "
+    }
+  ]
+}

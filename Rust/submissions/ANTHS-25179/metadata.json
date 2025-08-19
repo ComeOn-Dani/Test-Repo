@@ -1,0 +1,119 @@
+{
+  "hfi_id": "daf142c6-52c5-4e45-ada3-60c0de17cd68",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "86c8688ab5c599b49ca49a6a5015597ebb54f78f",
+  "jira": "ANTHS-25179",
+  "root_gdrive": "https://drive.google.com/drive/folders/122nhORQiPHTLY0kVQADoWwQc4jIAlfpR?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1AtNafQ4GRnweGg-P0apEYRphSmbPw8pd/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "worker",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/proptest-rs/proptest",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "final_comment": {
+    "pros": "The model consistently worked within the scope of your original plan, implementing the core_facade and std_facade split, adding extern crate alloc under the proper feature gate, wiring features in the Cargo.toml, and gradually moving imports to use the facade. It preserved earlier changes while addressing new requirements, ensuring integration remained stable across iterations. At each review step, it provided clear breakdowns of what was completed and what was still missing, making it easy to track progress against your plan. When prompted, it added the missing CI matrix to run both std and no_std + alloc builds, and in the final CI-integrated version, it satisfied all items in the plan with working builds, updated documentation, and completed import audits.",
+    "cons": "In the early stages, the model left many files still importing std:: directly outside _std modules, requiring multiple rounds of follow-up to finish the audit. It also missed certain plan items, like the CI matrix, until they were explicitly requested, showing a lack of self-verification against all requirements. Even after completing the planned features, the code failed on stable Rust due to #![feature(...)] attributes, which the model did not proactively detect or remove. At times, its responses were more verbose and procedural than requested, especially when you wanted a short, simple prompt, and it often relied on your follow-up prompts to address omissions instead of anticipating them. Furthermore, the final build still fails even after explicitly asking the model to fix the error."
+  },
+  "prompts": [
+    {
+      "prompt": "Extension:\nEnable true no_std support by splitting and refactoring the existing std_facade.rs into separate core_facade and std_facade modules, gated by distinct Cargo feature flags.\n\nCurrent State:\nThe crate’s std_facade.rs conditionally re-exports types from std or alloc, but many source files still import directly from std, preventing compilation in a #![no_std] + alloc environment.\n\nProposed Enhancement:\n- Split src/std_facade.rs into two modules:\n  - core_facade.rs — re-exports only from core and alloc.\n  - std_facade.rs — re-exports everything from std.\n- Define two Cargo features in Cargo.toml:\n  - alloc — enables core_facade and pulls in the alloc crate.\n  - std — enables std_facade and pulls in the std crate (default feature).\n- Audit and refactor all imports across src/ to go through the appropriate facade (use crate::facade::…;), never directly from std.\n\nBackward Compatibility:\n- Must maintain the public API surface (facade re-exports remain under the same paths when std is enabled).\n- Must not break existing functionality under the default (std) feature set.\n- Provide a clear migration path in docs explaining how to enable alloc-only builds and any changes in import paths if users previously depended on direct std imports.\n\nImplementation Requirements:\n1. Cargo Features:\n   - In Cargo.toml, add:\n     [features]\n     std = [\"alloc\"]   # default\n     alloc = []\n     default = [\"std\"]\n   - Under #![cfg(feature = \"alloc\")] in core_facade.rs, add extern crate alloc; to make alloc types available.\n\n2. Module Refactor:\n   - Create src/core_facade.rs with:\n     pub use core::…;\n     pub use alloc::…;\n   - Rename or adjust existing src/std_facade.rs so it only exists under #![cfg(feature = \"std\")], re-exporting from std.\n   - In lib.rs, define:\n     pub mod facade {\n         #[cfg(feature = \"alloc\")]\n         pub mod core;\n         #[cfg(feature = \"std\")]\n         pub mod std;\n     }\n\n3. Import Audit:\n   - Search for direct `use std::` or `use alloc::` imports across src/.\n   - Replace them with `use crate::facade::{core, std}::…;` so all code consistently goes through the facade modules.\n\n4. Build Configurations:\n   - Ensure both `--no-default-features --features alloc` and default (`std`) builds compile without errors.\n   - Add CI matrix entries for alloc-only builds and std builds to ensure ongoing compatibility.\n\n5. Documentation:\n   - Update README and CHANGELOG with:\n     - Instructions for enabling alloc-only builds.\n     - Explanation of facade modules.\n     - Migration notes for replacing direct std imports.\n\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.\n",
+      "response_time_seconds": 2400,
+      "pdf_link": "https://drive.google.com/file/d/1SrzDKI7Gc3TCpC9_u49fYZzzMFD7Vwu9/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/10rtZykwE048kNhGGWqXpIpdh6FbQhEbi?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B partially met the requirements. It added core_facade.rs, retained std_facade.rs, introduced facade.rs, and modified features so that std depends on alloc. However, most imports were not routed through the facade (39 files still use std::), extern crate alloc gating was missing, the CI configuration was not updated, and the README/CHANGELOG lacked migration documentation—making it unlikely that no_std + alloc would build reliably. Model A failed to implement the changes."
+    },
+    {
+      "prompt": "I can still see few gaps. Audit the proptest/proptest/src tree and replace all direct use std:: imports (outside _std modules) with use crate::facade::{core, std}::…; so all code routes through the facade. In core_facade.rs, add #[cfg(feature = \"alloc\")] extern crate alloc; at the top. Ensure --no-default-features --features alloc and default (std) builds compile without errors. Update README.md and CHANGELOG.md with instructions for enabling alloc-only builds and migration notes for replacing direct std imports.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1FXmr_iz8Coyg0pP3E_EncGvwz3EEf_VS/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1UQonFMVXUAWvrQj22gKvXScqwb-VgC7A?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A partially met the follow-up plan. It added core_facade.rs with extern crate alloc, retained std_facade.rs, and introduced facade.rs, with some modules updated to use the facade. However, around 37 files still import std:: directly, and the required documentation updates (README/CHANGELOG migration notes and alloc-only instructions) are missing. Given these gaps, alloc-only builds likely still fail. Model B was not fully aligned with the prompt."
+    },
+    {
+      "prompt": "Few files still import std:: directly. Complete the import audit: Replace all remaining direct use std:: imports outside _std modules with use crate::facade::{core, std}::…;. Ensure cargo check succeeds for both default (std) and --no-default-features --features alloc. Update README.md and CHANGELOG.md with alloc‑only build instructions and migration notes for replacing direct std imports.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1phikTItIgAkVgDFmtrMqsiIR2NJ17Y9S/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1uzysuMRuXuup7HTsiJ3KwYLaPvwVMhAC?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 1,
+        "error_handling": 4,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A made good progress: the facade modules are in place, extern crate alloc gating is implemented, and documentation has been updated. However, the import audit remains incomplete—around 36 files still use std:: directly outside _std modules. Until these are routed through crate::facade::{core, std}, alloc-only builds may fail, meaning the plan’s “ensure both builds compile” condition is not yet met."
+    },
+    {
+      "prompt": "Most of the points are implemented and well integrated. Few things are still left . Add CI matrix entries to .github/workflows/*.yml so both configurations run: (1) default std build, and (2) --no-default-features --features alloc. Keep the rest unchanged. Commit the updated workflow to ensure ongoing compatibility across both build modes",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/12gKMT-WymwYzVxigB0X56nMST5X1Xj19/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1VLd8HJ-Za4ltv1c4c6g3hwdcSDjetQEo?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 1,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is fully implemented: the facades are split and gated, extern crate alloc is added, all direct std:: imports (outside _std) have been replaced or gated, both std and no_std + alloc builds pass locally, documentation and migration notes are updated, and CI runs a dedicated no-std-alloc job alongside standard builds to prevent regressions. However, the build still fails with a few errors, while Model B’s build fails with many errors."
+    },
+    {
+      "prompt": "The build is failing because proptest/src/lib.rs contains nightly-only feature attributes that are not allowed on the stable channel: #![feature(allocator_api, try_trait_v2, coroutine_trait, never_type)] and #![cfg_attr(all(feature = \"std\", feature = \"unstable\"), feature(ip))]. Update the code to remove or replace these nightly-only features so the crate compiles successfully on stable Rust.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1woP7cqeARPIX6MA5yooamPTVTj_EKutg/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1b-zE2YP9m46dE6g5KieYc2GyuiSTrh6Z?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": -1,
+      "comment": "Even after explicitly requesting fixes, both models failed to produce a correct output and an error-free build. Model A resulted in 2 errors, while Model B introduced many new errors that were not present in the previous prompt’s response."
+    }
+  ]
+}

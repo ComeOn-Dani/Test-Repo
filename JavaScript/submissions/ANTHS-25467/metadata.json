@@ -1,0 +1,119 @@
+{
+  "hfi_id": "8477d33f-c546-4867-995f-7c1446949389",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "b59f5998d1056dcf00b9c4b26dd2c40702096d72",
+  "jira": "ANTHS-25467",
+  "root_gdrive": "https://drive.google.com/drive/folders/1goN-E-CEyzSCegbOzneHViJ7bJbnKrkT",
+  "final_codebase_link": "https://drive.google.com/file/d/15gDbFQ_pQg0s6I0yhVzXyEMS5bGRyXX6/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Calls validateOrThrow in both routes before pipeline work, Preserves legacy 400 string 'MISSING FEILD', Keeps { message:'User not authorized.' } (login) and { user:false } (register) response shapes, Attempts a 405 path on login (status=405), Intends correct separation (validator/pipeline), at least structurally",
+        "cons": "Returns 200 instead of 405 for non-POST, Doesn’t set the Allow header, No tests for GET/PUT 405, 400 missing fields, or success,deny shapes, Core sections are stubbed (...) so validation isn’t reliably applied, No Allow header and no tests"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/oslabs-beta/poseidon",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Create lib/auth/pipeline.ts implementing buildAuthPlan(action, body) for login and register, with steps: normalize → lookup → compare/hash → shape. Create lib/auth/validate.ts implementing validateOrThrow({ action, method, body }) to cover required fields and an HTTP method allow-list, reusing current error phrases where observable. Refactor pages/api/user/login.ts to call the validator and planner, run steps (User.findOne, bcrypt.compare), and return { user } or { message: 'User not authorized.' }; respond with 400 for missing fields and 405 for non-POST while preserving existing body strings. Refactor pages/api/user/register.ts to call the validator and planner, run steps (User.findOne, bcrypt.genSalt/hash, User.create), and return { user } or { user: false }; keep 400 for missing fields and existing string values. Refactor pages/api/auth/[...nextauth].ts to replace the fetch call with a direct pipeline invocation for login and keep jwt/session callbacks unchanged. Output only edited and newly created files in their edited or newly created form.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1GHeTplo8jM_yzzCB2GuA2_XKW8eBKNIH/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1g5XurGAV4KEDIGLDZltMTuTtMBcqLOHg?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is nearly review-ready with a clear pipeline (normalize → lookup → compare/hash → shape), proper validation, and routes wired correctly, though it mishandles method errors (200 instead of 405). Model A, however, is incomplete with stubs, missing pipeline execution, inconsistent responses, and unnecessary extra files. Overall, Model B is far closer to the prompt and production quality."
+    },
+	{
+      "prompt": "Update lib/auth/validate.ts, pages/api/user/login.ts, and pages/api/user/register.ts to strictly enforce the HTTP method allow-list by returning status 405 with an Allow header when the method is not POST. Preserve all legacy 400 strings exactly as they were, including typos, and ensure login returns { message:'User not authorized.' } while register returns { user:false } consistently. Add tests to confirm GET or PUT returns 405, missing fields return 400, and valid or denied logins/registers return the correct JSON shapes.",
+      "response_time_seconds": 580,
+      "pdf_link": "https://drive.google.com/file/d/1q0JMUbLryydtndMKBuTvOWUtSVpOcD9V/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18MBbdtdDTrfhqNDyFtyHUXGhtE4SfNJM?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B runs validation first, preserves legacy strings and success/deny shapes, and is nearly correct except for mishandling 405s (returns 200 without Allow header). Model A is weaker with stubs, inconsistent 405 handling, a"
+    },
+	{
+      "prompt": "Refine lib/auth/pipeline.ts so that each step (normalize, lookup, compare/hash, shape) is pure and strongly typed. For login, ensure bcrypt compare failure short-circuits to { message:'User not authorized.' }. For register, if a user already exists, return { user:false } instead of throwing. Configure bcrypt salt rounds from an environment variable BCRYPT_ROUNDS with a safe default. Add unit tests for each step and integration tests to verify that the pipeline produces the exact expected output contracts",
+      "response_time_seconds": 550,
+      "pdf_link": "https://drive.google.com/file/d/1SaUfAgX_MLiT-yg8lmldDHDG4EVA37jp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1am70m9i4mgLUYlpMO2Ty7y2djNwg06NL?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B provides a solid typed pipeline with real lookup, bcrypt hashing, and correct route outputs, though it misses env-driven salt rounds and tests. Model A is incomplete with stubs, loose types, and no clear step boundaries. Overall, Model B is much closer to the prompt and only needs targeted fixes."
+    },
+	{
+      "prompt": "Refactor pages/api/auth/[...nextauth].ts to remove any fetch calls and replace them with a direct invocation of the login pipeline. Leave the jwt and session callbacks unchanged, ensuring only the login path uses the pipeline. On failed authorization, return the same standardized error shape { message:'User not authorized.' }. Add tests confirming successful and failed authorization in NextAuth, and verify callbacks are untouched.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1HsxYZDJOjaAKHct-26t6fHM53hAGvHR2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1hsySmkBo_SrhFETmeK-WMAfa3iY1tQdn?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A directly integrates NextAuth with the login pipeline, includes solid tests, and keeps callbacks intact, but returns null instead of the required error shape. Model B only describes the approach without code or tests. Overall, Model A is much stronger and nearly production-ready, needing just a small fix for the standardized error response."
+    },
+	{
+      "prompt": "Add a complete test suite under tests/** covering login, register, validator, and pipeline flows, ensuring valid and invalid cases are exercised. Enforce ≥95% coverage across lines, functions, branches, and statements using NYC thresholds. Update package.json and .github//workflows//ci.yml to fail CI if coverage drops. Run tests in a Node version matrix (18, 20, 22) across ubuntu and windows, including linting and type checking",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/19gOEMvjbJtcA3MrwjpqMe9sBZw3RJbC_/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1VmicI6N1qMRn8mWNwk_lTZQyFnuLq8kN?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivers real test artifacts and runnable notes, making it much closer to the prompt’s goal of validating flows, while Model B only gives minimal guidance with no tests or CI setup. Both still lack coverage thresholds and workflows, but A is clearly nearer to review-ready."
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+    "hfi_id": "2c5e381c-a2a5-4613-a710-8e085eb1aa86",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "7386161937cccfe0f2172c2cf17a3986ea857941",
+    "jira": "ANTHS-25218",
+    "root_gdrive": "https://drive.google.com/drive/folders/1hUgnm-zpgaSqc_XqMc7nSKJE3HcPmrVc?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1iAZv83q7vvySqoDJxCm0tUsdReWg7s-G/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Batch processing implemented across CLI and GUI with preserved single-prompt behavior; centralized handling in launch.py; robust parsing (UTF-8/UTF-8-SIG, case-insensitive .txt, trims whitespace, ignores # comments, normalized paths); reliable output directory handling (create if missing, default fallback without altering existing naming); strong error policy with per-prompt tracking, clear messages, aligned exit codes (0/1/2), and optional fail-fast; non-intrusive progress and final summary; no new dependencies, minimal diffs, lint-clean.",
+        "cons": "Early iterations introduced extra/auxiliary files and unclear launcher integration that required consolidation; exit-code semantics were initially under-specified; no automated tests or updated docs shipped; JSON reporting was only proposed, not delivered; some edge cases remain under-specified (very large prompt files, global de-duplication beyond consecutive lines, rate limiting/backoff, and GUI accessibility/persistence settings)."
+    },
+    "worker_id": "ahmed.a@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/lllyasviel/Fooocus",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement a batch prompt processing feature that reads prompts from a .txt file and generates images for each prompt in sequence. Add support in both CLI and GUI, with an option to specify the output directory. Keep single-prompt behavior unchanged when batch mode is not used. Output only the required new or modified files with full contents—no extra commentary. Avoid adding new dependencies unless strictly necessary (justify if added). Follow the project’s style and lint rules.",
+            "response_time_seconds": 550,
+            "pdf_link": "https://drive.google.com/file/d/1hoC784N5-BfVNUs4DaT2JccBttWz-pZ_/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1PP5DQ6PpiBnawB89d-Wrs0eQYt3z0FR9?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better. It cleanly introduces CLI flags and a GUI toggle without risky core changes, keeps batch logic modular, and avoids odd artifacts (e.g., Model B’s modules.tar). Model A’s scope aligns more closely with the prompt while preserving single-prompt behavior."
+        },
+        {
+            "prompt": "Consolidate the batch prompt feature using only the four provided files: update args_manager.py to define and validate --batch-file (path to UTF-8 .txt, ignore blank lines and lines starting with #) and --batch-output-dir; implement batch_processor.py to read prompts sequentially, call the existing single-image generation path for each prompt without altering single-prompt logic, and write outputs to the specified directory (create if missing) or the project’s default when not provided; extend webui.py with a single “Batch mode” checkbox plus a file picker bound to the same behavior (no UI regressions when off); and wire the CLI flow in launch_modifications.py so that when --batch-file is present it routes through batch_processor while preserving existing behavior when absent; add robust error messages for unreadable files/dirs and continue to next prompt on non-fatal generation failures; add no new dependencies and keep style/lint rules satisfied with minimal diffs; Acceptance: (1) python launch.py ... or the project’s standard launcher with --batch-file prompts.txt --batch-output-dir out processes each non-empty, non-comment line and saves outputs under out/; (2) GUI batch mode processes the same file with progress feedback while single-prompt flow remains unchanged; (3) missing/invalid paths produce clear errors without crashing; (4) no changes to image naming or metadata in single-prompt mode; (5) repository linters pass with zero new warnings; Only these files may be changed: args_manager.py, batch_processor.py, webui.py, launch_modifications.py. Return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1I2eN14B1tZJx-gV7qnSz95nQ7LiXCabH/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1mo5U-oYgpsJJmx64XYY_VA04NATdZTao?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it aligns exactly with the four-file constraint, asserts meeting each acceptance criterion, and emphasizes minimal diffs and preserved single-prompt behavior. Model B is close, but its timestamped subdirectory behavior and “simple snippet to add to launch.py” suggest looser integration."
+        },
+        {
+            "prompt": "Using the current four files from the stronger solution as the base, merge launch_modifications.py into launch.py and remove any external launcher hooks so all CLI handling is centralized; in args_manager.py ensure --batch-file (UTF-8 .txt, ignore blank lines and lines starting with #) and --batch-output-dir are validated consistently for both CLI and GUI flows; in batch_processor.py guarantee sequential processing that calls the existing single-image path without altering its signatures or outputs, ensure failures on one prompt log an error and continue, and default the output directory to the project’s existing single-prompt location when --batch-output-dir is not provided (no auto timestamp unless the repo already does so for single prompts); in webui.py expose a single “Batch mode” checkbox with a .txt file picker and optional output directory field, show non-intrusive progress, and leave the single-prompt UI/behavior unchanged when batch is off; do not add any new dependencies and keep diffs minimal and lint-clean. Only the following files may be changed: args_manager.py, batch_processor.py, webui.py, launch.py. Acceptance criteria: (1) python launch.py --batch-file prompts.txt --batch-output-dir out_dir processes every non-empty, non-comment line and saves results under out_dir/; (2) running without --batch-file behaves exactly as before; (3) GUI batch mode processes the same file with progress feedback; (4) invalid paths produce clear error messages without crashing; (5) repository linters pass with zero new warnings. Return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 450,
+            "pdf_link": "https://drive.google.com/file/d/1wrVpg9QUUY_9keh_YCnt1W3FI7zyZjcV/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1D-Rw_UZrEQhdHix0Hw29KBK5etQ11Dh-?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it centralizes CLI handling in launch.py, clearly preserves single-prompt behavior, and states lint-clean minimal diffs; Model B is close but its “process before starting webui” phrasing leaves behavior slightly ambiguous."
+        },
+        {
+            "prompt": "Using the current four files as the base, harden edge cases and unify behavior: in args_manager.py ensure --batch-file accepts UTF-8 and UTF-8-SIG, verifies .txt extension case-insensitively, and normalizes paths; in batch_processor.py trim whitespace, ignore lines that are empty or start with # after leading spaces, de-duplicate consecutive identical prompts, continue on non-fatal errors while collecting a per-prompt result summary, and write outputs to the provided --batch-output-dir (create if missing) or the project’s existing default without auto-timestamping; in launch.py ensure batch mode exits with code 0 if all prompts succeed and non-zero if any fail, without launching the web UI when --batch-file is used; in webui.py keep the single “Batch mode” checkbox, .txt picker, and optional output directory field, show a concise progress indicator and a final summary count, and guarantee no UI regressions when batch mode is off; do not add dependencies and keep diffs minimal and lint-clean. Only the following files may be changed: args_manager.py, batch_processor.py, webui.py, launch.py. Acceptance criteria: (1) CLI python launch.py --batch-file prompts.txt --batch-output-dir out_dir processes each non-comment line (handling UTF-8-SIG) and returns exit code 0 on full success, >0 if any prompt failed; (2) GUI batch mode behaves identically with a final summary while single-prompt behavior is unchanged; (3) invalid paths/encodings produce clear errors without crashing; (4) repository linters pass with zero new warnings. Return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1Gc0FUI0wUt_yh_3Kae7pEjBHkeKB4I1f/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/19gTwCIv8B7ADjAnzXnnaaSHvz_KCLjA-?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it specifies precise exit-code semantics (0/1/2), aligns CLI/GUI behavior, and details progress and summary outputs while still meeting the four-file constraint. Model A is strong, but its “>0” exit code description is less explicit and offers slightly less clarity on behavior parity."
+        },
+        {
+            "prompt": "Using the current four files as the base, add an optional fail-fast control to unify error policy across CLI and GUI: in args_manager.py introduce a boolean flag --fail-fast (default False) and surface the same toggle to the GUI; in batch_processor.py honor this setting by stopping processing immediately on the first non-fatal prompt failure while preserving the existing sequential flow, per-prompt result tracking, BOM-safe reading, case-insensitive .txt validation, whitespace trimming, comment handling, de-duplication of consecutive prompts, and normalized output directory creation; in launch.py keep the centralized CLI handling and exit codes (0 when all prompts succeed, 1 when any prompt fails—stopping early if --fail-fast is set, 2 for fatal errors such as unreadable batch file), and never start the web UI when --batch-file is provided; in webui.py keep the single “Batch mode” UI with the .txt picker and optional output directory field, add a “Stop on first error” checkbox bound to --fail-fast, maintain the concise progress indicator with a final success/failure summary, and ensure no regressions in single-prompt behavior when batch mode is off; do not add dependencies and keep diffs minimal and lint-clean. Only the following files may be changed: args_manager.py, batch_processor.py, webui.py, launch.py. Acceptance criteria: (1) CLI python launch.py --batch-file prompts.txt --batch-output-dir out_dir --fail-fast stops at the first failure with exit code 1 while still writing successfully generated images before the failure; (2) running without --fail-fast continues through all prompts and returns exit code 0 only if all succeed; (3) GUI batch mode exposes the same behavior with the new checkbox and unchanged single-prompt flow; (4) invalid paths/encodings produce clear errors without crashes; (5) repository linters pass with zero new warnings. Return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1S_0_9mpRUwnOUEN_B2uvoh9BUfEeV90s/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1DUhkqVh3YQZelxUpy04jNS4Y4d0N-G8S?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better. It cleanly integrates fail-fast across CLI/GUI, specifies explicit exit-code semantics, and keeps the behavior description crisp while meeting the four-file constraint. Model A is strong but slightly less explicit about early-stop messaging and parity details."
+        }
+    ]
+}

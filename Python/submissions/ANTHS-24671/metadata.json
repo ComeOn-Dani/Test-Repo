@@ -1,0 +1,119 @@
+{
+    "hfi_id": "6c71040b-75db-4346-967a-9073d38e1cbe",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "2c4bb85fbb49bce1ea99f0ae936902de24f9d5fc",
+    "jira": "ANTHS-24671",
+    "root_gdrive": "https://drive.google.com/drive/folders/1aub8rQvsNSQ0gKEzuzxcwCS3Irl4-K2g?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1gdnAUw5EEJUUtcWrSuBH-tamn6VTd40B&usp=drive_copy",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "Added ADMIN_EXPOSE_LAST_LOGIN flag to control last_login exposure. Serialization logic correctly hides last_login when the flag is off. last_login is updated after successful authentication. Update logic wrapped in try/except to prevent login failures. API tests cover exposure and non-exposure scenarios. Centralized serialization filtering reduces duplication. Consideration given for multi-ORM compatibility.",
+        "cons": "_update_last_login uses logger.warning instead of logger.exception. No explicit commit/flush per ORM after updating last_login. No shared env_bool helper for boolean environment variables. ADMIN_DISABLE_CROP_IMAGE still parsed via os.getenv without normalization. Tests still use direct ORM queries instead of API verification. Continued use of hasattr(superuser, 'last_login') checks in tests."
+    },
+    "worker_id": "mohammed.m3@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/vsdudakov/fastadmin",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Persist last_login but expose only if EXPOSE_LAST_LOGIN is true. Default: no new fields in JSON; field persisted silently. Must serialize safely if missing; nullable/migration-safe. Tests: flag on/off, missing field, invalid login, repeat update.",
+            "response_time_seconds": 550,
+            "pdf_link": "https://drive.google.com/file/d/1R-Xt7r77OIgbNSqHcp2IYV4sw8UAtm9r/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1dMHP9VQLn2tefXCzm5K70GTyXWJV6LzO?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B's implementation closely followed the prompt requirements, conditionally exposing last_login based on the flag, ensuring nullable/migration-safe handling, and not altering the existing API signature. It also included comprehensive test coverage for flag toggling, missing fields, invalid logins, and repeat updates. Error handling was robust, and code was modular with clear separation between update logic, exposure control, and ORM handling. Documentation and naming were also consistent and clear. Model A, while partially correct, missed critical details in flag handling and safe serialization for missing fields. It also blended concerns in its code structure, reducing maintainability. Test coverage was narrower and lacked some important edge cases, making it less production-ready compared to Model B."
+        },
+        {
+            "prompt": "Update tests to avoid direct ORM calls like superuser.__class__.objects.get(...). Use API requests to verify last_login persistence and conditional exposure, ensuring tests pass across SQLAlchemy, Pony, Tortoise, and Django.",
+            "response_time_seconds": 500,
+            "pdf_link": "https://drive.google.com/file/d/1AMkablOe96qCBTDd56ZQab1jGP5J7LYB/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1WX_rYFEW8cBCzi7Sll0RsyDdbk-VXTzN?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B fully replaced ORM-specific calls with API-based checks, making the tests backend-agnostic across SQLAlchemy, Pony, Tortoise, and Django. It correctly validated both persistence and conditional exposure scenarios via API responses, and preserved test clarity and maintainability. Error handling in assertions was clear, and test structure was modular with logically grouped cases. Model A partially moved away from ORM calls but still contained residual ORM references in some tests, reducing portability. It also lacked complete coverage for both flag states and multiple frameworks. While its approach was functional, it would require further edits to meet the backend-agnostic requirement and achieve production readiness."
+        },
+        {
+            "prompt": "In _update_last_login, keep the try/except but log exceptions with logger.exception(...) for better debugging. Ensure ORM save functions commit/flush changes reliably.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1_q_2z-KjiO7m-bwhN7xSRFYVhO-3v5gr/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1hYxQrXY-j8waRpbxdmUvQRllNbl-Bb4u?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B replaced logger.warning with logger.exception, ensuring full tracebacks for debugging. It added targeted debug logs for success and skip cases, improving production monitoring without breaking flow. ORM save logic was confirmed to commit/flush reliably across SQLAlchemy, TortoiseORM, PonyORM, and Django. The try/except block was preserved, maintaining resilience. Test updates validated both debug and error logging scenarios. Model A retained basic try/except but did not upgrade to full exception logging or add granular debug messages. It lacked explicit verification of ORM commit/flush reliability and provided less robust feedback for troubleshooting."
+        },
+        {
+            "prompt": "Refactor boolean env var parsing to use a shared helper (e.g., env_bool) so ADMIN_EXPOSE_LAST_LOGIN and similar flags like ADMIN_DISABLE_CROP_IMAGE follow the same pattern.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1wh3tgKVOXhNTmgdh2ZutpiFiEq_l3fha/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1QsOYlBoDCu752Q74SNPYW58aesyS42IF?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B: Introduces a centralized env_bool helper and refactors both ADMIN_EXPOSE_LAST_LOGIN and ADMIN_DISABLE_CROP_IMAGE to use it. It broadens accepted boolean forms (including on/off), provides clear defaults, and adds focused tests—making the refactor robust and consistent. The result is tidy and production-lean.Model A: Also adds env_bool and refactors the two flags, but the accepted inputs are narrower (omitting on/off) and the supporting artifacts are heavier (extra docs/standalone scripts), which adds noise without improving the core refactor. Overall it's less complete and less review-ready than Model B."
+        },
+        {
+            "prompt": "Eliminate hasattr(superuser, 'last_login') checks. Assert feature behavior through API responses only, independent of internal model attributes. Output a .tar file (not .gz) of the updated codebase, including a manifest.json listing only added or modified files with relative paths. Confirm the code is production-ready.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1OiiYOct33PqTt-Fnlx9hzgk9Wva3aZ6m/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/105gyZRohqzLODM-hcasfY51IhAj1CSn4?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B: Cleanly removes hasattr(superuser, 'last_login') checks and shifts verification to API response assertions, meeting the functional requirement without touching unrelated code. The change is targeted, keeps tests readable, and ensures coverage for both success and failure cases via API responses. Packaging is correct: full updated codebase in a .tar with manifest.json listing only modified files.Model A: While it removes the hasattr checks, it partially relies on implicit model state in its assertions, leaving room for indirect dependency on internal attributes. It also introduces minor scope creep in test logic and its packaging format is less precise, reducing overall review readiness."
+        }
+    ]
+}

@@ -1,0 +1,100 @@
+{
+  "hfi_id": "3c699643-4d0a-48d5-8dfe-f5a62954de2d",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "0e2f11c69583bcf976bee4928d94fd545a40e12e",
+  "jira": "ANTHS-24272",
+  "root_gdrive": "https://drive.google.com/drive/folders/1adoJSRyo39wAwWTwTI-Kjdpd6WTh1EKC?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1FwIfoLTBSvQZSmYMb6JYd3le-OlOVlu0/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Implemented all tightening requirements precisely: to_unicode(..., errors=\"percentencode\") + _strip() before urlsplit, preserved IPv6 brackets via parsed.netloc, applied IDNA + lowercase only to non-IPv6 hosts, delegated blob: origins, kept default-port omission, and appended exports to __all__ without reordering.\n\nProduced a minimal, reviewable diff limited to w3lib/url.py with no non-repo artifacts or unrelated edits.\n\nChose explicit encoding=\"utf8\" in to_unicode for clarity and consistency with w3lib patterns.\n\nReST docstrings are clear and complete (params/returns + doctest examples), improving maintainability.\n\nBehavior validated with realistic local tests (IPv6 with/without ports, IDNA domains, bytes/whitespace inputs), showing robust handling of edge cases.\n\nClean separation of concerns: parsing via stdlib, default-port logic via _DEFAULT_PORTS, no new dependencies.",
+    "cons": "Validation relied on ad-hoc local tests that weren’t added to the repository; maintainers may prefer canonical unit tests under tests/.\n\nIPv6 detection/host extraction still uses netloc slicing heuristics; while correct, a small internal helper could reduce future brittleness and duplication.\n\nDocstrings don’t cite specific sections of the WHATWG/RFC specs or note the _DEFAULT_PORTS source table, which could aid reviewers."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/scrapy/w3lib",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Extend w3lib.url with WHATWG/RFC6454 origin utilities: add url_origin(url) and is_same_origin(a, b) that serialize origins as scheme://host[:port], omit default ports, IDNA-normalize hosts, and return \"null\" for opaque origins (file:; blob: delegates to inner).\nTouch only w3lib/url.py; reuse/extend _SPECIAL_SCHEMES in w3lib/_url.py if needed; update CHANGES.rst and brief API docs; no new deps or behavior changes elsewhere.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1gZYPu8Tmv_va7H8OfTQ6kx8mrhkBLJIm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1J83qJTWkKTerta-BI0yfvKSvO2d9_ksf?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models missed production-readiness basics—premature changelog/version edits, stray/non-repo-standard artifacts, and some style/consistency drift. Model B further introduced correctness risks (non-standard decoding vs. module conventions and an IPv6 bracket bug) that could cause subtle regressions. Model A, while sloppy on workflow and housekeeping, presented a more complete, spec-aligned feature surface with clearer semantics (opaque/blob handling, default-port treatment, IDNA) and stronger API ergonomics. Because A’s issues are chiefly process/hygiene fixes—solvable without touching core logic—Model A gets the edge and is the better candidate to refine to production readiness"
+    },
+    {
+      "prompt": "Tighten your PR to match w3lib’s Python workflow: confine edits to w3lib/url.py (and w3lib/_url.py only if strictly needed) and NEWS (add under Unreleased, no version bump); remove non-repo artifacts (IMPLEMENTATION_SUMMARY.md, demos, tmp paths) and produce a minimal, reviewable diff.",
+      "response_time_seconds": 100,
+      "pdf_link": "https://drive.google.com/file/d/1Gz44VZW3NAvZylt5JhvRKdm4aHsZuG0g/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1kcJT3pX9e_oMaY9sHWWqSGecwHm4f1qL?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models produced useful origin helpers but fell short of production-readiness. Model A: earlier workflow/scope drift, and in the latest cut still uses nonstandard decoding (should be to_unicode(..., errors=\"percentencode\") + _strip()), has IPv6 bracket handling to tighten, reST docstrings to align, and minor __all__/changelog hygiene. Model B: same decoding and IPv6 issues, plus lingering non-repo artifacts (PR summaries/diffs) and docstring inconsistencies about blob:.\nModel A is better as its core behavior (default-port omission, IDNA, blob: delegation) is solid and the remaining fixes are mechanical and low risk; it’s the stronger base to polish to “mergeable.”"
+    },
+    {
+      "prompt": "Tighten decoding and IPv6 formatting in w3lib/url.py: use to_unicode(..., errors=\"percentencode\") + _strip() before urlsplit, preserve IPv6 brackets via parsed.netloc (IDNA only for non-IPv6), and keep default-port omission as is. Update docstrings to reST (note that blob: delegates) and append url_origin/is_same_origin to __all__ without reordering other entries; no other file changes.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1COKsLvw-Chte5m5kLiCGCzPIKgISe_w7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1CnOqsu2cVhiMx8Roa_nDRYf2We1_p-fV?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implemented the decoding and IPv6 requirements, but Model A drifted outside scope by editing NEWS, uses a brittle hand-rolled IPv6/netloc parser, and strips userinfo with a leftmost split that can mis-handle credentials containing @. Model B needed a follow-up to preserve IPv6 brackets and currently doesn’t lowercase non-IPv6 hosts, but it otherwise adheres strictly to the brief: decoding with to_unicode(..., errors=\"percentencode\") + _strip(), preserving IPv6 via netloc, applying IDNA only to non-IPv6, and appending to __all__ without reordering. Therefore, Model B is the better choice"
+    },
+    {
+      "prompt": "In w3lib/url.py only, finalize url_origin/is_same_origin: keep to_unicode(..., errors=\"percentencode\") + _strip() before urlsplit; blob: delegates; default-port omission unchanged.\nPreserve IPv6 brackets using parsed.netloc (no IDNA/lowercasing inside []); for non-IPv6 hosts, apply IDNA then lowercase the host.\nDocstrings in reST; append url_origin and is_same_origin at the end of __all__ without reordering; produce a minimal, reviewable diff.",
+      "response_time_seconds": 100,
+      "pdf_link": "https://drive.google.com/file/d/1TWVN_au_7RHKTm-umoXHmcHp6-NHnblp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1jt59A5w90A8b74vSmQ2Ulfc7hK1IBfCW?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implemented the requested tightening: decoding with to_unicode(..., errors=\"percentencode\") + _strip() before urlsplit, preserving IPv6 brackets via parsed.netloc, applying IDNA + lowercase only to non-IPv6 hosts, delegating blob: origins, keeping default-port omission, and appending exports without reordering. Model B initially broke IPv6 bracket preservation and fixed it later, and it still omits an explicit encoding=\"utf8\" and uses thinner reST docs. Model A met all points cleanly, added explicit UTF-8, and provided fuller reST docstrings. Model A is the stronger, production-ready base."
+    }
+  ]
+}

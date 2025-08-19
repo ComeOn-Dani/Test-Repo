@@ -1,0 +1,119 @@
+{
+    "hfi_id": "0c536ec0-1517-4416-9516-cc35a6f8fcd1",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "31d4ffb827333f05cbfe59ee112c91e74ef9de14",
+    "jira": "ANTHS-24490",
+    "root_gdrive": "https://drive.google.com/drive/folders/1N6Col1sJaG5LijWFfDszKR_UM_1wwhcx?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1mYU7-5AJihN_gY1RuVjoQ2VYs4oVwFv8/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Across the five turns, the models progressively met all mission goals: a stable --voice mode with continuous listening, STT to plain text, clean Ctrl+C shutdown, graceful fallback to text when audio/STT is unavailable, and no regressions to existing CLI behavior. They incrementally added user‑centric features—engine selection, language setting, VAD/silence timeout, clean stdout vs. stderr separation, and a transcribe‑only mode—while keeping flags and help text coherent and backward compatible.",
+        "cons": "Some intermediate turns showed minor gaps in clarity and validation, requiring follow‑up refinements (e.g., help text precision, strict stdout‑only behavior, and explicit incompatibility handling). Occasional overreach in scope and uneven messaging appeared before convergence, and no automated tests were delivered to lock in the final behavior."
+    },
+    "worker_id": "ahmed.a@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/openinterpreter/open-interpreter",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement a --voice mode in the main CLI entry point of the open-interpreter project that continuously listens to microphone input, transcribes it using an available speech-to-text engine, and feeds it into the interpreter as text commands. Ensure it supports start/stop with keyboard interrupts, falls back to text mode if no microphone is detected, and works without breaking existing CLI arguments or behaviors. Return only the new or modified files with their full contents—nothing else. Do not generate any extra files beyond what is strictly required. Implement only functional classes and code (no placeholders, examples, docs, or scaffolding). Follow the project’s style guidelines and do not alter unrelated code or behavior.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/18GN-V1M85vl4mDpiJ85VOSmT0BSRc1Sp/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1a_zmDJymaBawTpQaaxypiVKcwTMuTHHP?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is stronger. It integrates cleanly with the existing CLI, avoids odd flag aliases, and notes incompatibilities (e.g., with --os) plus graceful fallback. Model B’s use of non-repo paths (/tmp/outputs/...) and a nonstandard -vo alias risk breaking conventions and submission requirements."
+        },
+        {
+            "prompt": "Using the provided start_terminal_interface.py, voice_interface.py, and __init__.py, update voice mode so microphone and speech libraries load only at runtime with automatic fallback to text mode if unavailable, remove any short aliases and keep only --voice with a concise --help description, prevent use with --os by showing a clear error and exiting with code 2, ensure Ctrl+C cleanly stops all threads without tracebacks, and keep all CLI behavior unchanged when --voice is not used, returning only modified or new files in full.",
+            "response_time_seconds": 220,
+            "pdf_link": "https://drive.google.com/file/d/1SmM4zAh2mQxHfKSXwjDZJWnoElIkziuW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/15q92BIi0tj1lNkBeX1xXelox8U6EDIK3?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A edges ahead due to slightly clearer help text, more explicit fallback handling, and a more detailed thread shutdown implementation. Both maintain lazy loading, conflict prevention, and clean interrupts, but A’s implementation appears more polished and review-ready."
+        },
+        {
+            "prompt": "Using the provided start_terminal_interface.py, voice_interface.py, and __init__.py, extend voice mode to support a configurable speech recognition engine via a --voice-engine argument, defaulting to Google but allowing offline options like Sphinx if available, ensure selection is validated at startup with clear errors for invalid engines, maintain all current runtime loading, fallback, and shutdown behaviors, keep CLI output and behavior unchanged when --voice is not used, and return only modified or new files in full.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1RkTA30m62BaT8vapCChGJ_y_PEywH1Eq/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ZPj87eJCrTz06ynt2FFY3zKQ8Gvzdm9u?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is stronger: it defines explicit CLI choices for --voice-engine (including Whisper), validates selection up front, and avoids placeholder cloud engines that could mislead without credentials. Both keep lazy loading and clean fallbacks, but B’s tighter argument surface and clearer UX are more review‑ready."
+        },
+        {
+            "prompt": "Using the provided start_terminal_interface.py and voice_interface.py, unify engine handling behind a single adapter interface, add a --voice-language option (BCP‑47 like en-US) applied across engines, implement simple silence/VAD timeout so utterances auto‑end without blocking, ensure all status/progress messages go to stderr while transcribed text flows to the interpreter unchanged on stdout, keep behavior identical when voice flags aren’t used, and return only modified or new files in full.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/154V_vconIDxq3YNGRX9XfLtjL-icXkpr/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1AP62yUASrcLYtLc5ymzTYYENsv-6OBAs?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is ahead with stronger BCP-47 validation, explicit language mapping per engine, configurable silence timeout, and a more detailed fallback strategy. Model B matches most features but has fewer user feedback refinements and slightly looser validation."
+        },
+        {
+            "prompt": "Using the provided start_terminal_interface.py and voice_interface.py, add an optional --voice-transcribe-only flag that records and transcribes speech without sending commands to the interpreter, ensure output in this mode is printed solely to stdout with no status messages, preserve all existing voice and language options, maintain identical behavior when the flag is not used, and return only modified or new files in full.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1yQTP2RPt88rq6xnYGvCE54W4YS8GcZze/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/16xD-gwl7Ry13370zP6ic5htZG-B6U0BF?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is stronger: it enforces a stricter “stdout‑only” contract in transcribe‑only mode (silencing all non‑critical messaging), preserves prior fallbacks, and clearly wires CLI activation logic. Model B is solid but less explicit about suppressing incidental warnings and UI prompts."
+        }
+    ]
+}

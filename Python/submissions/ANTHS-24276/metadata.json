@@ -1,0 +1,119 @@
+{
+  "hfi_id": "e3b5f208-93c5-4293-9293-7447ba197e12",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "d08eeafaa4800dcd3e66e430bf064e98feaef111",
+  "jira": "ANTHS-24276",
+  "root_gdrive": "https://drive.google.com/drive/folders/1xQx2XuFq3Au6Jte-QZ9s6m4H0bak-xA7",
+  "final_codebase_link": "https://drive.google.com/file/d/1YdvcM5WtTdi1gCysSkwSwSprEJuaXb0T/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "Model B is generally the safer base when both models fail, as its issues were narrower which was often limited to targeted export while Model A's changes tended to cause broader breakage in core API behavior. When functional, Model B kept disruption smaller and more predictable, making patches easier to scope.",
+    "cons": "Both models repeatedly suffered from major regressions, including broken imports, missing or miswired exports, and lost support for key features like bigint-as-string, Decimal handling, circular detection, and tuple policies. In many runs, failures during collection prevented any meaningful test execution, showing that stability and API preservation remain critical gaps."
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/simplejson/simplejson",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Restructure the JSONDecoder to allow clean subclassing of internal handlers such as parse_array, parse_object, and parse_string using a plugin system or strategy pattern. Introduce a JSONDecodeConfig object to group configurable options passed to the decoder, simplifying the API and improving extensibility. Ensure the scanning logic is decoupled from string parsing logic to enable targeted testing, mocking, and reuse across different decoder implementations.",
+      "response_time_seconds": 820,
+      "pdf_link": "https://drive.google.com/open?id=1j5RnC3uX0eONNDPYudqMik1E6UM5j68k&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1Ntjdt0QyPFNjayVFfAhVQGZa6f4vaJ3F&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 1,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model B was better. Its failure was a targeted decoder export gap that likely resolved by re-exporting constants, whereas Model A broke the compat layer, suggesting broader disruption unrelated to the decoder refactor."
+    },
+    {
+      "prompt": "There are errors currently produced. Re-export PosInf, NegInf, and NaN from decoder for backward compatibility. Ensure JSONDecodeConfig and a pluggable strategy interface for parse_array, parse_object, and parse_string. Decouple scanner from string parsing and provide a tarball file for the full implementation",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/open?id=1nN_kxvgXtVHIm3Bo7cF2SkiZMGUYWn88&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1qOxvqvH2wFkfxkjcE_5UfsHEnJ8KGfZJ&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": 4,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed during collection. simplejson.init no longer exported OrderedDict, dumps, or JSONEncoder, and encoder relied on decoder constants via re-exports. These API breaks caused ImportError and AttributeError before any tests ran"
+    },
+    {
+      "prompt": "Work on fixing the tests. Do this by restore public exports in simplejson/init (dumps, loads, JSONEncoder, JSONDecoder, OrderedDict) and re-export PosInf, NegInf, NaN in decoder. Finalize JSONDecodeConfig and pluggable parse_array/object/string strategies.",
+      "response_time_seconds": 465,
+      "pdf_link": "https://drive.google.com/open?id=1kXVe9z-ETvmvcFLTM4RVDwHATe6iyi8c&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1or9KBYc8de7twe_-76UV9OudUVL--Fwz&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": -1,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed during collection. The failures were identical, and Model B showed no additional regressions. It is the safer foundation to patch by exporting RawJSON. Model A offered no significant advantage."
+    },
+    {
+      "prompt": "Fix the remaining error by exporting RawJSON at the package level in simplejson/init. Keep dumps, loads, JSONEncoder, JSONDecoder, OrderedDict exported. Re-export PosInf, NegInf, NaN from decoder. Finalize JSONDecodeConfig and pluggable parse_array/object/string strategies",
+      "response_time_seconds": 580,
+      "pdf_link": "https://drive.google.com/open?id=1sIH4MJ_8o_XtwKhTzCfqfjxwA5rSrFtE&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1E9b6d_Quyn4NuRtgBbTHcSgG0L2y-6aM&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed extensively. Model A exported RawJSON but broke bigint as string defaults, Decimal support, circular detection, bytes handling, namedtuple and tuple policies, and removed scanstring and speedup exports. Model B shared most regressions and also left RawJSON unhandled during encoding. JSONEncoderForHTML and scanner function exports were missing in both."
+    },
+    {
+      "prompt": "Multiple errors are failing, restore bigint_as_string and int_as_string_bitcount semantics, add Decimal support (use_decimal and key stringification), reintroduce circular reference checks, implement for_json and namedtuple policies, enforce tuple array TypeError, align bytes value and key behavior, re-export scanstring and encoder speedups, add JSONEncoderForHTML, fix item_sort_key and simple_first, and honor allow_nan modes with regression tests. Return the full compiled project as a tarball file",
+      "response_time_seconds": 670,
+      "pdf_link": "https://drive.google.com/open?id=1WiJFwaL5RL1oFYRTqPocQvQg0jpXXd_C&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1zUMkBCEZf3fg0p6vWdOym4Twps3It1Nw&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A failed 14 tests. It regressed bigint-as-string, Decimal handling, circular detection, bytes keys/values, for_json and namedtuple policies, and sorting helpers, causing multiple TypeError/AssertionError failures. Model B failed import during collection: simplejson/init.py used an absolute import for errors, causing ModuleNotFoundError and preventing the suite from running"
+    }
+  ]
+}
