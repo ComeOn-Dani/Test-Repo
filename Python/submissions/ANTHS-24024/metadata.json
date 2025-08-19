@@ -1,0 +1,100 @@
+{
+  "hfi_id": "8035fe3f-9ee9-44a4-9dbf-95db5c8358d5",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "64613eb0bc459b4161cd90ce411a446c933351e6",
+  "jira": "ANTHS-24024",
+  "root_gdrive": "https://drive.google.com/drive/folders/1HB2nYdTTg1UFldAAePFzn92QUAYCe70Z?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1qYj_UokmdAHTAT_GBd4sWik7XZobDN2P/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Stronger Slack safety, validated command state, broader e2e CI; Model B: cleaner executor lifecycle with atexit and solid guarded imports; both deliver .tar and meet core requirements.",
+    "cons": "Missing executor atexit cleanup, uses private executor internals, blocking retries in safe_say; Model B: weaker Slack error handling and command validation, oscillating LRU eviction, non-atomic cache writes."
+  },
+  "worker_id": "mohammed.a3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/myreader-io/myGPTReader",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add native .epub file parsing and summarization capabilities to myGPTReader. Implement EPUB parsing with validation using a sample file, enhance the reader to skip boilerplate content and extract core chapters, and support per-chapter summarization for efficient skimming. Create and run a test script to verify EPUB parsing and summarization accuracy. Integrate required EPUB-handling dependencies, update documentation to cover EPUB usage, and configure the CI pipeline to include EPUB-related tests. Finally, confirm the refactored project runs successfully, provide a complete updated project in a .tar archive, and include clear local setup and run instructions for Linux.",
+      "response_time_seconds": 4920,
+      "pdf_link": "https://drive.google.com/file/d/1ORxir3Hx_E0IMTpkZneTbmZ5-zIZZ4Yz/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1WWk7X_C8iuhU4qwT5IPfqcARrSojBpw9?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A delivers better-structured and documented EPUB integration but leaves Slack slash commands disconnected from bot_process, which break certain commands. Model B offers more refined summaries and ebooklib compatibility fixes but risks content loss from aggressive filtering. Both lack API-key resilience and performance optimisations in summarisation loops. I would choose Model A for its maintainability and test coverage."
+    },
+    {
+      "prompt": "I noticed that EPUB and Slack integration has gaps: slash commands like /epub-chapters, /epub-summary, and /epub-validate in app/server.py aren't fully wired to their bot_process branches in app/gpt.py linked to app/epub_reader.py functions, there are no API-key or offline-mode guards before OpenAI calls, chapter summarisation in app/epub_reader.py isn't optimised, and CI workflows don't ensure all dependencies (openai, llama_index, EbookLib, etc.) are installed. Please fix these by wiring commands correctly, adding guards, optimising summarisation with batching/concurrency and caching, and updating CI to run tests that confirm correct command execution and graceful offline handling.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/19zdKhu0cNjmFipd3-MqsfJ1CS8A7Cxnh/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1YwH-ERnZ-acpopwRCFdo7FRRQziBWMqY?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B meets the full command-wiring requirement and is closer to prompt compliance, though it has lifecycle and safety gaps. Model A's guards and optimisation are stronger but it misses /epub-summary. Both lack full e2e Slack tests, robust cache policies, and some optional-lib guards. Prefer Model B for completeness on wiring."
+    },
+    {
+      "prompt": "I noticed the earlier response missed optional-dependency checks in app/gpt.py and app/epub_reader.py, persistent executor and cache eviction in app/epub_reader.py, safe say() handling and thread-safe active_epub_commands in app/server.py/app/slash_command.py, and full e2e Slack command tests in .github/workflows/epub-tests.yml.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/16yRrhtCo1nz-T0Q4yEeRDGidHT-Ch2-E/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1kn_ujuUnUNb8iubtjTrXu_g_vRJxm9vs?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A fulfills all requirements and adds robust dependency handling, executor/caching strategy, safe threaded command state, and e2e CI tests, but has minor concurrency and guard-scope weaknesses. Model B's coverage is partial, with missing persistence, weaker safety, and no integration tests. Choose Model A for completeness, reliability, and CI coverage."
+    },
+    {
+      "prompt": "Missed guarded imports for optional dependencies in app/epub_reader.py, include a persistent executor with LRU cache eviction, introduce safe_say() and synchronized access to active_epub_commands in app/server.py, and add e2e Slack command tests in .github/workflows/epub-tests.yml. Avoid .tar.gz format, use .tar instead.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1YOfQbCTNakPp3C9xYgUjRNCuOhsRNdgX/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1UW4gCZjHIdSa-8a9nBW6eNLyPGETG_x_?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 3,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A is stronger in Slack safety, validation, and CI but lacks executor cleanup and uses blocking retries. Model B has explicit executor cleanup but weaker Slack handling, no command validation, and some cache/disk handling quirks. I prefer Model A for its robustness and breadth of CI coverage."
+    }
+  ]
+}

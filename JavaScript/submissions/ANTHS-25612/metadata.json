@@ -1,0 +1,119 @@
+{
+  "hfi_id": "b5ff0a86-7f38-41fc-88c4-b5db7d37654e",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "45f8e5b0daf9e0349b23842e4e0ca3e72a3887ca",
+  "jira": "ANTHS-25612",
+  "root_gdrive": "https://drive.google.com/drive/folders/12NXQF3c80nGff9gvtdMMr-VY57cxeZqs?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1qu1pfP_UHerz5pASlndJ0zxf4y4scOlT/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model A introduces a dedicated retry controller with exponential backoff, jitter, and clear hooks, and it integrates executeWithRetry cleanly through useButter and useFetchController. Model B keeps retries disabled by default for compatibility, defines a structured retry configuration, and improves error messaging while aligning types and documentation. Both models honor Retry-After, classify transient failures correctly, expose a shouldRetry hook, and provide examples, CI, and ESM friendly packaging that support a minor release.",
+    "cons": "Model A initially enables retries by default which can surprise existing users unless explicitly set to off, and it may touch multiple call sites if not wrapped centrally. Model B lacks a concrete retry loop in its first pass, includes a stray path artifact that would break builds, handles Retry-After seconds but not date formats, and repeats fetch logic rather than offering a reusable primitive. Both models could add more guardrails around total time budgets and expand troubleshooting notes for non idempotent requests and user cancellations."
+  },
+  "worker_id": "emmanuel.a@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/ButterCMS/buttercms-js",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Integrate an automatic retry mechanism into the ButterCMS JS client, targeting the existing request execution flow in useButter.js and useFetchController.js. Include context on where errors are currently thrown, emphasize backward compatibility, and specify the use of exponential backoff with jitter. The model should propose minimal invasive changes while keeping the retry behavior configurable via client initialization options.",
+      "response_time_seconds": 773,
+      "pdf_link": "https://drive.google.com/file/d/13Q7NndYJIdvohFsUBb3eYSO32NP8hUFm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18nWQYvLXC0THkXvijFlvn4yPBLkAMx-U?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A adds a dedicated retry controller with exponential backoff, jitter, and clear hooks, though it enables retries by default which may break compatibility. Model B keeps retries off by default and extends error messaging, but it lacks a real retry loop and even includes a stray file path artifact. Model A integrates retry options directly into the client with minimal changes, while Model B duplicates fetch logic without a reusable primitive. Overall, Model A better meets the prompt by providing a working retry mechanism, but should default retries to off."
+    },
+    {
+      "prompt": "Integrate executeWithRetry into the existing request path used by useButter and useFetchController. Default retries to off for backward compatibility and read options from retry plus onRetry and onRetrySuccess. Respect AbortController so a user cancel stops any pending delay or further attempts. Do not retry non idempotent methods unless an allowNonIdempotent flag is true. Add a shouldRetry hook that receives the error, attempt number, and context.",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/file/d/1702W3dQSrX2RGBQiJAB_LdVabUe_-Qop/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/15-ywYqM2lgPR_OohDjCue_vinsgUYgGJ?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both Model A and Model B route executeWithRetry through useButter and useFetchController, default retries to off, and read options from retry, onRetry, and onRetrySuccess. Model A checks AbortController during backoff and Model B checks signal.aborted at await points, and both correctly stop pending attempts on user cancel. Each gates non idempotent requests behind a flag and exposes a shouldRetry hook with useful context, so both satisfy the integration requirements."
+    },
+    {
+      "prompt": "Honor `Retry-After` headers for 429 and 503 and prefer that delay when present. Treat timeouts, DNS failures, and transient network errors as retryable, and treat 4xx except 408 and 429 as non retryable. Make jitter deterministic in tests by injecting a random function so unit tests can assert exact delays. Add unit tests for delay calculation, abort mid retry, `shouldRetry` override, idempotent only behavior, and respecting `Retry-After`. Ensure type definitions in `butter.d.ts` accurately describe `retry` options and callbacks.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1IkuRAkUukbTjFAUhPWLe_bxXaQZJKObN/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1MVIXanHCHDuduxkr6WaELiz15A-ULV24?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both Model A and Model B honor Retry-After for 429 and 503 and fall back to exponential backoff when absent. They classify timeouts, DNS issues, and transient network errors as retryable and treat other 4xx as terminal except 408 and 429. Each injects a random source to make jitter tests deterministic and updates butter.d.ts so the retry options and callbacks are accurately described. Both implementations align well with the prompt."
+    },
+    {
+      "prompt": "Emit structured retry events that include attempt, scheduled delay, final outcome, and error classification, and pass them to `onRetry` and `onRetrySuccess`. Add a simple circuit breaker that opens after repeated failures to the same endpoint and short circuits for a cooling period. Cap backoff at `maxDelay` and add total time budget to avoid exceeding the caller’s timeout. Preserve original stack and wrap final errors with a cause that includes attempt count and last status. Document how errors propagate and how to hook telemetry.",
+      "response_time_seconds": 430,
+      "pdf_link": "https://drive.google.com/file/d/11WAi8lYmA9yXEwcG0H6-YYRXrrJy49_B/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1hjALWaaX7ojdXJJ2S1HIaVuDcSBBz0EU?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both Model A and Model B emit structured retry events to onRetry and onRetrySuccess, enforce maxDelay, and respect a total time budget so retries do not exceed the caller timeout. Each provides a circuit breaker keyed by endpoint and preserves original error information with additional metadata for attempts and status. The documentation in both clearly explains error propagation and telemetry hooks. Both approaches are solid and production ready."
+    },
+    {
+      "prompt": "Add examples that show enabling retries, customizing shouldRetry, honoring Retry-After, and canceling during backoff. Expand the README with a configuration table and a troubleshooting section that covers user cancellations and non-idempotent requests. Add CI that runs tsc --noEmit, lint, and example scripts across Node 16, 18, and 20. Verify ESM compatibility and tree shaking, and set 'sideEffects': false where appropriate. Update the CHANGELOG with a minor release entry noting the default-off behavior, new options, and migration notes. Package the final project as a .tar archive.",
+      "response_time_seconds": 1020,
+      "pdf_link": "https://drive.google.com/file/d/1O-2gc81WrFQVumqZTyilUc7gWrGYSUxF/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Qle7rzK1goX4b29I1ctFpvQ17amVrX8i?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both Model A and Model B supply runnable examples for enabling retries, customizing shouldRetry, honoring Retry-After, and canceling during backoff, expand the README with a configuration table and troubleshooting, and add CI that runs tsc --noEmit, lint, and example scripts on Node 16, 18, and 20. Each verifies ESM compatibility and tree shaking, sets sideEffects: false where appropriate, updates the CHANGELOG with the minor release notes, and produces a .tar artifact. Both deliver the requested polish and release readiness."
+    }
+  ]
+}

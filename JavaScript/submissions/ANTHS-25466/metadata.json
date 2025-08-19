@@ -1,0 +1,119 @@
+{
+  "hfi_id": "939f0407-43d0-4941-90a5-02a347aa588e",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "0c8a20372a069ab5be6def5288095019d4d81ed6",
+  "jira": "ANTHS-25466",
+  "root_gdrive": "https://drive.google.com/drive/folders/1KiyWaV8MRIMTdh1w4R9Xil-PNqmWmIMr",
+  "final_codebase_link": "https://drive.google.com/file/d/1K-o_cxBEbkMZsn05lXNOGJMo1gtAS0fI/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Cleaner packaging; fewer unrelated top-level files, Outputs confined to lib/test artifacts, Consistent structure that could be extended to session work, Pure I/O loader; no parsing/merging leakage, Sync/async parity checks for order, Tests assert order, BOM stripping, and line-ending normalization using temp files.",
+        "cons": "All five session deliverables are missing, No lifecycle tests; no delegation of lifecycle decisions to a planner. Consistent coding style with earlier tasks, No BOM strip and no CRLF→LF normalization (prompt miss), A few test expectations are somewhat brittle to candidate-order changes."
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/AlexGarrixen/vimox-frontend",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Create utils/http/pipeline.ts implementing buildPlan(config, ctx) and utils/http/validate.ts implementing validateOrThrow(config, env). Refactor utils/request.ts to consume the plan and remove embedded policy branches, keeping both Axios instances and existing error handling with utils/getAxiosError.ts intact. Make a minimal adjustment in services/auth.ts to ensure it only delegates to request() without duplicating headers or retries (no signature changes). Add tests/http/pipeline.test.ts with focused assertions for header attachment, 401→refresh decision, single replay, and abort vs. bubble outcomes. Output only these five files in their edited or newly created form.",
+      "response_time_seconds": 590,
+      "pdf_link": "https://drive.google.com/file/d/1gaA3OeVL0IaJsZLBaLjjjW4cw-4Wwl0s/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1uA65VQXa9oGM9WHc0_USNAMEgwLGsMpA?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 7,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B follows the refactor more faithfully by keeping policy in pipeline.ts and leaving request.ts as a thin consumer. Its tests are broader and scenario-driven, with stricter validation that catches errors early. Model A works but still mixes policy branching into request.ts, undermining the separation. Overall, Model B’s modular design, deeper tests, and cleaner layering make it the stronger choice."
+    },
+	{
+      "prompt": "Finalize HTTP pipeline resilience: implement single-flight token refresh (coalesce concurrent 401s), add idempotent replay guard (cap = 1; tag request with replay meta), and propagate AbortController cancellation through the plan. Add jittered network retry/backoff for ECONNABORTED/ETIMEDOUT (non-POST by default, override via config). Prove via tests for coalesced 401s, single replay, and cancellation propagation.",
+      "response_time_seconds": 375,
+      "pdf_link": "https://drive.google.com/file/d/1mYti0OVIYKoD8awdgp1Q67G77-PJqbvP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1OnCZRMg-S1oKrzSQ0-Q8Koki5vj3F17u?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 7,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 2,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is stronger because it moves policy into an execution layer, leaving request.ts as a thin transport and enabling clean handling of 401s and replay limits. Its broader tests cover replay caps and abort vs. bubble paths, giving more reviewer confidence. Model A keeps 401 logic inside request.ts, making future resilience features harder to add, and doesn’t show concurrency coalescing or backoff hooks. Neither model completes single-flight refresh or jittered retries, but Model B’s modular design and clearer interfaces make it the more production-ready base."
+    },
+	{
+      "prompt": "Harden types: define HttpConfig, HttpPlan, HttpCtx, and HttpOutcome with readonly, narrow unions (method, outcome), and exact object checks. Make validateOrThrow use a lightweight schema (zod or hand-rolled) and export stable public types. Add JSDoc for buildPlan, execute*Plan, and request(). Fail CI on any any leak.",
+      "response_time_seconds": 640,
+      "pdf_link": "https://drive.google.com/file/d/19lBPoVHrCG6nBgd8D9yckPBKbcYnJmue/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xa03CJD_j6tP2Tq8wld9LFH5MKcqRxXb?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 5,
+        "naming_clarity": 2,
+        "organization_modularity": 5,
+        "interface_design": 2,
+        "error_handling": 4,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is stronger on type hygiene: it exports stable interfaces, avoids any by typing request() with unknown/AxiosResponse<T>, and uses string unions to narrow unauthorized states. Model B is looser, leaking any in axios types and not exporting RequestContext, which breaks the “no any” CI guarantee. While B is stricter on method and URL validation, it still lacks a true schema. Given the prompt’s focus on type hardening and CI compliance, Model A is the safer and more aligned choice."
+    },
+	{
+      "prompt": "Add optional hooks: onPlanBuilt, onAttempt, onReplay, onAuthRefresh, onAbort, onBubble, onSettled. Emit structured logs (requestId, attempt, outcome, latency). Thread a traceId/spanId in ctx and attach as headers when configured. Tests assert hook ordering, payload shape, and that sensitive fields are redacted.",
+      "response_time_seconds": 560,
+      "pdf_link": "https://drive.google.com/file/d/1a3lHVKOh-CeL5Vqw-4DCMyroD06nNmjE/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1MdLsVfQss-V-Q_RxNQERQD68-itDvqC2?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models wire the hooks and trace context, but Model A goes further with full structured logging, consistent emission points, latency and attempt tracking, and redacted payloads, making it stronger for observability. Model B improves configuration ergonomics and has solid redaction utilities, but it lacks structured logs, leaving telemetry weaker. Neither includes tests for hook order, payloads, or redaction, yet Model A is more production-ready thanks to its logging surface and safer emitted data."
+    },
+	{
+      "prompt": "Broaden compatibility: support multipart/form-data and file download (stream/blob) paths, timeout policy per request, 413/429 handling (optional Retry-After respect), and offline detection short-circuit. Add tests for form uploads, blob responses, per-request timeout, and 429 backoff compliance.",
+      "response_time_seconds": 560,
+      "pdf_link": "https://drive.google.com/file/d/1f-eJoCXonunQrh99jJZdENx1q5Wr9ydV/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1TAL1iihO79pn8aTke_ANw40xXOijmRki?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models add support for uploads, downloads, timeouts, and offline handling, but Model A shows fuller coverage. It demonstrates multipart form building, separate timeout profiles for different paths, and explicit handling for status 413 (payload too large) and 429 (rate-limit) with proper Retry-After backoff—clearly guiding consumers on configuring retry behavior. Model B provides neat config objects and upload progress reporting but doesn’t explicitly show 413 handling or Retry-After logic for 429, leaving compliance with backoff requirements less clear. Since neither includes tests, Model A’s broader and more explicit usage coverage makes it the stronger, easier-to-complete option."
+    }
+  ]
+}

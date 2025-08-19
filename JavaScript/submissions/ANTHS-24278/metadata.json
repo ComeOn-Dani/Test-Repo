@@ -1,0 +1,100 @@
+{
+    "hfi_id": "caa2f0dd-f0dd-48ab-a302-f84778be54ab",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "e969f495ee147de024be77aed3445258d7c9cd61",
+    "jira": "ANTHS-24278",
+    "root_gdrive": "https://drive.google.com/drive/folders/16oqcsVquEv3i_8Z_hzFSwUoV32vFQbFA?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1T4cxYdRZYtEZUYfQvRVQs8Da3Waqrz3E&usp=drive_copy",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The implementation excellently fulfills all task requirements with a robust, production-ready solution. It correctly extends the public API with optional transfer and transferPolicy parameters, implements sophisticated auto-detection that properly walks objects/arrays to collect ArrayBuffers from TypedArray/DataView instances, includes MessagePort detection, correctly skips SharedArrayBuffer, and provides effective deduplication using Set-based tracking. The bidirectional postMessage implementation works seamlessly in both directions with proper fallback mechanisms, maintains complete backward compatibility, and includes comprehensive error handling, cross-platform support, extensive test coverage, and excellent documentation with detailed JSDoc comments.",
+        "cons": "The implementation has several minor limitations including the use of console warnings for invalid transfers and failures that could be noisy in production, a fixed recursion depth limit of 100 that might be restrictive for very deep structures, and mixed behavior in 'auto' mode where explicit transfers are merged with auto-detected ones potentially causing confusion. The code lacks validation for transferPolicy string values (accepts any string rather than enforcing the enum), has no built-in performance monitoring or configuration options for auto-detection behavior, and while it checks for ImageBitmap/OffscreenCanvas in the isTransferable function, the auto-detection doesn't specifically seek these types in complex nested structures.\n"
+    },
+    "worker_id":"christina.b@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/breejs/ts-worker",
+        "codebase_category": "small",
+        "repo_type": "sdk"
+    },
+    "prompts": [
+        {
+            "prompt": "Extend the public API for sending messages main↔worker with optional options: transfer?: Transferable[] (explicit list); transferPolicy?: 'explicit' | 'auto' | 'none' (default 'none'). Implement 'auto' detection that walks plain objects/arrays and collects unique transferable candidates: Collect ArrayBuffer from TypedArray/DataView instances and bare ArrayBuffer; Include MessagePort if present in payload; Skip SharedArrayBuffer (not transferable); leave as shared data without adding to the transfer list; Deduplicate buffers referenced by multiple views. Use postMessage(msg, transferList) in both directions, falling back to current behavior when transferPolicy='none' and when no valid transferables are found. Do not break existing call sites; if options is omitted everything behaves as today. ",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1pxW8EM8CaJq_KUvK6zu9gotU2B2aAllo/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/19GsrtIspVrOw9g8ngC-4rdp2GwBYuQmV?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Answer A provides a simpler, more direct approach but lacks the robustness and maintainability needed for production use. Answer B demonstrates better software engineering practices while maintaining backward compatibility."
+        },
+        {
+            "prompt": "I specifically asks for a sendMessage method with options, but you provided postMessage instead. The TypeScript definitions in types/index.d.ts show sendMessage but it's not implemented anywhere in the actual code.",
+            "response_time_seconds": 4200,
+            "pdf_link": "https://drive.google.com/file/d/16Ib2JaOw84N8Y4V4q0ZGJwia2ZuwPcvo/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1t_9-62wokhNNZZ-65_srX04vCK9Rdn3L?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Answer B is better because it avoids code duplication while maintaining identical functionality. Answer A extracts a processMessageOptions helper function but then duplicates the same logic inline in createWorkerMessageHandler, creating inconsistency. Answer B keeps the logic inline consistently throughout, making it easier to maintain. Both correctly implement the required sendMessage method and maintain backward compatibility, but B's approach is cleaner and more maintainable."
+        },
+        {
+            "prompt": "Main logic split across too many files for the scope. worker-messenger.js handles both main thread and worker thread logic. Reorganize it.",
+            "response_time_seconds": 230,
+            "pdf_link": "https://drive.google.com/file/d/1KPD2Mi_Ba8ItDFgdktdDrkvOy9QP7nXE/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1riBThVjMDkpej06lfcGbSQsaPSsnnt1Q?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 3,
+                "naming_clarity": 2,
+                "organization_modularity": 6,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Answer B is better because it properly addresses the stated problem by reorganizing the code architecture rather than consolidating it into a monolithic file. While Answer A creates a well-documented single file solution, it misses the key architectural improvement needed - proper separation of concerns across multiple focused files rather than cramming everything into one large file."
+        },
+        {
+            "prompt": "The API is bidirectional but signatures are not uniform - some have default parameters for options while others don't, which could cause runtime errors. Fix it. In the end provide full working ts-worker repo with applied fixes. Make sure it's ready for build.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1fal1mwft5jI0dMqOIXrfzOQ2BSDF3bPz/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1CSOMCj_AyiRCMP6oc2l9vWQ_GN-lOCrs?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Answer B includes all required exports, while Answer A is missing th createWorkerMessageHandler export from the main index.js file, making documented functionality unusable. Answer B includes a dedicated signature test suite (signature-test.js) that validates all the uniform API changes, while Answer A lacks this validation. Answer B includes more thorough JSDoc comments and better parameter validation."
+        }
+    ]
+}

@@ -1,0 +1,119 @@
+{
+    "hfi_id": "994fffcf-4b6e-46e0-bba0-5ae6c1a862d9",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "2ebaefc54268c51b0d0d915adf9ff044bdd8676c",
+    "jira": "ANTHS-25130",
+    "root_gdrive": "https://drive.google.com/drive/folders/1AqTFR0Olv9shm6DvqpAdjvfRoM5pMznT?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/16f0kF4P38YvliYtm0LdvX-x-FDArFfR7/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Offers a clear pytest suite with fixtures and varied test cases, keeping tests isolated and reliable. Mocks CUDA and torch.distributed effectively without changing public behavior, and its clean structure and names make it easy to read and expand.",
+        "cons": "The test file is big, and the setup/mocking can be tough to maintain. Heavy mocking might overlook real-world integration problems, and some tests rely on internal details, which could complicate future changes."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/hpcaitech/ColossalAI",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the memory.py file in colossalai/utils without changing how functions look, what they return, or how they behave. Add helper functions like _read_cgroup_meminfo(path) that returns a dictionary of strings to integers and _world_size_or_1() that returns an integer, standardize how memory info keys are handled, and make _get_cpu_memory_info() handle missing files or fields gracefully. Add checks for when torch.cuda is unavailable and when torch.distributed isn’t initialized. Keep the behavior of _GLOBAL_CUDA_MEM_FRACTION and _GLOBAL_CPU_MEM_CAPACITY the same. Include full type hints and clear, short docstrings.",
+            "response_time_seconds": 154,
+            "pdf_link": "https://drive.google.com/file/d/1VZaJZeOHE92Yx3kyz2Jb2ZFP7RF9LP3S/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Z_4hbtHF7KYhoeKD63vX-dRxPeanTC7a?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 5,
+                "error_handling": 7,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,           
+            "comment": "Model B is better. It strips colons from cgroup keys, adds _get_memory_field for safe handling of missing fields, and checks torch.distributed availability with a safe import flag. Has thorough docstrings, type hints, preserved globals, and tests showing equivalence, making it the better choice.Model A is worse. adding _read_cgroup_meminfo and _world_size_or_1, with CUDA and torch.distributed checks, but keeps cgroup keys with trailing colons (like ‘MemTotal:’), missing the key standardization goal. Includes unused imports and extra narrative, making it less clean and riskier for key lookups."
+        },
+        {
+            "prompt": "Update _get_cpu_memory_info() to use a clearly typed MemInfo = NamedTuple(...) and return it with full type hints.Make a helper to normalize cgroup keys (e.g., _normalize_key(k)) and use a module constant _CGROUP_MEMINFO_PATH for the file path.",
+            "response_time_seconds": 282,
+            "pdf_link": "https://drive.google.com/file/d/1QFCcMognKD_UGusa5-tluaW6iNZDKp-T/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/13wPtk52ve--5V924pBft4Gy3fXMdlDhy?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better. It provides a complete update with typed MemInfo, _normalize_key helper, centralized _CGROUP_MEMINFO_PATH, updated _get_cpu_memory_info(), and clear documentation. It includes a before/after comparison and re-runs tests to confirm correctness, making it thorough and ready for review. Model A is slightly worse. It documents the requested changes well (typed MemInfo, _normalize_key, _CGROUP_MEMINFO_PATH), but focuses more on updating summaries than showing the refactored code. It feels like a documentation update rather than a full proof of implementation."
+        },
+        {
+            "prompt": "In the psutil fallback, safely get optional fields using getattr(mems, ‘cached’, 0) and getattr(mems, ‘buffers’, 0) to avoid errors.Ensure helpers like _read_cgroup_meminfo remain pure, with no hidden side effects.",
+            "response_time_seconds": 303,
+            "pdf_link": "https://drive.google.com/file/d/142WHMY7zsf0UpkYAgqvQWZVYU3r2HeRK/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1WesycCfXvuoQ4aLtx3cZvjcq3EZuQ9w3?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better it is more reliable and consistent with strongly typed MemInfo, correct _normalize_key usage, centralized constants, and thorough tests. Better organized and documented, it’s cleaner and ready for review, making it the stronger choice.Model A makes a good effort with type safety and helper functions, but _normalize_key uses bytes instead of strings, making it inconsistent. Documentation exists but feels messy, so while solid, it’s less polished."
+        },
+        {
+            "prompt": "Add or adjust tests to check missing cached/buffers fields, no cgroup file present, uninitialized torch.distributed, and no CUDA available.Keep all function signatures and public behavior unchanged while improving robustness.",
+            "response_time_seconds": 289,
+            "pdf_link": "https://drive.google.com/file/d/147O_oq-QGPpFIplkyNNQv4lybDih7Bnz/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14eS6xNkmijHnrpZzfRTCR4z-awR0_s1z?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 5,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": 0,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is best. It adds thorough tests for all requested edge cases, improves _read_cgroup_meminfo for robustness, and checks backward compatibility by running both test suites. Strong mocks and integration tests make it reliable and ready to merge.Model B is weaker it expands the test runner and includes tests for interface compatibility with summaries, but shows fewer specific edge-case tests here. Though tests pass, it’s less verifiable and slightly less thorough than Model A."
+        },
+        {
+            "prompt": "Change tests to pytest: remove prints/demo scripts, mock CUDA and torch.distributed, and use fixtures to reset _GLOBAL_*.Add parameterized tests for missing psutil fields (cached/buffers: none/one/both) and for _read_cgroup_meminfo bad lines (UnicodeDecodeError, ValueError).Do not change any function signatures or behavior—only improve test isolation and reliability.",
+            "response_time_seconds": 290,
+            "pdf_link": "https://drive.google.com/file/d/1eCa3Cw-Mxk4zaXCF3kEeqRCfiX_j_mKN/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1_bLvuhDhcVehAK3sQO9xhDt9Gn-U7tMB?usp=drive_link",
+            "issue_type": "setup",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 0,
+                "error_handling": 0,
+                "documentation": 0,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is best. It implements a real pytest suite with fixtures to reset _GLOBAL_*, proper CUDA/torch.distributed mocking, and parameterized cases for missing cached/buffers and _read_cgroup_meminfo (UnicodeDecodeError/ValueError). Removes print/demo code, keeps public behavior unchanged, and all tests pass—clean, isolated, and technically solid.Model B is the worst. Mostly documentation/summary with no concrete pytest test code, fixtures, or working parameterized cases shown. It doesn’t actually perform the conversion or isolation work, so it fails to meet the prompt’s technical requirements."
+        }
+    ]
+}
