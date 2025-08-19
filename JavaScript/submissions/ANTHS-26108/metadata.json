@@ -1,0 +1,100 @@
+{
+    "hfi_id": "e210e437-d5f5-4ba4-b916-837fe305806b",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "9ea3e70c9b622450ca2e6e40549d73bdc7c33aff",
+    "jira": "ANTHS-26108",
+    "root_gdrive": "https://drive.google.com/drive/folders/1nXcKK8yuAk-_tuINVe0btnGJCEnet4Nt?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1iGVqyr99Gb716J0j7LoIUtbgR_gmNF8Q/view?usp=drive_link",
+    "usecase": "feature_reimplementation",
+    "final_comment": {
+        "pros": "The model implements column order persistence and a drag to reorder flow that meets the order requirement.\nIt persists visibility, page size, density, and column order with a schema version keyed to the current route.\nIt adds Home, End, PageUp, PageDown support and keeps a focused row while navigating.\nIt provides a reset view that clears storage and URL and restores defaults.",
+        "cons": "The model encodes sorting and filters as JSON in the URL which increases length and hurts readability.\nIt applies aria selected on cells rather than rows and does not use a clean roving tabindex pattern.\nIt introduces extra styling hooks that can subtly change visuals.\nIt makes filter awareness live in the component which fragments state logic across layers."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/dianprata/nuxt-shadcn-dashboard",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Reimplement Tasks table state and view persistence in DataTable.vue, DataTableToolbar.vue, and DataTableViewOptions.vue: centralize sorting filters visibility pagination and selection, sync non default state to URL query with short keys and a small debounce then parse and validate on mount, persist visibility order density and page size to localStorage by route with a schema version, add Home End PageUp PageDown and keep focus on the active row with proper ARIA, add Reset View to clear URL and storage and restore defaults, keep visuals unchanged and add no new dependencies.  Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1Mui2awQjkI0eA5o10Xc-un0wsOYiNTSo/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Z1UotFkArNBYafX0hXW6ngvXY-Pflyp6?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 1,
+                "interface_design": 6,
+                "error_handling": 1,
+                "documentation": 0,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better because it implements column order persistence and drag reordering, persists order with a schema version keyed by route, and syncs non-default state to short keyed URL params, which matches the prompt's requirements more completely. Model A has stronger URL compaction and validation, better ARIA and keyboard focus with selection sync, but it misses the required column order persistence, which is a core part of the task. However, both models' URL sync uses router.replace({ query }), which overwrites non-table params instead of merging only s f p ps, and selection isn't serialized to sel (comma-separated), breaking idempotent selection round trips."
+        },
+        {
+            "prompt": "Preserve unrelated query params during URL sync and reset, replace router.replace({ query }) with a merge that only adds or deletes s f p ps and leaves other keys intact.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1beutgtoNkvSnnDln3Bz82aRhM_uvPRND/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ZJy8Fii1cfIGKqfQEsGNcoY2rVtQORdY?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it explicitly removes the table managed keys first, then re adds only non default values on top of the existing query, which guarantees stale parameters are not left behind and makes the merge intent very clear. Model B is functionally close but relies on per key conditionals without the upfront clear out, which is easier to get wrong over time, and it does not update the surrounding docs and usage notes the way Model A does. However, in both models there is a double encoding risk from manual encodeURIComponent around JSON."
+        },
+        {
+            "prompt": "Replace encodeURIComponent(JSON.stringify(...)) with plain JSON.stringify and let the router handle encoding, then update the parse path to decode accordingly to prevent double encoding.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1H-NGFaBcFnZ7M18zvD9K1q_RM567t79P/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/16KZ49fWo87IQH-wg7AScnkemnBKlR0kD?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it makes the precise code changes requested by removing manual encoding and decoding, keeps parsing logic correct with direct JSON.parse, and avoids scope creep. Model A also applies the fix but introduces extra collateral like new docs and a demo that suggest literal brackets in the URL which can mislead since the router percent encodes during navigation."
+        },
+        {
+            "prompt": "Track selected row ids in the URL under sel as a comma separated list and clear sel when the selection becomes empty or when the filtered data set no longer contains those ids. Ensure this does not conflict with local selection state and that toggling selection produces an idempotent round trip in the URL.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1bKe-XvatyHWvbUbcVGUovA1d_cfA5Q00/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1GzcNsMxSBMRhsrpQNHuAtS8uRJSj8V0Q?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B better meets the spec because it derives the filtered set from table.getFilteredRowModel() and clears sel when selected ids fall out of the filtered dataset, while preserving unrelated query params and syncing selection with rowSelection. Model A validates selection only against the full dataset so sel is not cleared when filters hide selected rows and the demo claims do not match the actual code path."
+        }
+    ]
+}
