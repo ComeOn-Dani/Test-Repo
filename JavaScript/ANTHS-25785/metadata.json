@@ -1,0 +1,119 @@
+{
+  "hfi_id": "d192f226-00c9-4384-ab88-fe03cb4f8d94",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "34c9686ca41fb4b447e9ead7d7dbcf5fab4663b4",
+  "jira": "ANTHS-25785",
+  "root_gdrive": "",
+  "final_codebase_link": "",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Preserves public API (string keys; familiar SWR mutate/invalidation), Clear, deterministic plans; pragmatic optimistic updates for CRUD, Hooks are presentation-only and easy to reason about, Strong schema-based validation; clearer error messages",
+        "cons": "Validation is minimal (less strict data shape checking), Invalidation strategy is coarse (mostly first page / initial key), Fewer guard helpers for service changes and error shaping, Invalidation/key contracts differ from existing usage"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/apideck-samples/crm",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "This task introduces a planner and validator to cleanly handle CRM data logic. src/core/crm-plan.ts will provide buildQueryPlan() for consistent URLs, keys, and cursors, plus buildCommandPlan() for create, update, and delete with optimistic updates and invalidations. src/core/validate.ts adds validateOrThrow() for strict input checks. The hooks src/utils/useLeads.tsx and src/utils/useCompanies.tsx will be refactored to use these modules, removing inline logic while keeping SWR behavior intact. Tests in tests/core/crm-plan.test.ts will confirm deterministic plans, cursor handling, and validation errors. This makes the code simpler, testable, and reliable without changing the public API.",
+      "response_time_seconds": 660,
+      "pdf_link": "",
+      "output_files_link": "",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 6,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A best matches the brief by keeping deterministic string keys, safe optimistic updates, and SWR-compatible hooks without changing the public API, while Model B is stricter and cleaner but alters key shapes and invalidate patterns. Overall, A is safer and more compliant with the “no API changes” requirement."
+    },
+	{
+      "prompt": "Expand src/core/validate.ts with schema guards for ids, serviceId, cursor shape, and page size limits; add canonicalizeCursor() and stable serialize/parse helpers in src/core/crm-plan.ts so keys/URLs are deterministic across locales; extend tests in tests/core/crm-plan.test.ts to include malformed cursors, boundary page sizes, missing session, and cross-resource leakage; no API changes, keep string SWR keys, return only updated files.",
+      "response_time_seconds": 470,
+      "pdf_link": "",
+      "output_files_link": "",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 3,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A best fits the spec by keeping string keys for SWR, preserving public behavior and tested session failures, while Model B adds stricter validation but shifts to array keys and different invalidation shapes, breaking the contract. Both miss cursor canonicalization and page-size checks, but overall A is safer and more compliant."
+    },
+	{
+      "prompt": "In src/core/validate.ts, add guards for id, serviceId, and cursor (after?: string, limit?: number) with sensible page-size bounds. In src/core/crm-plan.ts, add canonicalizeCursor, plus serializeCursor/parseCursor, and make buildQueryPlan() always produce sorted-query URLs and string keys like resource:serviceId:cursorStr (or :initial). Extend tests/core/crm-plan.test.ts to cover malformed cursor strings, boundary page sizes, missing/empty session, and cross-resource key leakage. Keep the public API and string SWR keys as they are.",
+      "response_time_seconds": 580,
+      "pdf_link": "",
+      "output_files_link": "",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 2,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A hits the spec by normalizing cursors, producing sorted query strings, and keeping string keys for SWR, with tests covering malformed cursors, limits, empty sessions, and leakage. Model B has stronger validation and clearer errors but drifts with array keys and unsorted params. Overall, A best preserves correctness and the required key contract."
+    },
+	{
+      "prompt": "Have buildCommandPlan() return { apply, rollback, invalidateKeys } for create/update/delete, where apply does prepend/map/filter, rollback undoes by a local mutation id, and invalidateKeys covers both the base key and any active cursor key for the same serviceId. In useLeads and useCompanies, call mutate(plan.key, plan.apply, false) and then revalidate each invalidateKeys entry. Add CRUD happy-path, server-error, and interleaved-edit coverage in the existing test file.",
+      "response_time_seconds": 580,
+      "pdf_link": "",
+      "output_files_link": "",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A uses reversible patches with mutation IDs for precise rollback and full key invalidation, keeping pages consistent under errors and overlaps, while Model B has cleaner naming but weaker rollback and narrower invalidation that can leave lists stale. Overall, A better fulfills the SWR flow and concurrency requirements."
+    },
+	{
+      "prompt": "Call validateOrThrow() inside buildQueryPlan() and buildCommandPlan() before emitting any URL/key. Let validateOrThrow() throw a CRMValidationError carrying { field, message }[]; the hooks should pass the message through without changing their public return shape. Add tests that assert no key/URL is produced when serviceId, id, or cursor are invalid, and that the error text is stable.",
+      "response_time_seconds": 580,
+      "pdf_link": "",
+      "output_files_link": "",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A validates first and blocks any plan/key/url on failure, using a CRMValidationError to surface clear messages unchanged by hooks, with tests proving no leakage into cache. Model B adds broader checks but validates later, briefly producing keys and altering error surfaces. Overall, A better matches the prompt’s sequencing, error handling, and cache safety."
+    }
+  ]
+}
