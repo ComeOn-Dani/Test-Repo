@@ -1,0 +1,100 @@
+{
+  "hfi_id": "7a690fc8-deaa-494b-955f-d013bff998bf",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "18505f6439849c6e01695dd90dbf680d5ffb0a14",
+  "jira": "ANTHS-25209",
+  "root_gdrive": "https://drive.google.com/drive/folders/127oZ99ReXMZQWP48Gt8xYMgBiPBpXczn?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1qBlzfOOZUKianB8ZsZGVyT2VMnM8FpyO/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model integrated a built-in Router directly into the framework by modifying remi/server.py and remi/app.py, and adding remi/widgets/link.py plus remi/static/router.js; it implemented hash routes with param segments, deep-linking, and native back/forward while preserving the WebSocket model, and injected JS only when routing is enabled and exactly once (with debounced hashchange handling).\n\nModel exposed cohesive App-level APIs (route, add_route, navigate, get_current_route) and lifecycle hooks (on_enter, on_leave) with an optional keep-alive cache; it removed module-level globals and debug artifacts and aligned names/docstrings to Remi style across the touched files (remi/server.py, remi/app.py, remi/static/router.js).\n\nModel proved non-router equivalence via snapshots and an integration checklist, adding tests like tests/test_router_snapshot.py and tests/test_norouter_identity.py, documentation in docs/router.md, and runnable examples (examples/router_basic.py, examples/router_params.py) that match the integrated API.\n\nModel packaged a ready-to-test archive including BUILD_AND_RUN.md and a MANIFEST/MANIFEST.in, bundling only repo files (source, tests, docs, examples) and excluding caches, so the suite runs as-extracted.",
+    "cons": "Model still needs full documentation/example parity and explicit packaging notes for the integrated layout—e.g., ensure docs/index.rst links docs/router.md, and BUILD_AND_RUN.md references the correct files and paths (remi/server.py, remi/app.py, remi/static/router.js, tests/, docs/, examples/); add or complete MANIFEST(.in) if missing.\n\nModel should expand the self-contained test suite to cover param parsing, back/forward edge cases, and idempotent injection (e.g., tests/test_route_params.py, tests/test_back_forward.py, tests/test_injection_idempotency.py) and verify the package excludes __pycache__/ and .pytest_cache/.\n\nModel should retire any earlier bolt-on artifact (such as remi_router.py) or migrate its contents into the integrated structure to avoid split sources and confusion about the supported entry points.\n\nModel’s “zero-impact” phrasing should be replaced with measurable guarantees—byte-for-byte snapshots for non-router apps and one-time JS/listener injection—enforced in CI across supported browsers/OS."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/rawpython/remi",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a built-in Router for Remi to support multi-page apps with hash-based routes (#/path), param segments (e.g. :id), deep-linking, and native back/forward—without reloading the page or breaking the existing WebSocket model. Expose Router, a keyboard-accessible Link widget, and an optional App.route() decorator; include lifecycle hooks (on_enter, on_leave) and an optional keep-alive cache; inject minimal JS only when routing is enabled and keep behavior unchanged for apps that don’t use it.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1egiIhVsN5AvTx3IhQnsCHrXN_IzOsRqN/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1H6Z_GSLqIeiXvmbf1B7UGrX-CfBkwo1e?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A adds routing as an add-on module (remi_router.py) with hash-based navigation, parameterized paths, history/back/forward support, deep linking, and other features.\nModel A provides a thorough Quick Start and API (Router/Link/RouteView, plus an App.route decorator), keeping footprint low and usage approachable.\nModel A’s packaging requires manually copying a file into the installation, which is less production-friendly than a native integration.\nModel B integrates routing inside Remi itself (edits server.py), adding RouterApp with route, add_route, navigate, and get_current_route, which improves cohesion and discoverability.\nModel B also wires runtime behavior (injects routing JS when the page loads; falls back to setting window.location.hash if no router), showing tighter lifecycle integration.\nModel B’s deeper core changes mean it must ensure backward compatibility and bring docs/examples to parity before merge.\nLastly, Model B is better for production readiness due to in-package integration and App-level APIs, but it still needs documentation and packaging notes to be fully ready."
+    },
+    {
+      "prompt": "Review Router integration for production: gate all routing/JS so apps not using it render byte-for-byte identical; remove leftover debug files/logs, avoid module-level globals, and clean up variable names/docstrings to match Remi style.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1mSiV8YWrZHnT2ZDugVa2fvIu16xPP06-/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nQTC07Xu6pb8zp0ESqsj0LsrS9nYnXzs?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A packages a complete router feature with clear deliverables—main module, three examples, an integration guide, and a dedicated test suite—plus a concise feature list and usage sample, which together signal good review readiness.\n Model B shows stronger engineering in hot paths: it debounces hashchange events to avoid redundant callbacks and gates JS injection so it happens exactly once, improving robustness for long-lived apps.\n Model A’s strength is completeness (tests/docs/examples); Model B’s is runtime behavior and API polish (navigate/route/not_found/before/after), though it doesn’t surface an explicit test suite in the excerpt.\n Model B is better overall for production use due to its injection/idempotency safeguards and API rigor, but it still needs packaging/tests parity and doc polish before merge."
+    },
+    {
+      "prompt": "Review implementation and ensure to inject JS/listeners only when routing is enabled and exactly once, and snapshot test proving no-router apps render byte-for-byte identical output. Ensure removal of debug/globals, aligning names/docstrings with Remi style.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1kxlQP94ds12TtBPYIzK_RDCufBDz87vt/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1N0PMgGXCa9vm8J2fv-XOyY1vIzqAxY5-?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A presents a simpler router integration with examples but lacks verifiable packaging and proofs: there’s no byte-identical/no-injection validation, no integration checklist, and test outcomes aren’t surfaced, making production readiness hard to assess.\nModel B ships a fuller package: concrete production features and files, an integration checklist, and explicit test results (18/21 passing) with a “byte-for-byte identical” claim for non-routing apps, plus App methods for clean opt-in use. It also documents Remi-style compliance and a “zero-impact” guarantee, though that phrasing still over-promises.\nThe better choice is Model B with the complete deliverables and tests."
+    },
+    {
+      "prompt": " Package the Remi Router feature into a single .tar containing the entire repository (source, tests, docs, examples—no caches), so that after extraction it’s immediately testable with exact commands in BUILD_AND_RUN.md ; include a MANIFEST (or listing) to verify all repo files are present. Ensure no new deps, repo-style compliant, and the tar must pass the full test suite as-extracted.",
+      "response_time_seconds": 1080,
+      "pdf_link": "https://drive.google.com/file/d/1P5IO-8O-eu0MdhDMZ2Cm0jf-kV6HuC0n/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1rMo4ZvSCTQmXuMpA1g-ZupM8U3JjLzXT?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A resolves the atomic “evict-then-enqueue” requirement correctly by removing get_nowait() loops, using queue.put(..., block=True, timeout=…) in the hot path, and protecting the eviction + enqueue with a single critical section; it also isolates the hook so it can’t log/raise recursively and adds tight, production-style tests consistent with the project’s review-readiness checklist.\n Model B partially addresses concurrency but still interleaves evict and enqueue under load, continues to emulate blocking with busy loops, and leaves the hook able to log/raise (risking recursion and stalls); its docs over-explain without adding tests to prove safety, which misses key “production-ready” expectations (edge cases, style, and tests).\n Model A is better—closer to merge on correctness and review readiness"
+    }
+  ]
+}
