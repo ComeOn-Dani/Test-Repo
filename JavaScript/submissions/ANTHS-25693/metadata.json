@@ -1,0 +1,119 @@
+{
+  "hfi_id": "fad1211c-8264-43b7-b966-e20d044a6e11",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "da7911b9b52770bf027b377087aa4f22c74688ee",
+  "jira": "ANTHS-25693",
+  "root_gdrive": "https://drive.google.com/drive/folders/1Uc251O1fd6AkEmkMkxhlLiyHovlFkdrW",
+  "final_codebase_link": "https://drive.google.com/file/d/1kGChpWrtmidTXsuKnAqJyrVm-ouAF5y4/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Expands the API with a flexible outputType option supporting both blob and base64. Implements non-blocking chunked Blob→Base64 conversion, preventing UI freezes for large images. Maintains backward compatibility by preserving default Blob behavior. Adds minimal unit tests ensuring both modes are verified. Updates README with clear usage examples, improving developer adoption.",
+    "cons": "Chunked conversion logic may introduce subtle bugs if not thoroughly tested with very large images. Unit test coverage is minimal and might miss edge cases. Base64 conversion adds processing overhead compared to Blob, potentially impacting performance. README update is minimal and lacks detailed explanation of limitations. Some internal function naming and structure could be clearer for maintainability."
+  },
+  "worker_id": "ahsan.r@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/fengyuanchen/compressorjs",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add a new outputType: 'blob' | 'base64' option to compressorjs's public API and implement a non-blocking conversion path that, when outputType: 'base64', returns the compressed image as a Base64-encoded string (data URL) by reusing the existing Blob output and converting Blob→Base64 without changing default Blob behavior; include minimal unit tests verifying both output modes and that the Base64 result represents the compressed image, and add a one-line README example showing usage for both blob and base64. Require that the Blob→Base64 conversion be implemented in a memory-efficient way (chunked conversion) so that very large images don’t freeze the UI.",
+      "response_time_seconds": 400,
+      "pdf_link": "https://drive.google.com/file/d/1Coe1ohP98IkoHWteskGqdGspGtDQbhNe/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1o9syZEtEv7dyNr2QX_AnDo5XtXa99DVf?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implement the requested feature correctly, but Model B is preferred. Model B provides a clear, integrated implementation that reuses the existing Blob flow and adds a non-blocking, chunked Blob→Base64 conversion (blobToBase64Chunked), preserves default Blob behavior, and wires the new options into the public API and callbacks. It also shows where to hook minimal tests and demonstrates robust error handling paths. Model A contains small pieces of logic but is partial/fragmented (lacks an explicit chunked conversion utility and full integration), so it would require stitching and additional error-path handling to reach the same readiness. Prefer Model B for completeness, memory-efficiency, and testability; choose A only if you want to extract a tiny snippet or follow its smaller style."
+    },
+    {
+      "prompt": "Verify that the new outputType option defaults correctly to 'blob' when not provided, and add a guard clause for invalid values to prevent silent failures.",
+      "response_time_seconds": 400,
+      "pdf_link": "https://drive.google.com/file/d/1z2r4nIbjezGxMts1LCignLBAOe4vApRB/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1V8iFsCCKiVGhZ_YZvWMhqiJRa4EKB0I4?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models are correct, but Model B is preferred. Model B provides a comprehensive, test-driven verification suite that explicitly asserts the default behavior (outputType defaults to 'blob'), validates handling of undefined/null, and checks that invalid values produce a clear error path (either via the error callback or thrown exception). It covers both success and failure flows and includes checks for case-sensitivity and large-image chunked conversion, helpful for preventing silent failures. Model A contains relevant implementation snippets (fail/abort/ defaults plumbing) but is incomplete for full verification: it lacks explicit guard logic and focused unit tests that assert the default and invalid-value behavior. Prefer Model B for completeness, test coverage, and clearer error-handling verification; choose Model A only if you plan to extract small implementation bits and then add tests separately."
+    },
+    {
+      "prompt": "Check that the Blob→Base64 conversion is implemented without blocking the UI, avoid synchronous FileReader.readAsDataURL() for large files and ensure chunked processing works as intended.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1dZvdTG264Z0jKnuHvyZw7Z4D1kcEc5Iq/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18AxFkgezH-g1dR3ajLv8zZ2kKgkU-H0p?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implement the intended non-blocking conversion, but Model B is preferred. Model B provides a clear, runnable demonstration with a chunked read strategy (readAsArrayBuffer per slice + setTimeout scheduling) and UI-responsiveness monitoring, making it easy to verify the conversion does not freeze the main thread. It also includes progress updates and a small/large file fast-path which are practical for real usage. Model A contains useful snippet fragments but is incomplete and focused on instrumentation rather than a full chunked, non-blocking algorithm. Prefer Model B for completeness, observability, and practical testability; Model A could still be useful for extracting small UI-update snippets or metrics reporting if you want to merge pieces into the B implementation."
+    },
+    {
+      "prompt": "Review unit tests to confirm both 'blob' and 'base64' paths are covered with realistic image buffers, including edge cases like very large images or unsupported formats.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1XV_9emZELTDGCDyQZdsn8fCT3aLC7K66/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zycDtcv8Ycbk2FIk6ps4OhskZrzzV4OI?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 3,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models produce correct observations, but Model B is preferred. Model B gives a comprehensive, structured test-plan that explicitly enumerates test categories (real formats, synthetic images, performance/scaling, edge cases, integration, and QA checks) and lists concrete test data and expectations, which makes it immediately actionable for writing unit tests. Model A is a brief checklist that is accurate but too terse to guide implementation. Suggest using Model B as the baseline and extracting any concise checklist items from Model A if you want a short summary for PR description."
+    },
+    {
+      "prompt": "Ensure the README example for outputType usage is concise, consistent with existing docs, and does not duplicate content unnecessarily.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1UtDmjm2u6LofFsS5Nq91_TJOb7MDYZXV/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xrhzKfCqQJsmUxiFRxNkQuNnOSwFOvMI?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 3,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models are correct, but Model B is preferred. Model B provides a more cohesive utilities module (including a chunked blob→base64 helper and an arrayBuffer→dataURL helper) which is easier to reference from documentation without copying implementation into the README. That keeps the README concise and avoids duplicating logic. Model A focuses narrowly on the chunked conversion function and is useful when documenting that specific behavior, but embedding that level of implementation detail in a README would duplicate code and risk getting out of sync. Recommendation: keep README examples to a single, concise usage snippet that references the API (not the implementation). Example one-liner for README (non-duplicative):\n\n// blob output (default)\nconst { blob } = await compressImage(myBlob, { /* options */ });\n\n// base64 output (non-blocking chunked conversion)\nconst base64 = await compressImage(myBlob, { outputType: 'base64' });\n\nUse Model B as the source for linking to the utilities; put the short snippet above in the README and link to the implementation file for readers who need details."
+    }
+  ]
+}
