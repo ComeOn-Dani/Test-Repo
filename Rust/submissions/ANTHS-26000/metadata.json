@@ -1,0 +1,100 @@
+{
+  "hfi_id": "4cdc8cf8-6af7-4c38-bffe-69b26662ff04",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "45f3295c7f72035630ce320e47a695c25191b830",
+  "jira": "ANTHS-26000",
+  "usecase": "feature_implementation",
+  "root_gdrive": "https://drive.google.com/open?id=1VoOsBw2X7EPXtJKHBc9_57-q_pG2CQnj&usp=drive_copy",
+  "final_comment": {
+    "pros": "Model A demonstrates superior dependency management by removing getrandom and dirs-sys libraries to declutter cargo.lock files. Custom get_cache_directory implementation with target OS Windows detection provides platform-specific PathBuf handling without external dependencies. Bincode integration for load_from_disk and save_to_disk operations replaces JSON format for space-efficient binary serialization. Deprecated feature flag maintains backward JSON functionality compatibility. Documentation improvements include lazy loading specifications with pre-emptive eviction and stable entries. Get_or_compute_size method provides directory-based cache sizing with max_entry_size limits to avoid cache misses during need-based eviction scenarios.",
+    "cons": "Model A exhibits problematic PROJECT_SIZE_CACHE lazy loading causing FIFO eviction issues instead of need-based cache management. Mutex implementation lacks read-write semaphore functionality for concurrent access optimization. Model B implements global cache variables instead of required local cache with time/need/FIFO-based eviction properties. Test failures in test_cache_expiry and test_cache_size_limits due to cache borrowing without proper mutex calls. Model B creates unnecessary compact_cache_entry data structures with hex format conversion and binary bincode serialization creating over-engineered complexity. Additional windows-sys, windows-target, and windows_aarch64_gnullvm dependencies increase cargo.lock clutter. Unwanted cache_eviction_placeholder methods and get_stats functionality in source/lib.rs add code bloat beyond requirements."
+  },
+  "final_codebase_link": "https://drive.google.com/open?id=1mdFxtL-iV4foSzsNXLca5lxq7mUh3DbB&usp=drive_copy",
+  "worker_id": "harsh.j@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/tbillington/kondo",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a memory-efficient LRU cache system for project artifact sizes in `kondo-lib/src/lib.rs` with strict constraints.Add a `ProjectSizeCache` struct limited to 1000 entries with methods `insert_size(&mut self, path: PathBuf, size: u64, modified: SystemTime)`, `get_size(&self, path: &Path, modified: SystemTime) -> Option<u64>`, and `clear_expired(&mut self, ttl: Duration)`. The cache must use a HashMap with PathBuf keys and a custom `CacheEntry` struct containing size, timestamp, and access count. Implement cache eviction using LRU algorithm when capacity exceeds 1000 entries. Modify the existing `Project::size()` method to check cache validity by comparing file modification times before performing directory traversals. The cache must reject entries larger than 100GB to prevent memory exhaustion. Add JSON persistence to `~/.cache/kondo/size_cache.json` with automatic loading on startup and saving on shutdown. The cache must handle filesystem errors gracefully and fall back to direct calculation. Document cache configuration limits and performance characteristics in README.md under `Caching Behavior` section with specific memory usage constraints and TTL configuration examples.IMPORTANT INSTRUCTIONS TO FOLLOW NOW AND IN FOLLOW UP PROMPTS:- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.- Commit your changes at logical points in the development process to ensure clear and traceable version history.- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 500,
+      "issue_type": "",
+      "pdf_link": "https://drive.google.com/open?id=1fiEuc8V0PtB0Sz1tLQbNyWtYuPgdWGb9&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1Yv2ysuQD_AQRLKkoGuVUcxijlsn6Rna4&usp=drive_copy",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "In the implementation by model A, model has lazy loaded the PROJECT_SIZE_CACHE. We don't want that and the mutex-cover should be a read-write mutex instead of just being like this mutex should act like a semaphore. Also, the lazy loading is causing issues, in case of FIFO, not when the eviction is on the need basis. Model B has implemented cache for global variables,  we wanted a local cache where the eviction has basis on the basis of three properties(time, need and fifo). Also, some of the tests written by Model B are failing: Test_CacheExpiry and Test_Cache_Size_Limits for borrow on the cache without mutex call."
+    },
+    {
+      "prompt": "Change the lazy loading of the variable project_size_cache and initially loading cache this will avoid misses when the eviction is on the need basis.",
+      "response_time_seconds": 700,
+      "issue_type": "",
+      "pdf_link": "https://drive.google.com/open?id=1tpZz0bAqW3NDVaz-AjTimmBcgoDTukae&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1pN_g9xZNNHVndfxAv0apwgjh8WZSohwP&usp=drive_copy",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Model B should only work on removing lazy loading for caching. Instead, it added a few new methods such as `get_stats` in `source/lib.rs`. The model has also created a cache stats struct, Model B has also added a task for handling the lazy loading from the cache, which is acceptable. Though the extra added methods such as cache_eviction_placeholder wasn't asked for. Model A has added documentation on lazy loading, which specifies pre-emptive eviction and stable entries in the documentation. Model A added a method get_or_compute_size, it computes the size of the cache based on the number of files that we have in the file system in the directory that we are running the code in, and there is a limit of max_entry_size.Model has used to avoid lazy loading when we are using cache on need basis to avoid misses. Thoguh extra functionality on the size compute is not needed. "
+    },
+    {
+      "prompt": "When loading and saving the cache to the file system, the format that you has chosen is JSON. There are few problems with that:size_cache.json. We should store that in a binary format to minimize the space that we are taking. and As the cache key and sizes are stored as fields of JSON, this will help us in reducing the memory usage of the disk space.",
+      "response_time_seconds": 300,
+      "issue_type": "",
+      "pdf_link": "https://drive.google.com/open?id=1vCKj0992UNfxwzfwhgraBJSTaYV_1WDe&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1Oi8HMrEBXjzffy8gdno4szA-KcL7foRR&usp=drive_copy",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": -1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model used `bincode` and it changed the loading and unloading from the disk from JSON format. It updated both `load_from_disk` and `save_to_disk`. It also has the previous JSON functionality under a deprecated feature flag.Whereas model B creates another data type, compact cache entry, where the data is appended with the timestamp and the project modified details. Later, the cache entry is added to it in the hex format, and then all the data is converted into binary format using bin code. This is overexaggeration. All details have been added, and the model should have directly converted the data using the bin code. "
+    },
+    {
+      "prompt": "Instead of using the rand library provided by the standard systems library, you have included the getRandom. This library has a lot of dependencies, as a result, the cargo.lock is cluttered. Modify the code to use the systems library. ",
+      "response_time_seconds": 724,
+      "issue_type": "",
+      "pdf_link": "https://drive.google.com/open?id=1owYITbQ4fxihXF063vbGOB8JHJt-9qRj&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1UG27Wa0vBu3nnqgdvak3Rxfl6t8AmzS1&usp=drive_copy",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": 0,
+        "documentation": -1,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A has removed the `getRandom` and `dirs-sys` to make the `cargo.lock` less clattered. Due to the removal of the dirs-sys, the model has to write its own `get_cache_directory` where the optional path buffer is created on the basis of whether the target OS is Windows or not. Model B on the other hand didn't remove the getrandom library, it added different window types such as windows-sys and windows-target, windows_aarch64_gnullvm. It made the cargo.lock more clattered and increased dependencies to replace dirs-sys with windows-sys."
+    }
+  ]
+}
