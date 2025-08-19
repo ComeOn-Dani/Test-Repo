@@ -1,0 +1,100 @@
+{
+    "hfi_id": "07d48389-8f78-4547-89d5-67659e237c52",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "d0fbec13edc8add54a1afb9ce1a8d3db803f8d47",
+    "jira": "ANTHS-29511",
+    "root_gdrive": "https://drive.google.com/drive/folders/1W0ede814dGLUcDbgOAVWr42zOWcb5GeY?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1ErRkRVqo6jfA8zZcP32IFFj34AKKkTWc/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Refactors temporary file storage and cleanup logic to use async streams and Promises, modernizing the codebase.\nAchieves backward compatibility for VolatileFile write operations, supporting both callback and Promise patterns.\nImplements a Factory pattern for file creation, improving modularity and decoupling Formidable from specific file implementations.",
+        "cons": "Initial refactors broke several previously passing tests, with persistent state transition and async handling bugs.\nSome state management issues remain, leading to minor errors or console logs during test runs.\nFactory/state machine implementations are still incomplete, with rigid or fragile logic in parallel/multipart scenarios.\nError handling and reporting are inconsistent, and some integration tests still fail due to logic flaws."
+    },
+    "worker_id": "bello.f@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/node-formidable/formidable",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor all temporary file storage and cleanup logic to use async streams and Promises. Replace any remaining callbacks or synchronous file operations with modern, Promise-based equivalents.\nUpdate all integration points (in the parser, file handler, cleanup routines) to use the new async implementations, ensuring compatibility and correct error propagation.\nThe final output should be a .tar archive (not .tar.gz) of the full updated codebase, excluding the node_modules folder.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1ESe2FwebAbKvbUrEjXj62rz-idiY710y/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1CrQFU3gXMDYm3bQk5kH9GlhOO6rK71Y2?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": -1,
+                "error_handling": 3,
+                "documentation": 3,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 0,
+            "comment": "Both models refactored all temporary file storage and cleanup logic to use async streams and Promises, replacing callbacks and synchronous file operations with Promise-based equivalents throughout the codebase. Model A introduced comprehensive async helpers and utilities, but failed a unit test for VolatileFile due to a callback/Promise mismatch, resulting in a test timeout and an unhandled error. Model B provided a thorough async/await rewrite for file handlers and streaming interfaces, but failed multiple integration and unit tests (including VolatileFile, octet stream, and file write stream handler), mostly due to test timeouts and improper async handling in integration scenarios. Both solutions broke tests that previously passed in the original codebase; however, Model A's failures are isolated to VolatileFile, while Model B exhibits broader compatibility issues across both unit and integration tests. Model A is preferred because its async abstraction is clearer, more modular, and the test failures are less widespread"
+        },
+        {
+            "prompt": "Fix the VolatileFile implementation so that the async write() method works correctly for both Promise and callback use cases. Ensure that all unit tests for VolatileFile pass, and that the method signature supports legacy callback usage as well as modern async/await patterns. Do not break compatibility with other async file operations. The final output should be a .tar archive (not .tar.gz) of the full updated codebase, excluding the node_modules folder.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1wou21--yDtjjeJV03L2b1WzUrbwzjetn/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1FW6pgESToq1N2iiB0fuBE7li2tTwt7gM?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": -1,
+                "error_handling": 0,
+                "documentation": 3,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Both models aimed to enable VolatileFile’s write() method to support both callback and Promise patterns while preserving compatibility. Model A succeeded: all VolatileFile unit tests and the full suite passed (76/76 tests, 14/14 suites), with code coverage and zero breaking changes. Model B’s implementation failed in promise-based scenarios, breaking at least one critical test (promise.test.js), indicating incomplete compatibility, especially for async/await usage. Model A is preferred because it delivers full backward compatibility, passes all unit tests, and integrates the hybrid API pattern robustly, whereas Model B fails core promise-based workflows."
+        },
+        {
+            "prompt": "Some state transitions (e.g., error/cleanup) are handled in multiple places, which could lead to subtle bugs if not carefully maintained. Implement a Factory pattern for file creation to decouple Formidable from specific file implementations. The final output should be a .tar archive (not .tar.gz) of the full updated codebase, excluding the node_modules folder.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1nZwZzOLZ0nDe4BP93-guFUZ07jOAmfgQ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1DpklE2RBXuzs_b9249iabbVYqq9uagWi?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": -1,
+                "error_handling": 2,
+                "documentation": 3,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 0,
+            "comment": "Both models implemented a Factory pattern to decouple Formidable from specific file implementations and introduced centralized state management. However, both implementations exhibit critical bugs with state transitions during testing, particularly around handling asynchronous transitions for file operations like write and end. Model A's failure is due to an invalid state transition from opening to writing, indicating its state machine logic is too rigid for real-world, parallel file events. Model B's failures stem from \"State transition already in progress from open,\" showing it does not correctly queue or handle concurrent transitions, especially in the presence of multiple async events. Despite both being incomplete, Model A is preferred because its explicit state validation prevents illegal transitions (making bugs easier to locate and fix), and its error reporting is more precise"
+        },
+        {
+            "prompt": "Fix the invalid state transition bug: allow file write operations to transition from both open and opening states to writing, or queue writes and automatically transition from opening to open before writing. Ensure all asynchronous file operations can safely transition states even when events overlap. Update the state machine logic in FileStateManager and relevant file wrappers so parallel events do not throw errors in real-world multipart uploads.  The final output should be a .tar archive (not .tar.gz) of the full updated codebase, excluding the node_modules folder.",
+            "response_time_seconds": 1080,
+            "pdf_link": "https://drive.google.com/file/d/1qNMkoqH9iSG1GGv-9tc-DYzFZLMRM9RC/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1GuzaDxeOIWnJsm8mLu1NLi5E72ZTwray?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": -1,
+                "error_handling": 2,
+                "documentation": 3,
+                "review_readiness": 2
+            },
+            "level_of_correctness": -1,
+            "comment": "Both models attempted to resolve the invalid state transition bug related to parallel file operations in multipart uploads by updating state machine logic and adding queuing. Model A passes all test suites, with only console error logs about \"Invalid state transition from writing to ended,\" indicating that most transitions succeed except for ending a file while still in writing state. Still, it does not interrupt or fail the test run. Model B, however, fails a test suite due to a hard crash from \"Invalid state transition from destroying to open,\" which is a more severe logic error that interrupts test execution and coverage collection. Model A is preferred because its implementation, while not perfect, allows the test suite to complete with only minor errors, whereas Model B's logic flaw leads to a full test failure and runtime exceptions"
+        }
+    ]
+}
