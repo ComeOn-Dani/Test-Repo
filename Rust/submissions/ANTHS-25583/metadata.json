@@ -1,0 +1,81 @@
+{
+  "hfi_id": "bb623dc7-81f5-4c7a-aac4-8e3e7381b4cb",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "86c8688ab5c599b49ca49a6a5015597ebb54f78f",
+  "jira": "ANTHS-25583",
+  "root_gdrive": "https://drive.google.com/drive/folders/1mStU5mApMtx_VMA5AMsvIUfvik8zXQiM?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1MQK68X4tFI2C6KBhnszgivRcdI9NlGH6/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_implementation",
+  "repo": {
+    "repo_link": "https://github.com/proptest-rs/proptest",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "The model was strong at turning high-level instructions into concrete, file-scoped changes and kept code quality in mind: static-dispatched combinators (no Box<dyn Strategy>), absolute ::proptest::… paths, a lightweight type lattice with integer widening, balanced prop_union generation, and coherent integration across codegen.rs, ty.rs, and UI tests. It also responded well to corrective prompts—refactoring (string …) to a charset-driven generator, adding UI snapshots, and introducing an expansion guard/CI script—so the deliverables progressively aligned with the spec. The stable/nightly gating fixes were distilled into short, copy-pasteable prompts that were practical and targeted to exact files.",
+    "cons": "Progress was repeatedly derailed by “prompt too long” failures, causing stalls and re-work; several acceptance items (charset strings, UI snapshots, expansion-grep guard) landed only after follow-ups rather than in the first pass. Early string handling diverged (regex vs. requested charset-driven), and some claims (e.g., performance within ~5%) were summarized instead of being demonstrated with reproducible benches. At points the responses leaned on summaries over verifiable outputs, and the model occasionally required tighter, smaller prompts to avoid non-responses."
+  },
+  "prompts": [
+    {
+      "prompt": "Translate the AST into static‑dispatched combinators in proptest-dsl/src/codegen.rs; add a lightweight type lattice and inference helpers in proptest-dsl/src/ty.rs (match the repo’s clear separation style seen in proptest-derive). Map DSL forms to combinators without dynamic dispatch:\n\n(int a..b) → ranged integer strategy,\n\n(bool) → ::proptest::bool::ANY,\n\n(string …) → charset‑driven generator (e.g., collection::vec(char, len).prop_map(String::from_iter)),\n\n(value v) → ::proptest::strategy::Just(v),\n\n(union e1 … en) → a balanced prop_union tree (mirror balancing logic you use in codegen tests),\n\n(map e |x| …) / (filter e |x| …) → .prop_map / .prop_filter with generated closure tokens.\n\nType inference must unify union branches (explicitly allow an integer widening rule, e.g., to i64), and ensure closure results line up with the declared Strategy::Value type. Generate absolute paths (::proptest::…) consistently (see proptest-macro/src/property_test/codegen for path style and test data organization).\n\nFiles to add/edit:\n\nproptest-dsl/src/codegen.rs\n\nproptest-dsl/src/ty.rs\n\nproptest-dsl/tests/ui/codegen_ok/*.rs, proptest-dsl/tests/ui/codegen_err/*.rs (+ snapshots)\n\nAcceptance: expanded code compiles with no Box<dyn Strategy> (add a guard test that greps expanded tokens); large unions don’t generate deeply chained .prop_union; micro‑bench (see next prompt) shows runtime within ~5% of handwritten equivalents.\n\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1AQULTdnCkRuK5Ps3u41iwKmBUeZx9Y_4/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1cRjSerBtEEjCsQ4Bx4YKhhLXAkZ3uxBv?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 7,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B implemented the crate closely to spec: a typed AST, type inference with widening, static-dispatched codegen, absolute paths, and balanced unions. Tests and benches are included, with a guard ensuring no Box<dyn Strategy> usage. The only major deviation is string generation — implemented via regex rather than the requested charset-driven vec(char, len).prop_map(String::from_iter) approach. Aside from that, integration appears coherent and well-aligned with the design."
+    },
+    {
+      "prompt": "Refactor (string …) generation in proptest-dsl/src/codegen.rs to charset-driven output using ::proptest::collection::vec(char_strategy, len) and .prop_map(String::from_iter). Ensure the chosen char_strategy respects the provided charset set; update proptest-dsl/src/ty.rs so the inferred Strategy::Value is String. Add positive/negative UI tests under tests/ui/codegen_{ok,err} and extend the guard test to confirm no regex dependency remains.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1bQg4IcKaWGvclWKA1jl0dgUk_7SqsRin/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1YVfALli5O3UDaX2_Fr936IE5ygWnv6Tq?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A implements the (string …) path exactly as requested — charset-driven via char::ranges + vec mapped into String. Type inference yields String, absolute ::proptest::… paths are enforced, and UI tests include both ok/err cases plus a no-regex guard. Integration is clean, with static dispatch and performance targets intact.\nModel B delivered a broader but slightly divergent implementation: typed AST, widening type inference, static-dispatched codegen, absolute paths, and balanced unions, with benches and guard tests. The only notable gap is strings, which rely on regex instead of the specified charset approach."
+    },
+    {
+      "prompt": "In proptest-dsl/tests/ui/, commit snapshots: codegen_err/* → *.stderr diagnostics; codegen_ok/* → snapshot expanded tokens under tests/ui/snapshots/.\n\nAdd tests/expanded_guard.rs (or a CI script) that runs cargo expand on codegen_ok/* and fails if:\n\nany Box<dyn Strategy> appears, or\n\n.prop_union forms a linear chain (must be balanced/log-depth).",
+      "response_time_seconds": 760,
+      "pdf_link": "https://drive.google.com/file/d/1kOe8S_QXun98iKMstZDR4MZT86Yio-24/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/15JrCkq9NaQ4XYLEgEc7M3c05Q5MA-Ncf?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A includes UI snapshots for both errors and expanded tokens, along with a guard to prevent Box<dyn Strategy> usage and to enforce balanced unions. A CI script runs these checks through cargo expand, producing clear failure signals if violated. Validation across 10 files reported zero issues, demonstrating strong integration and full compliance"
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "hfi_id": "1f561329-099e-40a4-8f60-3514b615f083",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "a10773043d41a56bde4219c155fcf5633e6c9bcb",
+  "jira": "ANTHS-25325",
+  "root_gdrive": "https://drive.google.com/drive/folders/1IHhqxTZf2VzcHpl1Tear5SFM9JbO4eWQ",
+  "final_codebase_link": "https://drive.google.com/file/d/1IpMvSjWR9HvhpYWSwGy6OBaGfWracILO/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "(1) Preserved behavior and API meticulously during the scheduler extraction: it kept the exact environment-detection chain (process.nextTick --> setImmediate --> setTimeout), retained 'resolvedPromise' as a module-local cache, and maintained the import/export shape so 'getValidBatchScheduleFn' kept working unchanged. (2) Built a solid verification harness instead of relying on hand-waving: exercised Node microtask ordering and browser fallbacks by stubbing 'process'/'setImmediate', clearing 'require' cache to force code-path reloads, restoring globals, and capturing timestamps to prove batching invariants.",
+    "cons": "(1) Inconsistent verification follow-through at times: one browser-path attempt failed and pivoted to static code inspection instead of pinpointing the real cause (e.g., 'resolvedPromise' cache carrying across reloads), delaying a crisp root-cause explanation."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/graphql/dataloader",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "I want to extract the scheduler from '~/src/index.js' and put it into a new file. Create a private module at '~/src/internals/scheduler.js' and move the existing 'enqueuePostPromiseJob' logic from '~/src/index.js' into it, including the module-local 'resolvedPromise' cache and the exact environment detection chain (process.nextTick --> setImmediate --> setTimeout). Use CommonJS ('module.exports = { enqueuePostPromiseJob }') and '/* @flow strict */'. In '~/src/index.js', remove the inlined scheduler block and 'resolvedPromise' variable, 'require('./internals/scheduler').enqueuePostPromiseJob' at the top, and keep getValidBatchScheduleFn’s default path using that imported function. Do not touch any other helpers, error messages, batch logic, types, or public API. Keep 'module.exports = DataLoader' as-is.",
+      "response_time_seconds": 274,
+      "pdf_link": "https://drive.google.com/file/d/1OGBb-Xyt4NaABk9vJAHKJEptgMMR1yMa/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1i3bqX4x21s_LHLn_2SKcAK2yDlVc8WSZ",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is better as it cleanly extracts only the scheduler, keeps CommonJS + Flow as requested, wires the import exactly in index.js, and preserves the original long comment block as it is. Answer A is close, but it slightly rewrites explanatory comments."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work, like below. Give the new scheduler module a production-ready pass without changing behavior. Tighten obvious type annotations and nullability, align header/comments/style with the patterns used in this repo, and trim any extra prose you added so the diff reads like a clean extraction rather than a rewrite. Ensure the import/export shape matches how index.js uses it, and keep public API and error text untouched.",
+      "response_time_seconds": 164,
+      "pdf_link": "https://drive.google.com/file/d/16359EFna38CTBANAEGd5yV2eZB6rSEyK/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1MvljWvi9OBxz0QQN3NmdLwzdIBhpfhrD",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 2,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is better as it actually performs the production-ready pass by tightening 'Flow' types ('enqueuePostPromiseJob' and 'resolvedPromise') and keeps the code a clean extraction. Answer A mostly restructures but leaves types untouched and again drifts into off-scope artifacts (summary updates, shell checks). Answer B’s only regression is dropping the license header, which we can fix in later turns."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work, like below. Do a consistency clean-up on the new scheduler module, 'scheduler.js', without changing behavior. Bring it in line with this repo’s conventions: restore any missing header/licensing, align the 'Flow' pragma and block-comment style with '~/src/index.js', and normalize type annotations to the house style (avoid mixed styles; keep it consistent and minimal). Keep the export/import shape exactly as used by '~/src/index.js'. Remove any ad-hoc artifacts you added in previous turns (e.g., refactor summaries or scratch files).",
+      "response_time_seconds": 101,
+      "pdf_link": "https://drive.google.com/file/d/1N5iDVFByHhnEJNqGncWhZ_qqqGWItQwB/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1IKq94T8XGuGrJTF3hifo6o_WFlBkoPLt",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Answer B is better as it follows the request more faithfully. It restores the header/JSDoc 'Flow' pragma, keeps the export shape, avoids adding extra 'Flow' annotations (minimal, consistent style), and doesn’t wander into off-scope shell ops. Answer A adds explicit 'Flow' types (against the 'minimal' guidance) and sprinkles extra verification/artifact steps that aren’t needed."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work, like below. Do a final consistency pass on the extracted scheduler. Make its style indistinguishable from '~/src/index.js': match quote style (use the house default), semicolons/spacing/indentation, and ensure the header block (including '@flow strict') is byte-for-byte consistent. Keep type annotations minimal per repo norms (don’t add explicit const/let types). Reconfirm the export/import shape is unchanged and that resolvedPromise remains a private module-local detail. Remove any leftover non-source artifacts from earlier turns.",
+      "response_time_seconds": 104,
+      "pdf_link": "https://drive.google.com/file/d/1mYBK8Cl4My_TH6Z5ZurV3TlBhBrDPDZ9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1K6NEoq0mdElu0Buq0E5qkCSsJ-jd_pzv",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "(Due to a local Prettier settings issue, the prompt mistakenly re-requested requirements already satisfied in Turn 3, so no code changes were made.) Neither answer actually changed the code. As a 'report', Answer B is slightly better as it includes the full file snippet and concrete, byte-for-byte checks, giving stronger verification. Answer A mostly asserts checks without showing evidence."
+    },
+    {
+      "prompt": "Thank you. Now the codebase looks pretty much production-ready. Now, let's do a final verification of the extracted 'scheduler.js' without changing behavior or expanding scope. (1) Node path: verify a 'Promise.resolve().then(...); process.nextTick(...)' scenario where loads scheduled during the Promise job flush are included in the same batch. (2) Browser path simulation: verify fallback behavior by stubbing the environment to exercise the 'setImmediate' path (if present) and the 'setTimeout' fallback. Capture console timestamps/order to prove invariants.",
+      "response_time_seconds": 217,
+      "pdf_link": "https://drive.google.com/file/d/1mrXXObOl52zi-8lH50F0G2ICYSekZciS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1wZb_230PaQfX7j-CLp4Oi-5kQb7jJQ3h",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 3,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Answer B is better as it delivers end-to-end, executable verification for both Node and browser fallbacks with clear environment stubbing, restoration, and a realistic batching simulation that separates 'setTimeout' into a new batch. Answer A is verbose and partially backtracks (one browser test fails and falls back to static code inspection), so its coverage is weaker."
+    },
+    {
+      "prompt": "Please perform a build of the updated project. Let me know whether it compiles successfully. If it fails, paste the full compiler output and briefly explain the root causes.",
+      "response_time_seconds": 352,
+      "pdf_link": "https://drive.google.com/file/d/171PdOkMa7x6ERV03MvAVMFemXa1Wfszd/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1voPZc2kIneHd2M9v1eeyUvuIe-JAuwtd",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "Both Answer A and Answer B successfully installed deps and built the project, each hit 'Flow' errors and fixed them by adding 'fn: () => void' parameter types in 'scheduler.js', after which 'Flow', 'ESLint', and tests passed. However, Answer B is slightly stronger for explicitly diagnosing the issue by cross-checking the original repo and documenting verification steps more systematically."
+    }
+  ]
+}

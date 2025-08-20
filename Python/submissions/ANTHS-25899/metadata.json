@@ -1,0 +1,119 @@
+{
+  "hfi_id": "7272d0da-0da7-47b8-a6aa-06dbf3aaf9cf",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5d7bc73b74836b9c6586bacc6f84141349ae15e1",
+  "jira": "ANTHS-25899",
+  "root_gdrive": "https://drive.google.com/drive/folders/15CopR_iVwWCJoRBlH7aifCHeRWOfDf18",
+  "final_codebase_link": "https://drive.google.com/file/d/1CaC1NtP-DaWN7ufSx0WsfKsdCih_17Dt/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "Model A consistently aligned with the spec and executed more completely. It introduced TypedDicts for key APIs, enforced __post_init__ invariants, validated RaindropType, and specified clear handling for missing or malformed keys. It also preserved forward compatibility and passed more tests",
+    "cons": "Both models struggled with test harness issues at times, including missing output files and incorrect import paths that blocked full collection. Model B crashed on $id handling and undefined references, leaving its invariants unverified. Even when it was successful, it passed fewer tests and provided narrower coverage than Model A"
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/davep/braindrop",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Tighten typing and invariants. Replace ad hoc dict[str, Any] with TypedDict definitions: ApiRaindrop, ApiCollectionRef, ApiMedia. Annotate raw as ApiRaindrop | dict[str, Any]. Add __post_init__ checks that identity and user are int, and collection is int. Validate type against RaindropType on init, raising ValueError for invalid values.",
+      "response_time_seconds": 640,
+      "pdf_link": "https://drive.google.com/file/d/1Qv9-6huUSCQilmhoBtgk6SvXt6PFOj5S/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Csce5EKoobCteMi55lVXZKghZ-Fy2tzu?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 0,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A was better. It passed with TypedDicts for ApiRaindrop, ApiCollectionRef, and ApiMedia, enforced __post_init__ invariants for identity, user, and collection, and validated type against RaindropType. Model B crashed on a '$id' key, so none of its invariants or type checks were verifiable."
+    },
+    {
+      "prompt": "Based on the implementation provided, handle missing keys in TypedDict inputs, None or stringified numbers for ids, negative ids, and floats that should be ints. Define behavior for unknown type values and optional fallback mapping if enabled. Ensure forward compatibility when extra fields exist in raw. Confirm that ApiCollectionRef may be minimal with only id and that ApiMedia supports optional fields without failing validation. Return it in a tarball file ",
+      "response_time_seconds": 400,
+      "pdf_link": "https://drive.google.com/file/d/12e3NdaIQQ5XqCxtQFj9TBEhaxwytzmO9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1B3r_C6u184TYH9MUPxBzYGaKDqhhc71G?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 4,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A was better. It specified concrete behaviors for missing keys, coercing \"123\" and 123.0 to 123, truncating \"123.5\" with a warning, allowing negative ids for special collections, preserving extra fields in raw for forward compatibility, supporting a minimal ApiCollectionRef with only {\"$id\": int}, letting ApiMedia omit optional fields without failing, and providing a configurable fallback map for unknown types."
+    },
+    {
+      "prompt": "Write pytest tests covering successful construction from valid ApiRaindrop payloads and failures for wrong types on identity, user, collection, and type. Test acceptance of raw: dict[str, Any] with extra fields and strict TypedDict inputs. Verify error messages include field names. Add param tests for all RaindropType members.",
+      "response_time_seconds": 460,
+      "pdf_link": "https://drive.google.com/file/d/1_DJZGC4YqrWmLNzvkYcR75qa6ZD5HwCG/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1eeSqizV7uZ5wsYpEmfl4ikQaF2hVAfhF?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed during collection. Model A's tests tried to import non-existent files from /tmp/outputs, causing FileNotFoundError. Model B had the same path issue and also raised NameError because Raindrop was undefined. Tests did not import the real project modules under src, so execution never reached the assertions."
+    },
+    {
+      "prompt": "Ensure the tests proper aligns with the project style. Move tests into tests/ and import from the package modules under src (for example from braindrop.raindrop import Raindrop, RaindropType). Remove any references to /tmp/outputs or exec(open(...)). Ensure that the tests reference the actual modules. Return the full project implementation.",
+      "response_time_seconds": 630,
+      "pdf_link": "https://drive.google.com/file/d/1z0TZmzPCOABr98jCQFJSQvymFLtU5_Fk/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1PfLmdUm4kwsXRzukhULL6aF93VW-tB9R?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A was better. It ran a broader suite and passed 78 tests with only a single expected warning, while Model B passed 67 tests with the same warning. Model A also showed coverage of an additional comprehensive module, suggesting the test layout and imports from src were fully aligned with the project style."
+    },
+    {
+      "prompt": "Produce the full project implementation in .tar.gz including updated models, the new TypedDict definitions, tests, and docs. Include a migration note explaining the new types, invariants, and example payloads for ApiRaindrop, ApiCollectionRef, and ApiMedia.",
+      "response_time_seconds": 430,
+      "pdf_link": "https://drive.google.com/file/d/1UGIslhY41r7S00iqoNBIolv8u0DMsIh_/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Vv6ZBA61cjzZFEQwKDuzAu2gUh8PUl6r?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 4,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models passed 78 tests, but Model A is better. Across earlier runs it consistently exercised a broader suite and aligned test layout with imports from src. I prefer Model A for its demonstrated completeness and stability under the project's style and invariants."
+    }
+  ]
+}

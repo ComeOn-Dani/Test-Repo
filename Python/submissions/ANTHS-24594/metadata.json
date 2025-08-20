@@ -1,0 +1,101 @@
+{
+  "hfi_id": "b129344b-af74-42c6-80a6-f61293dc6c8a",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "f9ffaea86eafd7099bbae1281a744fd36ccc5eec",
+  "jira": "ANTHS-24594",
+  "root_gdrive": "https://drive.google.com/drive/folders/1oRdS8CbcoFh5fYp9-c9Bz2NTCc367B8J",
+  "final_codebase_link": "https://drive.google.com/file/d/1VufeWCnz8zBeRdQLNNRFrMyeogRYUsdl/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "The model correctly introduced Next.js App Router templates with Suspense for streaming and provided an /api/server-actions route that bridges to the Python backend and triggers tag-based revalidation.\nIt wired a new `reflex rsc` CLI group and extended `reflex/config.py` to initialize an RSCConfig by default, improving discoverability and developer ergonomics.\nThe revalidate route protects with a bearer secret and the server-actions route includes a basic HMAC check and rate limiting, showing attention to security and abuse prevention.\nThe Jinja-based templates make the frontend scaffolding configurable (tags, revalidate seconds, allowed origins), aligning with the requested toggles.",
+    "cons": "The HMAC validation only covers the action_id string and omits args/kwargs/timestamp/nonce, leaving it vulnerable to replay and tampering; CSRF enforcement is also missing.\nCORS headers use Access-Control-Allow-Origin: * broadly, which is insecure for authenticated contexts; origin restrictions from config should be enforced.\nThe Python backend endpoints (/api/server-actions and /api/page-data) and decorator plumbing required for a complete round-trip were not added, so the bridge is incomplete.\nNo test suite was added for streaming determinism, island hydration, server-action round trips, or revalidation, which the prompt explicitly required."
+  },
+  "worker_id": "timothy.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/reflex-dev/reflex",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add RSC mode to Reflex with Next.js App Router templates: stream SSR via Suspense, hydrate only interactive islands, and bridge Python server actions to signed endpoints that map to Next Server Actions with tag/time cache revalidation; include config/CLI toggles, security (auth/CSRF/HMAC), metrics, and tests for streaming determinism, island hydration, server-action round trips, and revalidation. You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 1,
+      "pdf_link": "https://drive.google.com/file/d/1EwbSG7OcoHLeqxnU_cOi_aYbeiPvuD6Q/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1s2fwBxJri8XeUpea5IsAkQd-ePjFnbon?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Pros:\nThe model correctly introduced Next.js App Router templates with Suspense for streaming and provided an /api/server-actions route that bridges to the Python backend and triggers tag-based revalidation.\nIt wired a new `reflex rsc` CLI group and extended `reflex/config.py` to initialize an RSCConfig by default, improving discoverability and developer ergonomics.\nThe revalidate route protects with a bearer secret and the server-actions route includes a basic HMAC check and rate limiting, showing attention to security and abuse prevention.\nThe Jinja-based templates make the frontend scaffolding configurable (tags, revalidate seconds, allowed origins), aligning with the requested toggles.\nCons:\nThe HMAC validation only covers the action_id string and omits args/kwargs/timestamp/nonce, leaving it vulnerable to replay and tampering; CSRF enforcement is also missing.\nCORS headers use Access-Control-Allow-Origin: * broadly, which is insecure for authenticated contexts; origin restrictions from config should be enforced.\nThe Python backend endpoints (/api/server-actions and /api/page-data) and decorator plumbing required for a complete round-trip were not added, so the bridge is incomplete.\nNo test suite was added for streaming determinism, island hydration, server-action round trips, or revalidation, which the prompt explicitly required."
+    },
+
+    {
+      "prompt": "your implementation introduces solid Next.js App Router templates and CLI/config wiring, but the security and end-to-end bridge are incomplete (HMAC/CSRF scope too narrow, permissive CORS), the Python backend endpoints for server actions/page data are missing, compiler output directory may not match what the CLI expects, and the required tests (streaming determinism, island hydration, server-action round trips, and revalidation) are not present. tighten the server-action signing/validation and CSRF checks; restrict CORS to configured origins; implement the Python /api/server-actions and /api/page-data endpoints plus the @server_action decorator plumbing so calls flow end-to-end and return cache tags/time hints for Next revalidation; make the RSC compiler place generated Next code in the same outdir the CLI uses; and add pytest suites that cover streaming determinism, island hydration behavior, round-trip server actions (including tag/time revalidation), and basic metrics emission—without adding any new feature beyond what the original prompt demands. You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 1,
+      "pdf_link": "https://drive.google.com/file/d/1KpnamV3Rb1BwNhj6xPiDHJdkjHkOGbJX/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/15qU0jOOptUC_WppzJLn03ZuDp4u4L3l9?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Pros:\nThe model added real Python endpoints and improved the signing scheme to include a timestamp and serialized args/kwargs, reducing replay risk and tampering.\nIt began constraining CORS in the OPTIONS path and wired the endpoints into the Reflex app, plus created initial tests for metrics and compiler flows.\nIt moved the RSC compiler output directory to .reflex, making CLI integration more predictable.\nCons:\nA stale route implementation still validates only action_id, creating inconsistency and a security hole.\nCSRF validation only checks that a header exists without verifying the token; page-data lacks origin/CSRF parity with server-actions.\nWildcard CORS headers remain in next.config.js headers(), which is risky for credentialed requests.\nThe required streaming determinism, island hydration, server-action round trip (with revalidation), and cache revalidation tests are still missing."
+    },
+    {
+      "prompt": "Your update leaves a duplicate/older server-actions route hunk that still signs only action_id and omits timestamp/args/kwargs, CSRF checks only verify header presence, next.config.js still emits wildcard CORS headers, page-data does not enforce the same CSRF/origin policy, and the required tests are still missing; what needs to be done is to unify the Next route on the enhanced `{action_id,args,kwargs,timestamp}` payload and pass it unchanged to the Python backend, implement proper CSRF verification using the configured secret (double-submit or HMAC-nonce) with constant-time compare across both ends, restrict CORS/headers to `allowed_origins` in config, align `/api/page-data` to the same policy, and add the missing pytest suites without changing the scope; the files to update are `reflex/.templates/jinja/rsc/app/api/server-actions/route.ts.jinja2`, `reflex/.templates/jinja/rsc/app/api/revalidate/route.ts.jinja2`, `reflex/.templates/jinja/rsc/next.config.js.jinja2`, `reflex/.templates/jinja/rsc/components/rsc-page.tsx.jinja2`, `reflex/rsc/server_actions.py`, `reflex/rsc/page_data.py`, `reflex/rsc/compiler.py`, `reflex/app.py`, and the tests `tests/rsc/test_streaming_determinism.py`, `tests/rsc/test_island_hydration.py`, `tests/rsc/test_server_actions_roundtrip.py`, `tests/rsc/test_cache_revalidation.py`; You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 1,
+      "pdf_link": "https://drive.google.com/file/d/1OOdBnPPhXIuk2mUFG2blm51ibLePE4lP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ASw6qpr2VU6p3jOk_hQ6kKrYBwh1pK7E?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Pros:\nThe model switched /api/page-data to POST, unified timestamped CSRF/HMAC across Next and Python, and forwarded the CSRF header to the backend with constant-time signature checks, reducing replay and tampering risk.\nIt propagated allowed_origins through the compiler and added a comprehensive cache revalidation test, improving both security posture and test coverage.\nThe server-actions route now uses a single payload and constant-time comparison for HMAC verification, making the design more robust.\nCons:\nThe JS payload canonicalization for args/kwargs may still differ from Python’s sorted, compact JSON, leading to possible signature mismatches.\nThe revalidate route lacks an OPTIONS preflight with origin checks, which can block cross-origin POSTs in some environments.\npage_data.py does not enforce the same origin allow-list as server-actions, leaving policy inconsistency.\nThe streaming determinism, island hydration, and end-to-end server-action tests remain missing."
+    },
+    {
+      "prompt": "Great, however your update fixes the POST flow and tightens HMAC/CSRF, but the Next.js signature payload can still diverge from Python’s canonicalization, the `/api/revalidate` route is missing an `OPTIONS` preflight, `/api/page-data` doesn’t enforce the same origin allow-list as `/api/server-actions`, and the required tests for streaming determinism, island hydration, and server-action round trips are still missing; what needs to be done is to canonicalize the JS signature payload to match Python (`JSON.stringify` with stable ordering for `kwargs` and no whitespace so it equals Python’s `sort_keys=True, separators=(',', ':')`), add an `OPTIONS` handler to the revalidate route with the same origin checks you use in server-actions, enforce the same origin allow-list in `page_data.py` that you already apply in the server-actions path, and add the missing pytest suites without broadening scope; the files that need to be updated are `reflex/.templates/jinja/rsc/app/api/server-actions/route.ts.jinja2`, `reflex/.templates/jinja/rsc/app/api/revalidate/route.ts.jinja2`, `reflex/rsc/page_data.py`, `reflex/rsc/server_actions.py`, `tests/rsc/test_streaming_determinism.py`, `tests/rsc/test_island_hydration.py`, and `tests/rsc/test_server_actions_roundtrip.py`; You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 1,
+      "pdf_link": "https://drive.google.com/file/d/177cIuYcOCp4R8zqktiYxVLVU5gm27ZuS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1SwZ6PWqc52_8Ltl1vbcJbPB7vzuZFeUJ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Pros:\nThe model implemented recursive key sorting for JSON canonicalization on the Next side, added the missing OPTIONS preflight for revalidation, enforced allowed origins in page_data, and aligned Python payload signing with compact, sorted JSON.\nThe streaming determinism and island hydration tests were improved to better simulate realistic rendering paths, and server-actions tests were refined for the current API.\nThese changes collectively address the core functional gaps from the previous round and strengthen determinism and security.\nCons:\nThe code still strips all whitespace from the JSON string on the Next side, which will remove spaces inside string values and cause signature mismatches for valid payloads; removing that call will resolve the inconsistency.\nA focused canonicalization-consistency test (including strings with spaces and nested objects) is still missing and would prevent regressions.\nSome tests rely on mocks for rendering internals; while acceptable here, a future pass could assert against actual streamed chunk boundaries."
+    }
+  ]
+}

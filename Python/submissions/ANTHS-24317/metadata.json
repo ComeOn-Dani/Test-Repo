@@ -1,0 +1,119 @@
+{
+    "hfi_id": "5b91a1a1-5b9f-4712-b639-f28244aecfa8",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "f3a0bfaa828d28444c341bec68e23f7266cc9787",
+    "jira": "ANTHS-24317",
+    "root_gdrive": "https://drive.google.com/drive/folders/1NqMl9jv1_wYRFLz_7DRjbeCR3TcWqUZD?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1VTUe3LCcuW8srR42OMZ8PmNAVP9_5_nj/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Implements a single, minimal pytest that captures warnings correctly, uses spec_from_file_location for real imports, and verifies Button/CheckBox instantiation.Avoids brittle checks on private flags and keeps dependencies to stdlib, improving portability across Python versions.",
+        "cons": "Falls back to manual _warn_once() if importlib.reload() fails, which slightly diverges from asserting behavior under a true reload in all environments.Manipulates sys.modules broadly; while isolated in the test, this can be risky if expanded into a larger test suite without tight scoping."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/urwid/urwid",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor urwid/wimp.py to incorporate a warn_once helper function within the module that emits a single DeprecationWarning per session, while preserving all re-exports and behavior until version 4.0. Include a minimal test to confirm that importing urwid.wimp triggers exactly one deprecation warning and that public symbols, such as Button and CheckBox, are still accessible. Maintain the existing public API, avoid adding new dependencies, and ensure compatibility with all supported Python versions.",
+            "response_time_seconds": 589,
+            "pdf_link": "https://drive.google.com/file/d/1aUh8e3aDUE-EOX8c7nQ7fO5lq_tFQekM/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1hbhSiUM_cj-JJs4yT0Nlwyofu6yoUCS-?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 5,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,           
+            "comment": "Model B is best. It adds a proper _warn_once() that persists state via sys.modules[__name__]._session_warning_issued, so even importlib.reload() does not re-emit the warning. Preserves re-exports/__all__, adds minimal, effective tests (direct + integration), and avoids new dependencies; minor extras (e.g., a stub version.py) are test-only and don’t affect the public API.Model A is worse. It Implements lots of test-runner scaffolding but doesn’t clearly show a true warn_once helper; its own logs accept an extra warning after importlib.reload(), which violates the ‘per session’ intent. While symbols remain accessible and no new deps are added, the PYTHONPATH hacks and reliance on reload emitting a second warning make it technically weaker."
+        },
+        {
+            "prompt": "Refine the implementation by removing all test-only artifacts (e.g., version.py stubs, demo scripts, extra runners) from the final deliverable. Keep _warn_once with its session-persistent flag, preserve __all__ and all re-exports, and ensure no environment hacks or non-essential scaffolding remain in the production code.",
+            "response_time_seconds": 285,
+            "pdf_link": "https://drive.google.com/file/d/12MY28a_CfV1m8NPrlQO5YuPWkS2hgj8E/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1QAB-WxDrU4PlXSMlUJ6P9ybjnYjNCyAl?usp=drive_link",
+            "issue_type": "setup",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is best. It delivers a fully cleaned wimp.py with _warn_once using a session-persistent flag, preserves __all__ and re-exports, removes all scaffolding and environment hacks, and even verifies behavior with a throwaway script before cleanup. The implementation is minimal, production-ready, and adheres strictly to the prompt requirements.Model B is slightly less it also produces a clean wimp.py with correct _warn_once behavior and preserved API, but leaves a minimal test file (test_wimp_minimal.py) in the final deliverables, which is outside the ‘no test artifacts’ scope. While functionally correct and well-documented, it’s marginally less aligned with the “production-only” deliverable constraint."
+        },
+        {
+            "prompt": "Add a single minimal pytest that verifies importing urwid.wimp triggers exactly one DeprecationWarning per session, that no extra warnings occur on importlib.reload(), and that public symbols such as Button and CheckBox remain accessible and functional. Ensure the test passes on all supported Python versions without adding dependencies.",
+            "response_time_seconds": 258,
+            "pdf_link": "https://drive.google.com/file/d/1W1yKFHQVYfMwzh04LCpB35uxoFLdr_r4/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1_RNQwtQKWwlEY2nVZfFZuU7yWQVriMT2?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": -1,
+                "error_handling": 6,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is best. It targets the real module via importlib.util.spec_from_file_location, patches sys.modules to provide a parent urwid and urwid.widget, and verifies one deprecation plus symbol functionality. Reload behavior is validated by simulating the session flag; all in a single pytest file with only stdlib—closer to production semantics.Model A is slightly worse. It implements a single pytest but embeds the module source as a string and execs it, so it doesn’t test the actual file. Also simulates reload by re-executing code rather than using importlib.reload(). Coverage is good (warnings and symbols), yet the approach is less realistic for integration."
+        },
+        {
+            "prompt": "Refactor test to use a real importlib.reload(wimp_module). Provide a valid __spec__/__loader__ via importlib.util.spec_from_file_location, and mock a parent urwid package with __path__ plus urwid.widget. Remove hard-coded /tmp; resolve wimp.py with Path(__file__).parent / 'wimp.py'.",
+            "response_time_seconds": 366,
+            "pdf_link": "https://drive.google.com/file/d/1MRvxp6R29Cx9QMJ_4H1KquHPr981VHiF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/15Cf9MrUg030uggdp-FNl1tgptbrJcTDo?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": -1,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better. It uses a real importlib.reload() with a valid __spec__/__loader__, resolves wimp.py via Path(__file__), and mocks a parent urwid package—matching the prompt precisely. Model A simulates reload via exec_module() instead of actually reloading.Model A provided good modularization and helper naming, but ultimately simulates reload via exec_module() instead of using real importlib.reload, diverging from the prompt. Path resolution is correct, yet the deviation on reload reduces correctness against requirements."
+        },
+        {
+            "prompt": "Collapse into a single minimal pytest function that captures warnings, asserts exactly one DeprecationWarning on first import and zero on reload, and verifies Button/CheckBox are accessible and instantiable. Add no new dependencies and keep it compatible across all supported Python versions.",
+            "response_time_seconds": 230,
+            "pdf_link": "https://drive.google.com/file/d/1gJkxspvhx63WOnScbkNRwyKBiM8-75sY/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1QaJ5_hOJpNF_liXFo1uh4hOBHO_Vl4pB?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": -1,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 1,
+            "comment": "Model A is better. It delivers one minimal pytest that captures warnings, cleanly loads via spec_from_file_location, tries real reload with a safe fallback, and verifies Button/CheckBox instantiation. It avoids brittle checks on private flags, keeping the test minimal and stable.Model B is worse. Meets core behavior but adds assertions on internal implementation flags (_session_warning_issued, _deprecation_warning_issued) that aren’t required and may change, making the test less minimal and more fragile."
+        }
+    ]
+}

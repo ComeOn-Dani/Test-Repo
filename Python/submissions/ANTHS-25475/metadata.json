@@ -1,0 +1,119 @@
+{
+  "hfi_id": "af9aa6d8-f85d-4e99-acf1-7297652d0a19",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "0afedfa160baf86e59842bbea8990203edcfb710",
+  "jira": "ANTHS-25475",
+  "root_gdrive": "https://drive.google.com/drive/folders/1E-k_WFDVT64SgZc7MFJYdlWZXTGsbMPe?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/open?id=1PGrbmAZnMK5IiuWQg5mqySw0lJ_s2RzF&usp=drive_copy",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The implementation delivers a configurable, rate-limit-aware retry mechanism with proper integration into the HTTP transport layer, preserving existing APIs. Configuration precedence is correctly enforced across per-call, constructor, and environment levels. Backoff logic uses monotonic timing, bounded jitter, and respects Retry-After for both delta-seconds and HTTP-date formats. Logging is structured and provides clear, concise details for each retry attempt. State handling is request-scoped, avoiding global counters, and documentation changes are consolidated into existing files. The output is provided in the correct .tar format with a manifest.json, ensuring reproducibility.",
+    "cons": "Some functions still show minor structural duplication in the new feature's implementation and could be organized more cleanly. Variable naming, while improved, retains occasional ambiguity in less critical paths. A few logging statements could be more concise to match production standards. There are cases where assumptions were made about default urllib3 behavior without explicitly validating across all transport variants. Some retry configuration parsing logic could have been more centralized to reduce maintenance overhead. Minimal validation for manifest.json correctness and completeness was observed, leaving room for stronger safeguards."
+  },
+  "worker_id": "mohammed.m3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/softlayer/softlayer-python",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a configurable retry layer for transient failures (network errors; HTTP 429/502/503/504) that honors Retry-After (delta-seconds and HTTP-date). Add RetryPolicy to HTTP transport so APIs remain unchanged; disabled by default with near-zero overhead. Support config via per-call kwargs > constructor > env/config. Use monotonic clock, exponential backoff with bounded jitter, cancellation support, and structured INFO logs with attempt#, reason, and next-delay. No new dependencies; thread-safe, request-scoped state only.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1nm27scdT-AV2NOtDzbuPR2aygWTLv2Pw/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1cGKHgCofSyyNuJcc3nhS4lhl5W68VRoG?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B delivers a more complete and production-ready implementation of the retry layer. It cleanly integrates RetryPolicy into the HTTP transport without altering public APIs, implements configuration precedence correctly, and maintains near-zero overhead when disabled. Model B also honors Retry-After for both delta-seconds and HTTP-date formats, uses a monotonic clock, applies bounded jitter in exponential backoff, and includes structured INFO logging with relevant details. Model A attempts a similar implementation but lacks thorough handling of Retry-After parsing, has weaker configuration precedence logic, and does not fully ensure thread-safe, request-scoped state. Model B's code organization, naming clarity, and error-handling are superior, making it the stronger choice."
+    },
+    {
+      "prompt": "Keep urllib3/request adapter defaults when retries are disabled; ensure RetryPolicy.enabled=False matches pre-feature behavior exactly. Remove debug toggles or temp changes in get_session(). Maintain identical imports and transport constructors. Also provide the updated output files.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1RWuV0ZLADa9XbYbTAGQ6b5NLr2wNAZPp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19K3DXvGdb0cz8JpeV-LstQsGw_gFnf4b?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B better preserves urllib3's original retry defaults in get_session and ensures RetryPolicy.enabled=False matches pre-feature behavior. It maintains imports and constructors without introducing changes, and avoids debug toggles or temporary alterations. Model A alters retry parameters in a way that diverges from the default behavior and introduces new module references that risk breaking import stability. Model B's approach aligns with the requirement for backward compatibility, keeping defaults intact while ensuring production readiness."
+    },
+    {
+      "prompt": "Enforce precedence: per-call retry_config > constructor > env/config file. Remove duplicated parsing logic. Avoid new required args; keep kwargs and default-safe values. Normalize names and delete unused flags. Also provide the updated output files.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1KHyFzFbbfMcxwmN_BZ4sG7P3rrpO2WcM/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19nqKL2uMT5OUuJL2Ksda_qr5uETPQe43?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B correctly implements the precedence chain per-call > constructor > env/config and consolidates parsing logic to avoid duplication. It retains kwargs for compatibility, uses default-safe values, and normalizes naming while removing unused flags. Model A partially meets the precedence requirement but leaves some duplication in parsing, retains inconsistencies in naming, and does not fully remove unused flags. B's changes are cleaner, better organized, and align more closely with the prompt's focus on code clarity and backward compatibility."
+    },
+    {
+      "prompt": "Use monotonic clock and cap total sleep by max_retry_timeout. Apply exponential backoff with bounded jitter from attempt 1, clamped to max_delay. Parse both delta-seconds and HTTP-date for Retry-After and clamp. Log attempt#, reason, delay, and next wake in one INFO line. Also provide the updated output files.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1PcXoltGIgSBxKMrXaTsop2O5UQ_5qq0b/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1BclFwio-UTpwfRjuBv7LOrat0RsGL4nT?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Both Model A and Model B meet the functional requirements: they use a monotonic clock, cap total sleep using max_retry_timeout, apply exponential backoff with bounded jitter starting from attempt 1, clamp delays to max_delay, parse Retry-After in both delta-seconds and HTTP-date formats, and log attempt#, reason, delay, and next wake in a single INFO line. Model B demonstrates slightly cleaner integration with concise logging and explicit clamping logic, while Model A's approach is technically correct but slightly less cohesive in presentation and structure."
+    },
+    {
+      "prompt": "Keep retry state request-scoped only; remove globals/shared counters. Avoid leaking internals; keep wrappers minimal. Rename vague variables for clarity. Remove stray artifacts and fold usage into README; keep only needed code/docs. Additionally, provide the output as a .tar file (not .gz) of the updated codebase, including a manifest.json listing only added or modified files with relative paths, so I can run it locally.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1jno4jBvKgqvx08TYeXmpn51oHyKb5zp9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/12Vww0xyK9HshjLD8vbPeRUGdz-BiZI_r?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B better adheres to the request-scoped state requirement by removing global counters and ensuring retry logic is encapsulated per request. It avoids leaking internal transport details, keeps wrapper layers minimal, and renames vague variables for clarity. Documentation updates are cleanly folded into the existing README without adding unnecessary files. Model A partially implements state encapsulation but retains some shared references that could break isolation, keeps less precise naming in places, and includes extra artifacts that should have been removed. Model B delivers a more production-ready and guideline-compliant output."
+    }
+  ]
+}

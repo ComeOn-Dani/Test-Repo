@@ -1,0 +1,100 @@
+{
+    "hfi_id": "dce10743-2ae5-4874-9dc5-4069cf354fe5",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "395cf7145fe28122f5a69026b310e02df114f907",
+    "jira": "ANTHS-24481",
+    "root_gdrive": "https://drive.google.com/drive/folders/1IPD6a0tj5Yd4PryrEJNzeqzotXAqaXl_?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1RRZ5d1xh-d9A1VhndKXsJkKDHJGkQlAi/view?usp=drive_copy",
+    "usecase": "feature_reimplementation",
+    "final_comment": {
+        "pros": "Adds a flexible plugin system supporting both local directories and npm package plugins with automatic discovery and registration.\nSeamlessly integrates plugin commands, options, and lifecycle hooks without breaking existing Commander.js workflows.\nSupports both synchronous and asynchronous lifecycle hooks, allowing mixed hook types within plugins for greater flexibility.\nComprehensive error handling for missing, invalid, or misconfigured plugins, improving overall system robustness.",
+        "cons": "Initial implementation had issues with plugin autoloading, lifecycle hook execution, and incomplete plugin discovery, causing some integration tests to fail.\nTiming inconsistencies with lifecycle hooks, especially when using async actions, can affect immediate assertions and developer experience.\nSome sequencing and registration bugs persisted in earlier versions, particularly with validation hooks and npm plugin location outside node_modules."
+    },
+    "worker_id": "bello.f@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/tj/commander.js",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Extend the Commander.js CLI to support a flexible plugin system that loads plugins from both local directories and installed npm packages.\nDesign the plugin loader to automatically detect and import modules that expose valid Commander-compatible extensions (e.g., commands, options, or lifecycle hooks). Ensure that the integration works seamlessly with existing Commander workflows, requiring no changes to current usage patterns.\nThe loader should support:\nPlugins located in a specified local folder (e.g., ./plugins)\nPlugins installed via npm that follow a naming convention (e.g., prefixed with mycli-plugin-)\nAutomatic registration of plugin-defined commands and options into the CL\nError handling for missing, invalid, or misconfigured plugins\nEnsure the feature is backward-compatible and does not break any existing commands. Include clear examples or a sample CLI app demonstrating plugin loading from both local and npm sources.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/17ptIutXo5N8Xj97Refj_bfutiow1UtEh/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1oKXqd4Fxy267qXmQVHeips9mzgjE_xWJ?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 0,
+            "comment": "Model A’s implementation is preferable because it delivers a complete solution, but its plugin autoloading is broken: plugins aren’t loaded automatically via createPluginProgram, lifecycle hooks are skipped, and both local and npm plugins remain undiscovered, causing integration tests and plugin-dependent commands to fail. The underlying CLI and backward compatibility work, but the plugin loader must be invoked for any plugin features to function. Model B’s result was incomplete and untestable, making Model A the only viable basis for further improvement."
+        },
+        {
+            "prompt": "Please update the plugin system so that plugins are always automatically loaded and registered when using createPluginProgram or the PluginEnabledCommand constructor, even if .enablePlugins() is not called. Ensure that local and npm plugins are discovered and registered, lifecycle hooks are properly wrapped, and plugin commands/options are available immediately after instantiation. After making these changes, confirm that plugin commands work out of the box and all integration tests pass.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/17YRfFsITGc2dHyaR3K-h10W75A2bUwJH/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1layvcgPv_dxYA6rs-HHIYWN4Wy0QA2OU?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is preferred, it reliably loads and registers plugins automatically on both createPluginProgram and PluginEnabledCommand construction, with local plugin discovery, lifecycle hook wrapping, and immediate command availability consistently passing all integration and auto-load tests. The only minor issue is timing inconsistency for lifecycle hooks when using program.parse() with async actions—afterAction hooks complete after parse returns, affecting immediate assertions. Model A’s implementation fails to register validation plugin methods to the correct prototype (so validation never triggers), and does not discover npm plugins outside node_modules, causing integration test failures. Model B achieves seamless plugin loading and command registration as required."
+        },
+        {
+            "prompt": "Please update the plugin system so that lifecycle hooks work reliably for both program.parse() and program.parseAsync(). Either adjust the hook wrapper so that sync actions use a synchronous wrapper and async actions use an async wrapper, or update the tests to use parseAsync() whenever immediate afterAction assertions are needed. Confirm that afterAction hooks execute in predictable timing for both parse methods and all tests pass.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1nNf9yb-HFUU5vj1cNySLxYl9bUNGEAb-/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1MXJZVQQ3FrarC_KXCWfAQ3vbc6YfyQ2k?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models successfully ensure lifecycle hooks execute reliably and predictably for both parse() and parseAsync(). Synchronous actions use synchronous wrappers, and async actions/hooks use async wrappers, with proper timing—afterAction runs before parse() returns for sync paths and is awaited in async paths; tests confirm correct behaviour and timing. Minor issues in Model A are related to test expectations and output capture (not functional problems), while Model B’s implementation is slightly more robust in handling sync actions returning promises and in test coverage clarity. Both are correct and production-ready, but Model B is marginally preferred for its cleaner test logic and comprehensive timing documentation."
+        },
+        {
+            "prompt": "Please update the plugin system so that lifecycle hooks can be declared as either synchronous or asynchronous, and allow both types to coexist within the same plugin.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/10gXqzT7ValNzNBcq0PDhVl9FBzi9EEwo/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1BdvU9wTXeIzv4jWq7hpiC7kX_VIm3kuB?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": 4,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models correctly update the plugin system to allow lifecycle hooks to be declared as either synchronous or asynchronous, with both types coexisting within the same plugin. Their implementations are robust and validated by comprehensive test suites, including plugins with true mixed hooks. Model B’s approach is slightly preferable: it handles async hooks more predictably under both parse() and parseAsync(), and its tests consistently confirm correct hook order and timing. Model A’s implementation is correct, but its synchronous path does not await Promises returned by hooks, causing sequencing inconsistencies in some test scenarios (not functional failures, but less predictable for plugin creators). Both are production-ready, but Model B is marginally better for developer experience and reliability."
+        }
+    ]
+}
