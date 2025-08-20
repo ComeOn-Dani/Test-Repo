@@ -1,0 +1,159 @@
+{
+  "uuid": "f78291ca-e02d-4de8-b3fb-cd9f39cd7be1",
+  "hfi_id": "f78291ca-e02d-4de8-b3fb-cd9f39cd7be1",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "129138815162b00b8017e6944f7fc6f3c5776ded",
+  "jira": "ANTHS-24102",
+  "root_gdrive": "https://drive.google.com/drive/folders/1TQ5SXAE7nstqc1kp6iVp9hzZHRm45l9b",
+  "final_codebase_link": "https://drive.google.com/file/d/1iFipMVWKDZE9jkfYod_pD2FvtBtt7B4u/view?usp=drive_link",
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/auth0/express-jwt",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Review '~/src/index.ts' file and map its full execution path. Please generate (1) a concise, text-based flow diagram that shows every major branch from option validation through payload attachment, (2) a clear list of distinct responsibilities that should be extracted into helper modules, (3) a proposed folder/file structure reflecting those modules (include filenames and exported functions), and (4) a behaviour-parity checklist covering all critical scenarios (e.g. missing token with 'credentialsRequired=true/false', bad scheme, bad format, valid token, expired token with onExpired, revoked token, and CORS pre-flight)",
+      "response_time_seconds": 192,
+      "pdf_link": "https://drive.google.com/file/d/1DfP4uKwrtEURNuIeStkp8h8y9ak-8hxw/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1o4vYPU8ATPFPuvU-ETki_YKqJ9aBYBql",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "Response B is stronger because it delivers a complete flow diagram and responsibilities list in a more concise, immediately actionable format, whereas response A, though more exhaustive, tends to be overly verbose and splits focus across too many separate files at this stage. B’s structure is clearer for a first-turn analysis and aligns better with the requirement for a compact yet comprehensive overview."
+    },
+    {
+      "prompt": "Review the repo and create a new file at '~/src/config/validator.ts' that exports a pure, fully typed function 'validateOptions(options: Params): ProcessedOptions'. This module should (1) verify that secret and algorithms are present and of the correct types, throwing the same 'RangeError' messages if not, and (2) centralize the default assignments for 'credentialsRequired', 'requestProperty', and the 'getVerificationKey' wrapper. Then update '~/src/index.ts' to call 'validateOptions(options)' at the top, remove the inline validation and default-setting logic, and import any constants you’ve extracted. Finally, run the existing test suite to confirm nothing breaks.",
+      "response_time_seconds": 177,
+      "pdf_link": "https://drive.google.com/file/d/1HrNiqaQ8VDv-2QO33x66d6_WkV97q_dg/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/15Fez_GoNogpbZpZr9PY8WKHrrGbOlGxb",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 2,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Response B is better as it is noticeably more concise and aligned with the requirements, making it the clear preferred choice."
+    },
+    {
+      "prompt": "Extract the following three responsibilities from '~/src/index.ts' file into a new helper module, 'token-extractor.ts' : (1) CORS pre-flight detection and early exit for OPTIONS requests with an access-control-request-headers header (2) invocation of options.getToken(req) when provided, and (3) parsing and validation of a “Bearer” token from the Authorization/authorization header, throwing UnauthorizedError with codes credentials_bad_scheme, credentials_bad_format, or credentials_required as needed. To be more specific, the new helper module should locate in '~/src/extraction/token-extractor.ts', exporting an async function 'extractToken' as below shape, 'export async function extractToken(\n  req: express.Request,\n  options: { getToken?: TokenGetter; credentialsRequired: boolean }\n): Promise<string | undefined> { … }' and implements those three behaviors. Then add '~/test/extraction/token-extractor.test.ts' with unit tests covering all branches, and refactor '~/src/index.ts' to import and delegate token extraction to this new helper. Please provide only the created or modified files as downloadable output files. Don't provide whole codebase to download.",
+      "response_time_seconds": 289,
+      "pdf_link": "https://drive.google.com/file/d/1ssC-NKZ0YeQ21OxjblkRFi1FI64x_9AH/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/11_KD-PPTBEF3kuJ1v0hGyO2JA6Ri5FBB",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 5,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Response B more closely follows the requested interface and keeps the implementation simpler, making it the preferred choice."
+    },
+    {
+      "prompt": "Extract the following three responsibilities from '~/src/index.ts' into separate handler modules: (1) Normalizing the secret into an async verification key function by creating {export function createKeyResolver(secret: jwt.Secret | GetVerificationKey): GetVerificationKey} in '~/src/handlers/key-resolver.ts'. (2) Verifying the JWT signature and handling expiration by creating {export async function verifyToken(token: string, key: jwt.Secret, options: jwt.VerifyOptions, onExpired?: ExpirationHandler, req?: express.Request): Promise<void>} in '~/src/handlers/token-verifier.ts', which calls 'jwt.verify', invokes 'onExpired(req, wrappedError)' on TokenExpiredError when provided, and throws 'UnauthorizedError('invalid_token')' for other failures. (3) Checking token revocation by creating {export async function checkRevocation(req: express.Request, decodedToken: jwt.Jwt, isRevoked?: IsRevoked): Promise<void>} in '~/src/handlers/revocation-handler.ts' that awaits 'isRevoked(req, decodedToken)' and throws 'UnauthorizedError('revoked_token')' if true. Finally, refactor '~/src/index.ts' to import and delegate key resolution, token verification, and revocation checking to these new helpers, preserving the existing onExpired callback behavior. Please provide only the created or modified files as downloadable output. Do not include the entire codebase.",
+      "response_time_seconds": 280,
+      "pdf_link": "https://drive.google.com/file/d/1RYJpLxXob7qqoCIUoqmS6W-YLhoeukzH/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/10EA0GT5cynSmMSuKy9lUCtPro1qxDmsk",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Response A is clearly stronger because it not only implements the three handler modules but also adds comprehensive unit tests for each and handles edge cases like missing req in the onExpired flow, ensuring full coverage and correctness."
+    },
+    {
+      "prompt": "Extract the following two responsibilities out of ~/src/index.ts into dedicated modules : (1) Error factory – centralize all new UnauthorizedError(...) calls by creating '~src/errors/error-factory.ts' that exports below 6 functions : ['export function createCredentialsRequiredError(): UnauthorizedError', 'export function createBadSchemeError(): UnauthorizedError', 'export function createBadFormatError(): UnauthorizedError', 'export function createInvalidTokenError(cause: any): UnauthorizedError', 'export function createRevokedTokenError(): UnauthorizedError', 'export function wrapJWTError(error: any): UnauthorizedError'] (2) Payload attachment – extract the set(request, prop, payload) logic into '~/src/enhancement/request-enhancer.ts' that exports a function 'attachPayload' in below shape : 'export function attachPayload(\n  req: express.Request,\n  property: string,\n  payload: jwt.JwtPayload | string\n): void' Then, refactor '~/src/index.ts' file to import and use these factory functions and 'attachPayload', reducing the middleware body to ≤ 40 lines of pure orchestration (no inline new UnauthorizedError, no direct set()). Please provide only the newly created or modified files.",
+      "response_time_seconds": 328,
+      "pdf_link": "https://drive.google.com/file/d/1yqLCTxkQ4jEoX3p_XvjFABPhbGBV6by_/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1asp9Ck4z8xR4SGd5tvkEUJhu5aEFzCYo",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better because it precisely met the requirement of reducing the middleware to ≤40 lines of pure orchestration, while Answer B’s version exceeded that limit."
+    },
+    {
+      "prompt": "(1) Replace loose 'any' or 'unknown' types with strict interfaces and generics to improve type safety. (2) Add JSDoc comments to every exported function, then update README.md with clear code examples and configuration notes. (3) Create a new '~/scripts/benchmark.ts' that measures and logs middleware throughput under load. (4) Run 'npm run build' to ensure no errors or warnings remain. Provide only the newly created or modified files, do not include the entire codebase.",
+      "response_time_seconds": 338,
+      "pdf_link": "https://drive.google.com/file/d/1-nkkU5pjmxcefE_hb5vzEdQ9ugk-YFNh/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1JzIlMgIgN8DOXc2ZK_wczLKRUDTpWIP9",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better, as it is far more complete and precisely structured, meeting the refactoring requirements concisely, whereas B is verbose and less focused."
+    },
+    {
+      "prompt": "Please perform a clean TypeScript build of the updated project. Let me know whether it compiles successfully. If it fails, paste the full compiler output and briefly explain the root causes.",
+      "response_time_seconds": 110,
+      "pdf_link": "https://drive.google.com/file/d/1ogdKV7aSQkxDaQF7CXxE3jsBBQ2IhcfQ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zwYgXSwRE-4GpMIbpRQYdEjIXRfi8LNa",
+      "usecase": "code_refactor",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "build success"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "hfi_id": "b4bb287b-5a62-4deb-8309-fade3d397174",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "8c3310d7a9bb992804438c0ec70ca194c847fab1",
+  "jira": "ANTHS-24679",
+  "root_gdrive": "https://drive.google.com/drive/folders/1RYhsXUlfu14FPTjTe8M1e8umcoqxZ23q?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1rF79Dzs8jp1xrefzykoS1kyjHqjH5Yfy/view?usp=sharing",
+  "usecase": "test_coverage",
+  "final_comment": {
+    "pros": "1. The model consistently attempted to structure responses with clear breakdowns of test coverage categories, pass/fail counts, and observed gaps, aligning them with the prompt scope.\n2. Showed iterative refinement across prompts, improving detail in coverage descriptions and test classifications.\n3. Maintained a focus on the SchemaOrgFillPlugin prompt scope without introducing unrelated features or code changes.",
+    "cons": "1. Across multiple iterations, the model repeatedly left core prompt requirements unfulfilled, such as eliminating AbstractScraper usage in integration tests, replacing it with real scrapers and static HTML, removing sys.modules monkeypatching, and enforcing deterministic no-network testing.\n2. Failed to fully address requirements in test assertions (e.g., substring ingredient checks) and did not ensure robust coverage validation against real-world scraper data.\n3. While test coverage reporting was detailed, it sometimes overstated completeness despite unresolved issues and failures."
+  },
+  "worker_id": "vidhant.m@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/hhursev/recipe-scrapers",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add comprehensive automated tests for the SchemaOrgFillPlugin in recipe_scrapers/plugins/schemaorg_fill.py to achieve at least 90%+ line coverage. Include unit tests to validate the plugin decorator behavior, method interception, and independent testing of run() and should_run(). Add integration tests with real scraper classes to confirm correct extraction and use of Schema.org structured data. Cover edge cases including missing or incomplete schema data, malformed JSON-LD, and conflicts where some scraper methods already exist. Implement error handling tests to verify RecipeSchemaNotFound is raised when no valid schema is present, graceful fallbacks occur, exceptions propagate correctly, and logging/debug output is triggered as expected. Ensure scenarios cover normal operation (filling missing fields from valid schema), partial scrapers (supplementing without overwriting), error conditions, and boundary values (empty schema, malformed JSON-LD, methods returning None). Verify all public methods (run(), should_run(), and the plugin decorator) and all error paths are tested, ensuring outputs, exceptions, and logs match expected behavior. Place all tests in the /tests directory within the codebase and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 810,
+      "pdf_link": "https://drive.google.com/file/d/1NXsOZHl6Xv5_DU24Mgg33oGHmtgL6VV2/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1xzKfrxjLakqjJnR9BSRqyxEIaiFFBr94?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than Response B as it provides better test coverage for the SchemaOrgFillPlugin and has passed all 69 tests. Its coverage includes 8 unit tests, 8 behavior tests, 2 logging tests, 7 edge case tests, 3 integration tests, and 4 boundary value tests. In comparison, Response B has passed 56 out of 59 tests, with coverage spread across 25 tests in test_schemaorg_fill_standalone.py and 34 tests in test_plugin_schemaorg_fill.py, but it failed 3 tests in the latter (2 errors and 1 failure) due to minor test setup issues with method names. However, both responses remain incomplete overall."
+    },
+    {
+      "prompt": "Move any test files outside /tests into the /tests directory, updating imports as needed without changing test logic. The current integration tests use a custom AbstractScraper subclass instead of a real scraper class  modify it to use a one real scraper class from recipe_scrapers and feeds it static HTML with embedded JSON-LD, asserting that missing fields are filled from schema and implemented fields are not overwritten, with no network calls. There is also a missing edge-case test for the scenario where a scraper method is implemented but returns None. Keep all existing plugin behavior and tests unchanged, and ensure the updated suite still achieves the required 90%+ line coverage for SchemaOrgFillPlugin. Give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 270,
+      "pdf_link": "https://drive.google.com/file/d/1QOza9TIBbAxFj9JLFzIOHvi6msIs8SAo/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1ZWMcBYf5nvDSGZKXmmKO8lqJqE0omxQN?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than Response B as it provides better tests for the SchemaOrgFillPlugin, passing 71 out of 72 tests. Its coverage includes the Standalone Test Suite (test_schemaorg_fill_standalone.py) with 37 tests and the Main Plugin Test Suite (test_plugin_schemaorg_fill.py) with 35 tests, with the sole failure occurring in test_integration_with_real_allrecipes_scraper_empty_implementation. In contrast, Response B has passed 71 out of 73 tests, covering Main Plugin Tests (test_plugin_schemaorg_fill.py), Standalone Tests (test_schemaorg_fill_standalone.py), and Schema.org Core Tests (test_schemaorg.py), but failed 2 tests: one on method precedence where schema data overrides implemented scraper methods, and another on complex exception handling involving multiple plugins. Despite their differences, both responses fail to meet the prompt’s core requirements."
+    },
+    {
+      "prompt": "There is a failing test: The assertion is searching for a substring fragment that doesn't exist within the complete ingredient string returned by the schema data, which means the test is expecting to find a specific text pattern that isn't present in the actual data structure being validated, causing the test to fail. Fix this and ensure all tests are passing. Give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1tEqypqe6cginfsdLnCd9gYlKjySO2yhK/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1ZyqvteR5HxCkogCrEHhmAcikuaYxvEIC?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than Response B as it provides stronger tests for the SchemaOrgFillPlugin, passing all 37 tests. Its coverage includes: 1) Unit Tests (8 tests), 2) Behavior Tests (10 tests), 3) Logging Tests (2 tests), 4) Edge Cases Tests (7 tests), 5) Additional Edge Cases (7 tests), and 6) Integration Tests (3 tests). Response B has also passed all 35 tests, with coverage including: 1) Unit Tests (8 tests), 2) Behavior Tests (10 tests), 3) Logging Tests (2 tests), 4) Edge Cases Tests (7 tests), 5) Integration Tests (4 tests), and 6) Boundary Values Tests (4 tests). When compared with the prompt requirements, Response A aligns better, but it still has key issues: the SchemaOrg test relies on a hard-coded snippet instead of measuring real coverage, it monkeypatches sys.modules which bypasses real plugin execution, and it uses custom AbstractScraper classes instead of real scrapers. Therefore, both responses are insufficient and do not meet the prompt’s requirements."
+    },
+    {
+      "prompt": "The codebase has several issues: schemaOrg test only performs static analysis on a hard-coded snippet rather than measuring real coverage. It monkeypatches sys.modules (e.g., extruct, isodate), which can pollute the environment and bypass the real plugin; the Food52 integration test skips on ImportError, making coverage results non-deterministic. There is no explicit assertion that integration tests avoid network calls despite using static HTML; some integration logic still uses custom AbstractScraper subclasses instead of exclusively real scrapers. Fix these issues and ensure all tests pass. Give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 390,
+      "pdf_link": "https://drive.google.com/file/d/1T5B6IZ07GV7VsuWb1-sPmLyO2C_bTAp2/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/15wOH8zxqTqthShqIe-7RgTVtLlK606Jf?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than Response B as it provides more tests for the SchemaOrgFillPlugin, passing all tests for it. Its coverage includes: Unit Tests (8 tests), Behavior Tests (10 tests), Logging Tests (2 tests), Edge Cases Tests (14 tests), and Integration Tests (4 tests). Response B has also passed all tests related to the SchemaOrgFillPlugin, with coverage spanning Plugin Configuration, Core Functionality, Exception Handling, Integration Testing, Edge Cases, and Logging. When compared with the prompt requirements, both responses have unresolved same issue of integration test using AbstractScraper and not real scraper class, making both responses insufficient and unable to fully meet the prompt’s requirements."
+    },
+    {
+      "prompt": "The codebase still has same issues: Integration tests still rely on custom AbstractScraper subclasses instead of exclusively using real scraper classes with static local HTML; and the Food52 integration path remains non-deterministic, falling back to an AbstractScraper on ImportError rather than always testing a real Food52 scraper against static HTML. Fix these issues and ensure all tests pass. Give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 270,
+      "pdf_link": "https://drive.google.com/file/d/1OMiTP_5yWiClUghlPzZREcEImn449vXG/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1uo_6_l_f9SGXnubLvbtaY1fkX13Qs-x7?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Response B is better than repsonse A because it delivers cleaner, more deterministic integration tests by using real scrapers with static HTML and explicit no-network assertions, ensuring the tests align closely with the intended behavior. It avoids sys.modules monkeypatching, reducing the risk of environment contamination and improving maintainability, and its ingredient checks are robust and flexible, eliminating brittle substring assertions for greater reliability. In contrast, Response A still contains sys.modules monkeypatching, less consistent no-network enforcement, and brittle ingredient substring checks, which make its test suite more fragile and less aligned with the prompt requirements."
+    }
+  ]
+}

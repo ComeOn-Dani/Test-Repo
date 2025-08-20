@@ -1,0 +1,138 @@
+{
+    "hfi_id": "3a416726-fe3b-4190-b176-9f637e4dfaf5",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "eb95b14531a1d52a616553759bd1c383cc1d01fc",
+    "jira": "ANTHS-24202",
+    "root_gdrive": "https://drive.google.com/drive/folders/1-Wgy7t-eI9xkxVhmncpXu33bXg382jea?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1n_MhIChA-5bIekVyuGrwQVvxTEYPQWLs/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The implementation successfully introduced the playbackSpeed property and integrated it into the animate loop, allowing for variable playback rates while maintaining compatibility with existing play/pause controls. Internal timing was updated to use performance.now() for consistency, and RAF scheduling was improved to prevent unnecessary loops. The code generally preserved the existing API and structure, keeping changes localized to the Playback component. Documentation and file path listings were provided for changed files, aiding in traceability of the enhancement.",
+        "cons": "Edge-case handling for playbackSpeed values was not fully addressed, lacking clamping or validation for invalid inputs. The pause/resume logic initially risked progress jumps and duplicate RAF scheduling on rapid toggles before later refinements. Comments were sometimes verbose or focused on what the code does rather than why, and extraneous files or artifacts were occasionally included in outputs. Automated tests for verifying correct behavior across different speeds and transitions were missing, leaving potential regressions undetected."
+    },
+    "worker_id": "chuluunbayar.r@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/hakimel/reveal.js",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Extend the existing Playback component by adding support for adjustable playback speed. Implement a playbackSpeed property to control the rate of progress (e.g., 1 for normal speed, 2 for double speed). Modify the animate() method to update progress based on the speed, ensuring smooth integration with the existing play/pause functionality. Maintain backward compatibility and ensure no disruption to current features.",
+            "response_time_seconds": 382,
+            "pdf_link": "https://drive.google.com/file/d/1Iwx_ASPFsTeGm-auzowIWSlkq1QhinPv/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/17Q05n9GeskFVBh8YsXug321VEsgO0-v-?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 4,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Both implementations add adjustable playback speed while maintaining backward compatibility, but Model B’s approach is more complex, introducing a duration estimation heuristic that increases risk of incorrect progress calculations and could desync with existing reveal.js timing. Model A uses a simpler and more reliable time-based multiplier passed to `progressCheck`, which keeps integration predictable. Model A’s method naming and modularity are slightly clearer, and it includes better documentation and usage examples. Model B adds an `options` parameter and keeps method signatures clean, but complexity in `animate()` is harder to follow and potentially brittle. Both are correct in functionality, but Model A is slightly better in maintainability, clarity, and integration safety."
+        },
+        {
+            "prompt": "Modify animate() so playback speed applies even when progressCheck() takes no arguments: keep this.progress as the rendered progress and introduce this.lastProgress (prev frame’s rawProgress) and this.lastTs (from performance.now()). On each frame, call const raw = progressCheck() (range [0,1]); compute let delta = raw - lastProgress; then handle wrap-around with if (delta < -0.5) delta += 1; if (delta > 0.5) delta -= 1;. Scale by speed: deltaScaled = delta * this.playbackSpeed; then set this.progress = (this.lastProgress + deltaScaled) % 1; if (this.progress < 0) this.progress += 1;. Finally update this.lastProgress = raw; this.lastTs = performance.now();. Do not change the external API, and keep default behavior identical when playbackSpeed === 1.",
+            "response_time_seconds": 192,
+            "pdf_link": "https://drive.google.com/file/d/1hNWpV-sBxudaaw_dYYiq4FkGfyVwRqyX/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1s-h82SiOXWKsRWUxLdfzqeCFcp1h-VTe?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B follows the prompt exactly: it computes raw = progressCheck(), delta = raw - lastProgress, applies wrap-around, scales with playbackSpeed, and sets progress = (lastProgress + deltaScaled) % 1, then updates lastProgress and lastTs. Model A initially implemented that approach but then altered the core update to progress = (this.progress + deltaScaled) % 1, which diverges from the specified algorithm. While Model A’s variant can yield nicer cumulative acceleration, it does not match the requested behavior and risks desync from the caller’s raw progress. Model A also introduced extra demo/README/test artifacts that expand scope beyond the single-file change, hurting review readiness and organization. Both models keep naming clear and interfaces unchanged; neither adds input validation or robust error handling. Overall, Model B is moderately better and the only one strictly correct per the instructions."
+        },
+        {
+            "prompt": "Use performance.now() exclusively for internal timing (this.lastTs) and eliminate Date.now(); when setPlaying(false) is called, stop the RAF loop without mutating this.progress, and when setPlaying(true) resumes, set this.lastTs = performance.now() and do not recompute this.progress from elapsed time to avoid jumps. Ensure requestAnimationFrame(this.animate.bind(this)) is only scheduled while this.playing === true, and that no duplicate RAFs are created on rapid toggle (check wasPlaying before starting).",
+            "response_time_seconds": 288,
+            "pdf_link": "https://drive.google.com/file/d/1vJXpgaJk2smUnDeVL05MaFA9jYHQ-1U8/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10pOq0haF3rimYbhAt5Qgw2uG9FBPoUXq?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 3,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 0,
+            "comment": "Model A is slightly better, using performance.now() in animate() and keeping RAF scheduling tied to this.playing. Model B adds unrelated changes beyond scope. Both fail to fully implement the prompt’s requirements for setPlaying pause/resume behavior and duplicate-RAF prevention."
+        },
+        {
+            "prompt": "Update setPlaying so that pausing stops the RAF loop without changing this.progress, and resuming sets this.lastTs = performance.now() without recalculating progress, using wasPlaying to prevent duplicate RAF loops.",
+            "response_time_seconds": 112,
+            "pdf_link": "https://drive.google.com/file/d/1Yjc6fs21xjrpYhEenzW6mHXjeQ9Yncrt/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1m_NPfwP45TCT7FlMa4ZApPCHrS__KLPl?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 5,
+                "documentation": 3,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B cleanly stops RAF without mutating progress, sets lastTs on resume using performance.now(), and gates RAF creation with wasPlaying to avoid duplicates. Model A either updates progress during pause/resume or can start multiple RAFs on rapid toggles, so it does not meet the prompt’s requirements."
+        },
+        {
+            "prompt": "Replace all internal timing calls with performance.now(), keep comments minimal and “why”-focused, and remove any extra demo or documentation files from the output.",
+            "response_time_seconds": 118,
+            "pdf_link": "https://drive.google.com/file/d/1qoDrhffiA0WO0xI1ps6Iqb-t0CRiBQ8a/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1nh7u2LhpoZghnEoaLW1Ahgbtg4JHYELA?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 4,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models replace internal timing with performance.now() and remove extra demo/docs. Model B retains more non-essential comments, while Model A trims comments a bit further; otherwise they’re effectively equivalent."
+        },
+        {
+            "prompt": "Can you build the codebase with new features, and provide the full repository with new features and changes and write list of all file paths that were changed in this process updated/added.",
+            "response_time_seconds": 263,
+            "pdf_link": "https://drive.google.com/file/d/1VVFpXrZpxbij9Ox8LkbOTOarRtmPeXMW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ZCWFupzFxwYGolVBAmnjPlPNBkQOYovN?usp=drive_link",
+            "issue_type": "setup",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 3,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is moderately better: it delivers a fuller repo build with integrated changes (core file updates, example, tests, docs, and a clear changed-files list), whereas Model A’s repo is lighter and misses some integration polish. Both satisfy the request, but B’s packaging and change traceability are stronger."
+        }
+    ]
+}

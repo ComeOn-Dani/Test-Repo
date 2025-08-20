@@ -1,0 +1,119 @@
+{
+    "hfi_id": "be88faf6-7f2d-4378-bfe1-03df129d4fa4",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "0cfc112b0f6264510d93583e4870c690df2c3d52",
+    "jira": "ANTHS-24311",
+    "root_gdrive": "https://drive.google.com/drive/folders/1dNg48hqpCOraygKqEGChFQV8OE7cA9cZ?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1FsAhZNOxAsfNTO-0wXYK2UJZkIwqui7S/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Minimal, targeted validation; clear “files touched/line deltas” reporting; precise checks proving URL normalization with no detours.Ends with correct validation and a clear summary; demonstrates normalization scenarios.",
+        "cons": "Slightly verbose setup; limited exploration of edge cases beyond the stated scope.Initial file-read bug and contradictory interim output; noisier workflow that can reduce reviewer confidence."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/fastapi/typer",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor scripts/deploy_docs_status.py without altering its behavior. Split the main() function into helper functions for validating settings, retrieving PR/commit data, creating GitHub status updates, generating documentation links, formatting and posting comments, and managing logging. Ensure each helper is under 40 lines with a cyclomatic complexity below 10 and includes concise docstrings. Provide a pull request-ready diff that maintains all existing CLI and integration outputs and messages, without adding new dependencies.",
+            "response_time_seconds": 237,
+            "pdf_link": "https://drive.google.com/file/d/1EU0bYe2iLPi5bjzG3sz-R8_UBeCLh7Nu/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1RTA33xJKCPibsEOHLuIn-7MOvUHdcxRx?usp=drive_linkk",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 0,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better. It has clearer separation of concerns (distinct helpers for logging, settings, run URL, status states, links, comments), all helpers <40 lines and low complexity, plus PR-ready diff and validation artifacts. Minor nit: uses settings.deploy_url in the message (not the stripped deploy_url) which can change output if there’s a trailing slash.Model B is Slightly worse: Meets size/complexity and preserves flow, but mixes logging and settings in one helper, lacks a dedicated run-URL helper, and formats the message with a potentially unstripped deploy_url, risking a small output deviation."
+        },
+        {
+            "prompt": "In scripts/deploy_docs_status.py, update format_comment_message to use the function parameter deploy_url (already stripped) instead of settings.deploy_url when composing the message, so outputs avoid trailing-slash differences.",
+            "response_time_seconds": 284,
+            "pdf_link": "https://drive.google.com/file/d/1dIlRcO6IwcI5jjJcu5_N-IEV_Cj0S-tW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1eZKix9ArpCpL39DEKw7m6c4Pit5GBjTS?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 2,
+                "organization_modularity": 5,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is Better: It supplies a focused, PR-ready diff (a/… → b/…) limited to the change, appends deploy_url to the end of format_comment_message’s signature (minimal churn), and normalizes once in main(). Despite initially showing a broader refactor diff, the final “only-change” diff is clean and on-target.Model A correctly switches to the stripped deploy_url, normalizes once in main(), and removes redundant stripping in generate_link_data. However, it changes the parameter order of format_comment_message (increasing call-site churn) and uses a non-standard diff header, which is less PR-friendly."
+        },
+        {
+            "prompt": "Provide a minimal PR-ready diff for scripts/deploy_docs_status.py that adds deploy_url as the third parameter to format_comment_message, uses that parameter in the message, strips settings.deploy_url once in main() and passes it to both helpers, and removes any extra rstrip in generate_link_data.Use standard a/→b/ diff headers, update the format_comment_message docstring to mention the new parameter, and rerun validation to confirm outputs are unchanged except for normalized URLs.",
+            "response_time_seconds": 370,
+            "pdf_link": "https://drive.google.com/file/d/1LpIORATz3oAFotFs_yYhz5u_CksepsCS/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14O_nTLlqA_SGOCx6bWkvGtsYf3mQY7RN?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 2,
+                "organization_modularity": 0,
+                "interface_design": 2,
+                "error_handling": -1,
+                "documentation": 2,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is best: Minimal, targeted diff: switches message to the stripped deploy_url, normalizes once in main(), removes redundant rstrip in generate_link_data, and updates the docstring. Small change footprint and PR-ready; auxiliary validation is helpful without altering behavior.Model B is worst: Patch is larger than necessary—reintroduces full helper blocks instead of minimally editing existing code, increasing churn. While correct, it’s less “minimal” per the prompt and adds more surface area for review without functional benefit."
+        },
+        {
+            "prompt": "Provide a single unified diff (standard a/→b/ headers) that only: appends deploy_url as the third parameter to format_comment_message and uses it in the message, strips settings.deploy_url once in main() and passes it to both helpers, and removes any rstrip in generate_link_data. Make no other edits.",
+            "response_time_seconds": 238,
+            "pdf_link": "https://drive.google.com/file/d/1RqBj5h5VzJwp2gqHqtZeCzoIpuNKMg1n/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1N__y1EAk-cg201Q2tF_ATuwKvltW3RRZ?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": -1,
+                "documentation": -1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is slightly better. It produces a minimal a→b unified diff that exactly matches the requested changes: adds deploy_url as the third param, uses it in the message, strips once in main(), and removes the redundant rstrip in generate_link_data. Scope is tight with no unrelated edits.Model B ends with a correct minimal a→b diff implementing the same fixes, but the workflow includes extra file scaffolding (original_main_only.py, minimal_fixed.py) before presenting the final patch. The final result is right; the path to get there is a bit more roundabout."
+        },
+        {
+            "prompt": "Re-run the existing validation/tests and confirm outputs are identical except for normalized URLs. Report the results briefly (files touched, line deltas) to show the change is minimal.",
+            "response_time_seconds": 191,
+            "pdf_link": "https://drive.google.com/file/d/1CdsFx1zGsl0Ek1vO0Bo2K_lOA05IKNnE/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14CXeRinSvHUMf_eJjVisWOEndOp8EPP0?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 0,
+                "documentation": 1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is best: Executes validations cleanly, reports ‘files touched / line deltas’ succinctly, and demonstrates URL normalization with precise checks. No false starts; outputs directly satisfy the prompt with minimal noise.Model B is worse: Ultimately verifies the same facts, but stumbles with an initial file-read bug and contradictory interim output (‘needs fixes’ before correction). The back-and-forth reduces confidence and review readiness despite the final correct conclusion."
+        }
+    ]
+}

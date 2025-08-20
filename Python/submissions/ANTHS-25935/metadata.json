@@ -1,0 +1,119 @@
+{
+    "hfi_id": "d80a41da-c563-451c-9ad9-42d6963fe10d",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "8963460fffe065bfeb58a162f6e35fc8e3e65d4d",
+    "jira": "ANTHS-25935",
+    "root_gdrive": "https://drive.google.com/drive/folders/1bbHy6p0kWMP4mEuHA_-uw6NTdNChZEqx?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/14NxneinwQNbkPksLaCiWY7HBf4abgZin/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Model B achieved stronger stabilization by adding a more complete test suite that covered both Server and AsyncServer paths, ensuring coverage moved closer to the required 90%. It finalized documentation with examples and updated release notes, making the feature more production-ready. Model A did attempt stabilization work and provided some documentation updates, showing partial progress toward the requirements.",
+        "cons": "Model A failed to meet the 90% coverage requirement and left several edge cases untested, especially around invalid configurations and error handling. Its documentation was incomplete and lacked detail on internals. Model B, while better, still showed gaps in handling certain misconfigurations and did not fully validate security edge cases in tests. Neither model fully demonstrated confidence that all artifacts were finalized and polished to merge-ready standards."
+    },
+    "worker_id": "peterson.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/microsoft/playwright-python",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Add first-class redaction for sensitive data in tracing/HAR artifacts. Users should be able to redact headers, cookies, and query params by name pattern or exact key to prevent secret leakage in CI logs and uploaded artifacts.",
+            "response_time_seconds": 1200,
+            "pdf_link": "https://drive.google.com/file/d/1bkNYVI4fg4Y-Q_DfUe5LNopW0DbLcwb-/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1kYhta-w8aY5hDwHiPMSFAcyBE-kXV8wP?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 3,
+                "documentation": 3,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 1,
+            "comment": "Model A provided a skeletal middleware class but left large parts unimplemented, offering only placeholders without meaningful wiring into Server and AsyncServer. This limits its usefulness as a foundation for later turns. Model B not only defined the skeleton but also properly registered the middleware hook into both Server and AsyncServer, showing awareness of integration points. Neither model included tests or validation, but Model B's structure is closer to a usable scaffold for further development."
+        },
+        {
+            "prompt": "Wire into tracing/HAR emit; integration tests; CI job entry.",
+            "response_time_seconds": 1200,
+            "pdf_link": "https://drive.google.com/file/d/1mLBJHgafts34rcDptOww1m1Pg3zoGihG/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Q6iGWaqdxgLgpFwrbFRwtRm27qZDXXLG?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 3,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 0,
+            "comment": "Both submissions do not include a RateLimit middleware or any wiring into Server/AsyncServer; no references found for middleware or RateLimit classes/functions (search returned 0 hits for class .*RateLimit|RateLimitMiddleware|register_middleware|process_request|process_event). CI job entry is missing in both; no files under .github/workflows/ and no ci.yml/jenkins/circle/azure configs present. Model A does include HAR/tracing integration tests and usage: tests/test_har_redaction_integration.py imports HAR redaction (line 24) and writes trace paths (line 163). Model B also contains integration tests referencing HAR handling (test_integration.py shows HAR-related docstring at line 197 and a dedicated HAR test at line 235; tracing tests appear around lines 80–92), but neither codebase wires a rate-limiting middleware into tracing/HAR emit nor adds a CI job. Given the task requirements, both are incorrect for this turn."
+        },
+        {
+            "prompt": "Edge cases (binary bodies, large payloads); security tests; docs page.",
+            "response_time_seconds": 1080,
+            "pdf_link": "https://drive.google.com/file/d/1xea8Q_ikQICnoMq1xzXCiVXgmjixSVsI/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1T1OsOCjJaRo7wiecfQ3YHXnlYvVyweac?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 3,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 0,
+            "comment": "Neither archive contains a rate-limiting middleware or any references to rate limiting (no hits for 'rate limit', 'token bucket', 'allowance', 'throttle' across .py/.md/.rst files). Model A: tests exist but are not tied to rate limiting—binary handling and security assertions appear in model-a/test_comprehensive.py (e.g., line 102 'Binary data handling'; multiple 'pytest.raises' and ReDoS injection sections around lines 151–184) and model-a/test_edge_cases.py (content-related checks around line 324). Model B: similar generic edge-case tests—model-b/test_edge_cases.py includes binary data handling (line 54 'application/octet-stream'); model-b/test_security.py includes ReDoS/injection tests (e.g., assertions near line 53 and a 'test_pattern_injection_attempt' around line 116). Required docs page for rate-limiting edge cases is missing in both; existing docs like model-b/docs/redaction_guide.md are unrelated. Because the artifacts do not implement or test the requested rate-limiting edge cases (binary bodies, large payloads) nor provide a matching docs page, both submissions are incorrect for this turn."
+        },
+        {
+            "prompt": "Run a page flow and verify stored HAR/trace has redacted placeholders.",
+            "response_time_seconds": 1080,
+            "pdf_link": "https://drive.google.com/file/d/1JaVGEtgJ96ifdn2v8brsPwe7ETE-oJdi/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1CJG9IXWL7LuEhVeA9jSNZgs6p9f2ajOO?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A verifies redaction with executable assertions tied to a page flow. In model-a/test_page_flow_redaction.py it asserts HAR structure (lines 429-432: 'assert \"log\" in har_json', 'assert \"entries\" in har_json[\"log\"]') and checks placeholders in sensitive fields (lines 446-450: cookie value equals '***REDACTED***'). It also writes and re-reads artifacts and applies default_replacement/replacement rules, making failure observable. Model B simulates a flow and persists artifacts but does not enforce correctness with assertions. In model-b/test_page_flow.py it writes redacted HAR (lines 373-376) and a trace zip (lines 4120416), counts markers (lines 470-487) and prints a summary (lines 521-534) using redaction_stats (lines 446-466, 523-531), but never asserts success conditions; the script would pass even on leaks. Both name redaction placeholders; only Model A meets the requirement to verify stored HAR/trace has redacted placeholders with testable checks."
+        },
+        {
+            "prompt": "Stabilization; ensure ≥90% coverage; review artifacts; finalize docs.",
+            "response_time_seconds": 780,
+            "pdf_link": "https://drive.google.com/file/d/1Ry7ass0l6LemxsfgG_SqQYmmYsSrCBME/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10o6UHj68ErhMgsi6gs0bkg77I2_kt_Yn?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 3,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 2,
+                "documentation": 4,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 1,
+            "comment": "Model A attempted stabilization but missed important elements. The test coverage was incomplete and did not cross the expected 90% threshold. Documentation was only partially updated and lacked clarity around rate limiting internals. Error handling remained shallow, with no tests for invalid configurations. Model B integrated coverage tools, added comprehensive tests across both Server and AsyncServer paths, and achieved higher coverage levels. Documentation was finalized with examples, and release notes were included. Model B’s artifacts were closer to production standards and more review-ready than Model A’s."
+        }
+    ]
+}

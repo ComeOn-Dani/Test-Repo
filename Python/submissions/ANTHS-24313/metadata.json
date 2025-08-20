@@ -1,0 +1,119 @@
+{
+    "hfi_id": "a318c951-a04d-40c6-959f-2a0b54120c52",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "0cfc112b0f6264510d93583e4870c690df2c3d52",
+    "jira": "ANTHS-24313",
+    "root_gdrive": "https://drive.google.com/drive/folders/1OXILw3tifs3tVe_QDduBpytdOo588z5f?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1237FMXe2H-UzedeLlqdDUNAO_rPy8YxS/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Preserves exact behavior, centralizes the 'collapsed' workaround, and enforces helper-only mutations; tests focus on real writes (not reads), reducing brittleness.Also keeps behavior/API intact with a clean helper split and broad verification (API, behavior, structure).",
+        "cons": "Test tweaks could hide subtle direct-assign cases if patterns change; polish is strong but a bit opinionated about docstring phrasing.Tests overfit exact docstring text and initially misflagged valid reads as writes, making the suite more brittle than A’s"
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/fastapi/typer",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor scripts/mkdocs_hooks.py without changing its behavior. Break down the generate_renamed_section_items function into helper functions for renaming titles, traversing and processing child items, and updating or creating sections, with the 'collapsed by default' logic centralized in one place. Ensure recursion is explicit, remove duplicate code for section and non-section handling, and provide concise docstrings for each helper. Maintain all public function signatures and ensure the MkDocs build output remains unchanged, without adding new dependencies.",
+            "response_time_seconds": 362,
+            "pdf_link": "https://drive.google.com/file/d/1NuVsr1zyDOEKSvMSRxxJlBKQOgRajscO/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1aTw8TjlmzsQKOkaEquuFod4eX_TOKLqg?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 0,
+                "error_handling": 0,
+                "documentation": 1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better. It delivers concrete refactored code with focused helpers (title resolution, child processing, in-place section update), explicit recursion, preserved signatures, and centralized ‘collapsed by default’ logic, plus runnable tests comparing behavior.Minor concern: adds an empty-section guard that subtly changes behavior in that edge case, and includes a lot of scaffolding.Model B is worse. It largely descriptive: no actual refactored code or real tests; ‘verification’ is narrative prints, not evidence of identical MkDocs output/API."
+        },
+        {
+            "prompt": "Restore the exact original behavior. Remove the empty-section guard, do not rename sections that have no children, and only rename when the first child is a Page whose src_path ends with index.md, calling read_source(config) before using its title. Update the same Section instance in place.",
+            "response_time_seconds": 328,
+            "pdf_link": "https://drive.google.com/file/d/1Y-P4fFZLEne4kqcZwX5ec5wjFbl89CF2/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/17tkKtbejGfDbRGIVNQ7qqv17A1luFBUm?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 2,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better. It accurately restores original semantics with a minimal code diff, keeps helpers, and proves parity with a strong operation-order test plus empty-section crash equivalence.Focused artifacts and clear verification make it more review-ready with lower regression risk.Model A is slightly worse. It also restores behavior and includes broad tests (nested cases, read_source timing) and extensive docs.but , it adds a lot of scaffolding/edits (README rewrites, multiple summaries) beyond the prompt, increasing noise without extra correctness benefit"
+        },
+        {
+            "prompt": "Preserve the public API and outputs exactly as before. Keep all function signatures and error messages unchanged, and ensure the MkDocs build output is identical. Do not introduce any new dependencies, files, or auxiliary artifacts.",
+            "response_time_seconds": 365,
+            "pdf_link": "https://drive.google.com/file/d/1zWyFYBgC2qDaViLVpBrlyH0jLfS2LXVo/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1PBnkBbuQfLXEB8-f9zUJ17XrSumznCvK?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 1,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly better. It preserves API and output parity with focused tests (behavior, signatures, in-place updates) and a smaller diff surface.Fewer auxiliary artifacts than A, so it’s closer to the ‘no extra files’ constraint (though it still adds some).Minor gap: doesn’t verify exact error messages or import parity—only exception type and API surface.Model A is slightly worse. Strong verification: checks import equality, exact exception messages, on_nav parity, and signatures—good for strict invariants.But, it introduces many auxiliary files and verbose documentation, drifting further from ‘no new files/artifacts."
+        },
+        {
+            "prompt": "Keep the refactored structure. Retain the helper split, centralize the ‘collapsed by default’ workaround in a single helper, make recursion explicit via the child-processing helper, eliminate duplicated code, and maintain concise docstrings for each helper.",
+            "response_time_seconds": 226,
+            "pdf_link": "https://drive.google.com/file/d/1VSkG2jCn-kRHaHkR3xpuwjGX_0Ej4RcW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10VIP-xLaBQ7d7rzyWOp4tdCZRt44uOJN?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 2,
+                "naming_clarity": 0,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 1,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better . It has clean helper split with descriptive names and concise docstrings; recursion is explicit and verified by a dedicated structure test.Centralizes the ‘collapsed by default’ workaround in one helper and removes duplication in the main loop.Model B is slightly worse. It keeps the helper split and centralizes the workaround; minor cleanup (removes redundant variable) is nice.Docstrings and naming are acceptable but less specific; no targeted test to prove duplication removal or docstring expectations."
+        },
+        {
+            "prompt": "Refine to polish the refactor without changing behavior: make each helper’s docstring a single, explicit sentence (title extraction, recursively processing children, and in-place update preserving ‘collapsed by default’).Ensure generate_renamed_section_items only uses these helpers (no direct section.title/children writes) and remove any redundant variables/comments. Keep public signatures and outputs identical; add nothing else.",
+            "response_time_seconds": 306,
+            "pdf_link": "https://drive.google.com/file/d/16bIypaCGC4w_houZFx76i6MQr-_8gqdm/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1UyaQUidbUdWylMCJAe_856ei5N6brEKW?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better.It refines helper docstrings, enforces ‘helpers-only’ mutations in the main function, and adjusts tests to detect assignments rather than reads—avoiding brittle assertions. The result is clean, behavior-preserving code with tighter review readiness.Model B is slightly worse:its tests overfit exact docstring text and initially misflag valid reads of item.children. "
+        }
+    ]
+}

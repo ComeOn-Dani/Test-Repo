@@ -1,0 +1,100 @@
+{
+  "hfi_id": "76e384a9-0a07-450d-91d5-0a1285025def",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "4b8eb9a426de974299a108e7efb7f42c864e7781",
+  "jira": "ANTHS-24743",
+  "root_gdrive": "https://drive.google.com/drive/folders/1AXYuzq0J4R9BMwhXHdURxEKyd4nlXP4r?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/10YTItibGnCsWkmJZnkCx06mXUEuXJ3Ti/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Some submissions showed a solid understanding of modular design by splitting functionality into coherent modules (e.g., cache client, cache server, build graph, and related CLI pieces).\n\nIn multiple cases, the code addressed at least part of the requested feature area (e.g., providing a working cache service, eviction policies, gzip streaming, or a TypeScript/Python type layer).\n\nWhere implemented, the documentation was often clear and outlined intended behavior and API shape.\n\nA few runs included useful patterns like optimistic updates, subscribable updates, or attention to performance and API ergonomics.",
+    "cons": "Many implementations missed the core scope entirely or only delivered partial features, failing to integrate with the Reflex CLI and build/deploy flow as instructed.\n\nSeveral submissions introduced unrelated subsystems (like a data layer) instead of completing the required build-cache integration.\n\nSecurity requirements (safe tar extraction) and requested Next.js plugin functionality were often omitted.\n\nMultiple missing elements: unit/integration tests, CLI wiring, hermetic builder orchestration, and deduplication of documentation.\n\nSome technical issues such as wrong imports in generated code, misuse of async (e.g., asyncio.create_task in __init__), potential enum/string mismatches, and unvalidated configuration defaults.\n\nIn a few cases, surface area and complexity were increased without delivering the required functionality, raising maintenance and risk concerns."
+  },
+  "worker_id": "timothy.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/reflex-dev/reflex",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Design and implement an End‑to‑End Type‑Safe Data Layer for Reflex that is schema‑first,  generates bi‑directional types (Python ↔ TypeScript), provides a declarative query/mutation API with compile‑time validation, and enforces row‑/field‑level access policies across server actions, state, and the generated client. Include: model definitions in Python (Pydantic v2), a TS type emitter, a query compiler with pagination/sorting/filtering, runtime validators at all network boundaries, optimistic mutations with automatic invalidation, and codegen‑aware migrations. Deliver DevTools, CLI, docs, tests, and examples.\nReturn only the changed files (no .tar archive) and summarize what was added and where",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1wM9CHYv3IAbYlIGoczB5S7igGiipPJg9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1o6HtJbsbbOQhQZPRqTywN750bpxaOq4V?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Pros:\\nModel A’s module surface aligns with its __all__ exports and includes coherent generators and a caching client, demonstrating a workable end-to-end path.\\nIt implements optimistic updates with invalidation and subscribable updates, which is a solid baseline.\\nThe TypeScript side covers base types, per-model types, a client surface, and React hooks, matching the requested scope.\\n\\nCons:\\nGenerated TS imports are wrong and duplicate a client.ts filename in a way that is easy to mis-import, so the output won’t compile without fixes.\\nDataClient creates an asyncio task in __init__ which can fail outside an event loop, and ModelClient.query is unnecessarily async.\\nThere is inconsistency risk between Python enum names and generated TS strings, and the query cache-key serializer mixes dict/Pydantic shapes, plus the code uses print instead of proper logging."
+    },
+    {
+      "prompt": "The implementation adds hashing, graph, incremental builder, sandbox, and a FastAPI cache service but it isn’t yet integrated into Reflex build/run/deploy, it’s missing the Next.js cache-key stamping hook, tests and docs aren’t present, and cache restore uses unsafe tar.extractall without path checks; finish the current design by registering the cache CLI with the main Reflex CLI and routing reflex build/run/deploy through the hermetic builder, adding a small Next.js plugin to stamp cache keys, writing unit/integration tests and docs, and hardening archive restore to reject absolute/parent-traversal entries, updating exactly these files: reflex/cli/cli.py, reflex/build_cache/incremental.py, reflex/build_cache/build_graph.py, reflex/build_cache/cache_client.py, reflex/build_cache/cache_server.py, reflex/build_cache/sandbox.py, reflex/cli/build_cache_commands.py, reflex/utils/build_hermetic.py (new), reflex/next/build_plugin/index.js (new), tests/units/test_build_cache.py (new), tests/integration/test_remote_cache.py (new), and docs/build_cache.md (new); You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.\n\n",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/14LvUnfxwJK3ckxeysAbSCyB2fiVqlC06/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1h5ruiocsgBeueUVimxvEqwbO1MUX7ztw?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Pros:\\nThe model kept changes organized and internally consistent, fixed import paths in generated TypeScript, and avoided the obvious syntax errors seen in the other submission.\\nIt provided documentation that, while off-scope, is coherent and readable.\\nThe code shows attention to modularity (separate client, codegen, and devtools modules) which would aid maintainability if it were in scope.\\nCons:\\nIt missed the requested feature entirely by implementing a data layer instead of build-cache integration.\\nIt did not touch any of the specified files or wire into the Reflex CLI and build/deploy pipeline.\\nThere is no security hardening for tar extraction, no Next.js cache-key stamping plugin, and no tests/docs for the cache feature.\\nIt increased surface area (new subsystems) and risk without delivering the required functionality."
+    },
+    {
+      "prompt": "Your last change implemented an unrelated data layer and did not complete the requested build-cache integration: the cache CLI isn’t registered with the main Reflex CLI, reflex build/run/deploy do not route through a hermetic incremental builder, the Next.js cache-key stamping hook is missing, restore still uses unsafe tar extraction, and there are no unit/integration tests or docs for the build cache; please finish the current design by wiring the cache CLI into the main CLI and routing reflex build, reflex run, and reflex deploy through a hermetic builder, adding a minimal Next.js plugin to stamp cache keys on pages/assets, hardening archive restore to reject absolute and parent-traversal entries, and writing the requested tests and docs, updating exactly these files: reflex/cli/cli.py, reflex/build_cache/incremental.py, reflex/build_cache/build_graph.py, reflex/build_cache/cache_client.py, reflex/build_cache/cache_server.py, reflex/build_cache/sandbox.py, reflex/cli/build_cache_commands.py, reflex/utils/build_hermetic.py (new), reflex/next/build_plugin/index.js (new), tests/units/test_build_cache.py (new), tests/integration/test_remote_cache.py (new), and docs/build_cache.md (new); You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 1300,
+      "pdf_link": "https://drive.google.com/file/d/1tHdAiUCEONv0HQQu_vgvPUYe-bBITsd7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1uwczoPAW8c_KvULbD6NvUrEuevG9NaEP?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Pros:\\nThe submission implements a concrete cache server/client and a build graph, which directly addresses the requested feature area and provides a usable foundation.\\nIt shows attention to API shape and performance (gzip streaming, eviction), and the documentation outlines intended behavior clearly.\\nThe code is organized into coherent modules (cache_client, cache_server, build_graph) that are easy to extend with CLI wiring.\\nCons:\\nIt fails to integrate with the CLI and does not provide the hermetic builder the instructions called for, so the cache cannot actually be exercised by reflex build/run/deploy.\\nThe documented Next.js plugin and hardened sandbox restore are missing from the code, and there are no unit/integration tests as requested.\\nDocumentation is duplicated in two locations (docs/build_cache.md and docs/docs/build_cache.md), which risks divergence and confuses users.\\nSecurity hardening for archive extraction is referenced but not implemented, leaving a potential path-traversal hole unaddressed."
+    },
+    {
+      "prompt": " your update added a cache server/client, build graph, and docs but did not actually wire the cache CLI into the main Reflex CLI, did not route reflex build, reflex run, and reflex deploy through a hermetic incremental builder, omitted the Next.js cache-key stamping plugin, omitted hardened archive restore in the sandbox, shipped no tests, and duplicated docs.\n\nWhat needs to be done: register a cache command group in the main CLI and integrate build/run/deploy to call a hermetic incremental builder; implement reflex/utils/build_hermetic.py to orchestrate a sandboxed, cache-aware build using your incremental.py and build_graph.py; add a minimal Next.js plugin (reflex/next/build_plugin/index.js) that stamps cache keys on pages/assets via webpack hooks; implement safe tar/zip restore in reflex/build_cache/sandbox.py that rejects absolute paths and .. traversal; add unit tests for build graph, cache clients, and sandbox restore plus an integration test that starts the cache server and exercises remote put/get; deduplicate documentation by keeping docs/build_cache.md and deleting docs/docs/build_cache.md; do not expand scope beyond this integration.",
+      "response_time_seconds": 1400,
+      "pdf_link": "https://drive.google.com/file/d/1LPXWqkPaWIzFU7Y6aqIxLfAD-9-o1Cfq/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1iyRDpvxM92Uo2tVlWbeJQ8EFwc3cQOVa?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": -1,
+      "comment": "the model returned the more buttons"
+    }
+  ]
+}

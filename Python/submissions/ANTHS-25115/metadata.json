@@ -1,0 +1,119 @@
+{
+  "hfi_id": "231046e1-165e-41a7-8898-e0d18f47ba7b",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "ba345a6e26e480201c7abe6314687f744b12bb1b",
+  "jira": "ANTHS-25115",
+  "root_gdrive": "https://drive.google.com/drive/folders/1x4JOYkubrR0C_cdDAnsJr5yIvH09keXN?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/open?id=1VRWhCY2iCzbWtD97GqXjFIU_BDxh0RjJ&usp=drive_copy",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Correctly introduces max_idle_time in Config.py and wires it through to ConnectionPool, with last_used tracking implemented using a monotonic clock. Idle sweep logic ensures pool size never drops below min_conn_size, performing checks before closing connections. Thread safety is improved by executing idle checks and closures within the pool lock, reducing race condition risks. Structured logging replaces ad-hoc prints, including details like connection address, idle duration, configured thresholds, and pool size changes. Readability is improved by renaming ambiguous variables and removing redundant comments or debug prints. Output is packaged as a .tar file with manifest.json listing only modified files, meeting packaging requirements.",
+    "cons": "Extra markdown files such as max_idle_time_implementation.md and thread_safety_summary.md add clutter and are not needed in production code. Logging could still be verbose under frequent sweeps without a throttling mechanism. Locking logic might be further optimized to reduce contention under heavy load. No dedicated tests accompany these changes to validate the new logic in automated runs. Assumes max_idle_time is always set appropriately without fallback handling for invalid values. Some inconsistent variable naming remains in parts of ConnectionPool.py, leaving minor style issues unaddressed."
+  },
+  "worker_id": "mohammed.m3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/vesoft-inc/nebula-python",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "In nebula3/Config.py, add max_idle_time: Optional[int] = None and plumb it to nebula3/gclient/net/ConnectionPool.py. Track a per-connection last_used (monotonic clock), and implement a sweep in the pool's maintenance thread that closes only truly idle connections without dropping below min_conn_size.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1TBU5nVzv7uwJYg30NcTlrTGfZpu7SbIV/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1pcXPSQCdf-8lfGIoPFjAksMfdogW1Din?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B correctly adds the max_idle_time configuration in Config.py, propagates it to ConnectionPool, and implements last_used tracking using a monotonic clock. The maintenance thread's sweep logic ensures only truly idle connections are closed and maintains min_conn_size, fulfilling the prompt's requirements. The implementation is modular, with clear separation of configuration handling, connection tracking, and sweep logic. Error handling accounts for edge cases like missing timestamps or disabled idle timeouts, and documentation clarifies parameter behavior. Model A also implements the core feature but with less robust idle detection, weaker min_conn_size enforcement, and less precise time tracking logic. Overall, Model B's approach is more thorough, maintainable, and production-ready."
+    },
+    {
+      "prompt": "Update the idle sweep logic in ConnectionPool to ensure that closing idle connections never reduces the pool size below min_conn_size. Implement this check before any connection is marked for closure.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1bAqTothGiR82h5rdbl-mMx11CQd5QGM_/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18K6B-w70eaHypTJV9gaHcQFaRzv_GCvc?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B implements the idle sweep logic with a clear pre-check to ensure the minimum connection size is not violated before marking any connection for closure. It separates the identification of idle connections from their removal, improving clarity and maintainability. Documentation is detailed, with inline comments explaining the decision flow and debug logging for skipped removals, aiding troubleshooting. Model A meets the basic requirement but embeds the check within a less clear loop structure, making the logic harder to follow and potentially less maintainable. It also has fewer inline explanations, which could slow future modifications. Overall, Model B is more in line with the prompt, offering cleaner structure and better production readiness."
+    },
+    {
+      "prompt": "Harden thread-safety in the idle sweep: perform the entire check-then-close sequence under the pool lock and avoid mutating the deque while iterating. Ensure no connection with is_used=True is eligible for close, and eliminate any race with acquire/release.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/14_iUad_tbuF3JRJAGGlmsvGGjavU_FVa/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1XgMxEGvmATK3UhG5gN0RU2Um2R34PQsy?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B ensures the entire idle sweep process, from checking to closing connections, is performed under the pool lock, effectively eliminating race conditions with acquire/release. It avoids mutating the deque during iteration by first collecting idle candidates, then closing them outside the iteration loop, preserving stability. The implementation explicitly checks is_used before marking a connection for closure, ensuring active connections remain untouched. Model A partially addresses the locking requirement but still performs some operations outside the lock and risks mutating the deque during iteration. It also lacks the explicit pre-collection of idle candidates, making the logic more fragile under concurrent access. Overall, Model B demonstrates stronger thread-safety, clearer sequencing, and better alignment with the prompt's requirements."
+    },
+    {
+      "prompt": "Replace ad-hoc prints with structured logging when pruning: log connection address/id, computed idle duration, configured max_idle_time, and pool size before/after. Keep log level appropriate (INFO for prunes, DEBUG for scans) and avoid noisy, repetitive entries.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/10T0OegzvDgukxlaxGmn6HFQALdyNjaj7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zlR8CZIrKJDp6nF1AzxPyXL72XlNzc9N?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B fully replaces ad-hoc print statements with structured logging, capturing all required details such as connection address/id, idle duration, max_idle_time, and pool size before and after pruning. It applies appropriate log levels, using INFO for actual prune actions and DEBUG for routine scans, minimizing log noise. The implementation is concise yet thorough, ensuring messages are informative without being repetitive. Model A also implements structured logging but omits some required details like pool size after pruning and has less precise control over log levels, leading to slightly noisier output. Model B's approach offers better clarity, adherence to the requirements, and production-quality logging practices."
+    },
+    {
+      "prompt": "Address production-readiness issues in ConnectionPool idle logic: remove redundant/obvious comments and leftover debug prints/files, and rename ambiguous variables (e.g., conns, count) to precise, descriptive names. Keep behavior unchanged; this is readability/maintainability only. Additionally, provide the output as a .tar file (not .gz) of the updated codebase, including a manifest.json listing only added or modified files with relative paths, so I can run it locally. Ensure all code is production-ready, follows consistent style, and all tests pass.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1H0Ze5koK5lUtcn2qlWz6SQsF023OljY2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1prZ_4w9EI80W_xqBgElLSKY3hPNQMqaE?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B clearly improves production readiness by removing all redundant comments and leftover debug prints, while also eliminating unused debug files. Variable names such as 'conns' and 'count' are refactored into more descriptive identifiers, improving code readability without altering logic. The code maintains consistent style across the module, and the provided .tar includes a precise manifest.json listing only added or modified files, making local execution straightforward. Model A performs similar cleanup but leaves a few vague variable names unchanged and retains some overly generic comments. Overall, Model B delivers a cleaner, more maintainable, and production-ready implementation in closer alignment with the prompt."
+    }
+  ]
+}

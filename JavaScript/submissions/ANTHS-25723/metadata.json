@@ -1,0 +1,100 @@
+{
+    "hfi_id": "03c36616-204f-463a-b5a1-1fefd9b7d8c0",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "9ea3e70c9b622450ca2e6e40549d73bdc7c33aff",
+    "jira": "ANTHS-25723",
+    "root_gdrive": "https://drive.google.com/drive/folders/1b1mHdKOzsfphliHWzTkUKkRiceYhSfmN?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1QT22hNc9v0dbiuBG_8UIiBYIO96XVHf6/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The model preserves component APIs and visuals while meeting the URL sync requirement.\nIt uses a debounced router.replace and base64 JSON in route.query.view.\nIt correctly excludes column visibility and row selection from sync.\nIt removes the query parameter when state is empty which keeps URLs clean.\nIt makes small and focused commits with clear intent.",
+        "cons": "The model does not resync from URL on browser navigation changes.\nIt attaches resetAll via an untyped escape which is a little brittle.\nIt always assigns decoded arrays which can trigger watchers even when values are equal.\nIt has no explicit validation of decoded payload which can allow malformed state to slip through."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/dianprata/nuxt-shadcn-dashboard",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement URL synced state for the Tasks table by creating composables/useTableStateSync.ts and wiring it into components/tasks/components/DataTable.vue so that sorting and column filters are encoded as base64 JSON in route.query.view, restored on mount, and watched with a debounced router.replace. Expose resetAll to clear sorting and filters, exclude column visibility and row selection, do not change visuals props emits or pagination, and add no dependencies. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1OTyqJFIBX7-XgyUfNe5H5iLoqFmhjI7X/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1mCjJINtDa6sYMgcoqOsLXumcOj0z38qo?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it meets the spec by syncing only sorting and column filters via a debounced router replace, restoring from route.query.view on mount, and preserving visuals, props, emits, and pagination without adding new dependencies. Model A still has issues with redundant router.replace calls, exposing resetAll via an unsafe (table as any) property, and lacking an isApplyingFromUrl guard to suppress the URL writer during rehydration. Model B expands scope by adding a toolbar prop and running npm install, which pulls in node_modules and a large lockfile, so it violates the constraints and hurts Git hygiene."
+        },
+        {
+            "prompt": "In composables/useTableStateSync.ts, skip router.replace when the newly encoded value equals route.query.view to avoid redundant history entries.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/1b5sJt2TlBoNYPyXj5-7zaGWeArirf6KH/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1CSJRrOsI650TlLqKl5q4cgdLcoK82_1E?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it performs an idempotence check that treats both undefined and empty states as equivalent, so it correctly suppresses no op router.replace calls when route.query.view is absent, while Model B coerces route.query.view to an empty string and can still issue a redundant replace when the next state is undefined. Both keep the debounce and query mutation behavior intact, but Model A's guard is clearer and safer with string | string[] query types."
+        },
+        {
+            "prompt": "In components/tasks/components/DataTable.vue, replace the (table as any).resetAll attachment with a typed symbol property and a short comment to avoid collisions with TanStack internals.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/1zJZBR3h4SdTu0yvYsz5L_22vwwuHsjcO/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/12Wm8ld-fnN3h18wDcsYhKzDY8qsIy70R?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it extracts a single shared symbol into a constants module and uses it in both components, which satisfies the requirement to avoid collisions with TanStack internals and keeps concerns separated. Model B duplicates the symbol and ambient type augmentation in two places and even places a declaration inside a component file."
+        },
+        {
+            "prompt": "Add a watch on route.query.view that rehydrates sorting and columnFilters when the query changes, and use a small isApplyingFromUrl boolean to suppress the URL writer during that rehydration.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/10FsCLuDOR4G7W9PK4V2yb8M3l__vH9JI/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10V2KiS936O9cxpsCbJjhKzn3-0ji_aXS?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it adds a single isApplyingFromUrl guard that is reused by both the debounced URL writer and the route.query.view watcher, providing a clean rehydration path that prevents write loops and preserves the skip on redundant router.replace. Model B appears to redeclare the isApplyingFromUrl ref inside the initialization block, which risks duplicate state and inconsistent suppression of the writer, even though the intended behavior matches."
+        }
+    ]
+}

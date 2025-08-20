@@ -1,0 +1,120 @@
+{
+    "uuid": "687e3637-9a7b-425e-8db9-4a3fc83500f0",
+    "hfi_id": "687e3637-9a7b-425e-8db9-4a3fc83500f0",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "6602b81516851a3461ad204e340180ff885aa5a2",
+    "jira": "ANTHS-24690",
+    "root_gdrive": "https://drive.google.com/drive/folders/1oitbzxgOqCOi6hUQ6bBPKS4E-I3yGRFj",
+    "final_codebase_link": "https://drive.google.com/file/d/1G4RHnxKyOb5LgtxSG1loh8jnZM32C7Ux/view?usp=drive_link",
+    "worker_id": "jevon.w@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/httpie/http-prompt", 
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "I want you to Implement a new subcommand group `profile` under the existing `http-prompt` command parser (built on prompt\\_toolkit and Parsimonious) to register `profile save <name>`, `profile list`, `profile use <name>`, and `profile delete <name>` subcommands that read and write JSON files in `~/.local/share/http-prompt/profiles/` by default",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1obEZhv9y_6OOIyXuwmgMgwxTRKT2fOEZ/view?usp=drive_link  ",
+            "output_files_link": "https://drive.google.com/drive/folders/1ZiCqW7hknxEp_9LEgKT_B4iQYZ9p0JJJ?usp=drive_link",
+            "usecase": "feature_implementation",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Response A cleanly separates profile logic into its own module, with well-named functions and docstrings, but its directory path logic deviates from the specification and it doesn’t ensure the target folder exists—leading to runtime failures on first use. Response B embeds the logic inline within execution.py, correctly creates ~/.local/share/http-prompt/profiles/, and wires up the Parsimonious grammar so that each subcommand works immediately; however, it lacks dedicated documentation and structured exception handling. Response A fails at runtime, while B will run without additional errors. The most peculiar aspect is that A’s reliance on xdg.get_data_dir('profiles') silently mis-nests the profiles directory, an oversight that undermines an otherwise modular design. Overall, Response B is stronger it meets the prompt requirements out of the box and is ready to merge."
+        },
+        {
+            "prompt": "Scaffold the `profile` command group within the Parsimonious grammar and CLI dispatch system, create placeholder handlers for `save`, `list`, `use`, and `delete`, and add pytest tests to verify correct command parsing and help output",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1qTfxFI-I8vkKANSU-0RCoNBksAcHrmZe/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1o_nQbk8jZa22je-ZSJptSuGSwFho9Zox?usp=drive_link",
+            "usecase": "feature_implementation",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 3,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Both implementations correctly scaffold the new profile commands in the Parsimonious grammar and define placeholder visitor methods, so neither will fail to parse or import; however, Response A cleanly separates profile logic into its own module with clear docstrings but neglects to create the target directory (causing a runtime error on first save) and omits the requested pytest tests, whereas Response B guarantees directory creation and valid JSON I/O out of the box but buries all logic in execution.py and likewise fails to provide any tests or comprehensive error handling. Overall, Response B edges ahead for immediate functionality and correctness—its commands run without additional errors—but both versions still require added testing and more robust exception wrapping before they’re truly merge-ready."
+        },
+        {
+            "prompt": "Implement `profile save <name>` to serialize the current session context (environment variables, headers, cookies, history) from the context file at `$XDG_DATA_HOME/http-prompt/context.hp` into a JSON file named `<name>.json` in the profiles directory, ensuring atomic writes and automatic directory creation ",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1WBlyRlj6drssPUwwBCAvQtSHE2Y3_WUx/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10WP2lA8de-KhpfU60dl1fPTQknYDvBAU?usp=drive_link",
+            "usecase": "feature_implementation",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 0,
+                "interface_design": 3,
+                "error_handling": 0,
+                "documentation": 1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Both implementations import and parse the context file without syntax errors, but only Response A fully meets the requirements: it creates the profiles directory if missing, performs atomic writes via a temp file + os.replace(), and cleanly serializes all required session fields. Response B, while syntactically valid, omits directory creation and writes directly to <name>.json, risking FileNotFoundError and non-atomic output. Neither response encountered parsing issues during generation, but B’s oversight around filesystem setup and atomicity is the most peculiar gap. Overall, Response A is clearly superior—it correctly implements the feature end-to-end and is ready to merge without further fixes—whereas B would need directory-creation logic and atomic-write support added before it could be considered functional."
+        },
+        {
+            "prompt": "Implement `profile list` to enumerate all JSON filenames in the profiles directory, strip file extensions to display profile names, and handle empty or missing directories gracefully, with pytest integration tests simulating different directory states. I want you to put the latest version of the project in the attachment with correct structure alongside any changes from all of the previous response.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1S53pa01fVALdSKBVjmWZ2I0eYFfOkvFT/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1GL6VlRqERTZG9NHzT85cpZtoFpWFeyZw?usp=drive_link",
+            "usecase": "feature_implementation",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 0,
+                "error_handling": 0,
+                "documentation": 0,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Both implementations import and run without syntax errors, but Response A actually implements profile list—enumerating JSON files, stripping extensions, and successfully handling the empty-directory case in its integration test—whereas Response B contains no profile list handler or corresponding tests at all. Response A’s test suite even simulates an empty profile directory (after deletions) and does not crash, meeting most of the prompt’s requirements, while Response B only addresses unrelated functionality (profile save) and completely omits any list logic or pytest coverage. No issues arose when generating either response, but B’s misunderstanding of the prompt is the most peculiar oversight. Consequently, Response A is clearly superior: it meets the core feature request and test requirements and can be merged (subject to minor polish), whereas Response B fails to implement the feature entirely."
+        },
+        {
+            "prompt": "Implement `profile use <name>` and `profile delete <name>`: `use` should load the named JSON file back into the in-memory session (env, headers, cookies, history) and immediately reflect it in the prompt, while `delete` should prompt for confirmation before removing the corresponding file from disk. Add a Dockerfile and .dockerignore for containerization and Implement environment configuration management using .env. Pin httpie to version 3.2.2 or higher, pygments to 2.13.0 or higher, and pytest to 7.4.4 or higher to avoid known vulnerabilities. I want you to put the latest version of the project in the attachment with correct structure alongside any changes from all of the previous response.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/17MI_nemA3OnHQfqJVIcW74OOo-ER6sKO/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ovLHwottnh8AbHIwdX3LyFri3wa9BOmG?usp=drive_link",
+            "usecase": "feature_implementation",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": 7,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Response A correctly pins all three vulnerable dependencies and hooks into the CLI without syntax errors, but its profile-use handler still bears mis-scoped error messages and omits automated .env loading—leaving get_profiles_dir() as an ellipsis stub in places. Response B, in contrast, delivers a complete, modular implementation (with clear, separate try/except clauses), out-of-the-box .env support via python-dotenv, and a multi-stage Docker build for lean images—but it fails to pin pytest>=7.4.4 as required. Neither submission hits every prompt bullet straight-through, but B’s cleaner structure, better separation of concerns, and seamless environment configuration make it more maintainable and closer to merge readiness; A’s main strength lies in its faithful dependency pinning. There were no generation errors per se, though A’s use of literal ellipses (...) suggests the model didn’t flesh out directory-resolution logic fully, and B’s implicit reliance on load_dotenv() could surprise someone expecting no new dependencies. Overall, Response B is the stronger foundation—easier to extend and correct the lone pytest-pin omission—so it’s our pick for best."
+        }
+    ]
+}
+

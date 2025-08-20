@@ -1,0 +1,100 @@
+{
+    "hfi_id": "1d7571fa-a139-4c6e-8c34-8c751b8b0f9c",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "53bd756b34ca2f54030481c0642d9a49a7887ead",
+    "jira": "ANTHS-25631",
+    "root_gdrive": "https://drive.google.com/drive/folders/1x0twsjH1w71IjEd0V-WyyUdyF5FV5E4d?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1sTfc4e6m5czIiuL-0Dse1amx4sCJqprn/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "The model uses one utility for daily, weekly, and monthly and applies it in both components.\nIt computes totals from bucket values in HomeStats which matches the task intent.\nIt keeps component APIs and visuals intact.\nIt surfaces keys and labels on the data model for future alignment work.",
+        "cons": "The model duplicates the clamping expression across two switch cases which could be factored.\nIt has no explicit guard for invalid or inverted range.\nIt lacks brief inline documentation for future maintainers.\nIt makes xTicks perform a linear search per tick which is avoidable with an index to label cache."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/nuxt-ui-pro/dashboard",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor Home analytics to use a single bucket utility. Create /app/utils/dateBuckets.ts exporting getBucketsForPeriod(period, range) that returns an array of { start, end, key, label }. In /app/components/home/HomeChart.client.vue, replace direct date range helpers and local formatting with this utility, and build the series by bucket.key instead of by index. In /app/components/home/HomeStats.vue, compute totals and percentage changes from the same buckets. Touch only these three files. Preserve props, emits, and visible labels. Do not add global state or route params. Keep behavior identical. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/12aQV_weWIEz_GN5Zz6MF31xBsdB0RXMN/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1XQ7PFr0ttw1JRG8iR3yUNzhqEBhddSQM?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it aligns more closely with the spec by centralizing bucketing in dateBuckets, using it in both HomeChart.client.vue and HomeStats.vue, and computing totals from bucket values while preserving props, emits, and visible behavior. However, in Model A, the date handling is still performed with manual mutations instead of date-fns helpers, the axis alignment is still based on array index rather than bucket keys, and the last bucket end is left unbounded instead of being clamped to range.end. Model B improves edge case handling by clamping bucket ends to the range, but it changes HomeStats to show an average per bucket and continues to rely on index-based series alignment, which drifts from the requirement to build by bucket key."
+        },
+        {
+            "prompt": "In app/utils/dateBuckets.ts, replace manual date mutation with endOfDay and lastDayOfMonth from date fns, sort buckets by start before returning, and keep labels unchanged to preserve visuals.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/17IHKMCyJQ4D2p7Ox521GN7pczHeydSKC/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1UkmWQOxfIbt6ZAJ1_Lqc2fruMnOOUluW?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models correctly replace manual mutations with endOfDay and lastDayOfMonth, preserve the existing label formats, and sort the resulting buckets by start, which satisfies the requirements. Model B is marginally better because it delivers the exact change set with minimal commentary and a clear return path, while Model A adds extra narration and intermediate file views that introduce noise in the review."
+        },
+        {
+            "prompt": "In HomeChart.client.vue, build a Map<string, number> named xIndexByKey from bucketKey to ordinal and use it inside the x accessor and xTicks so the x-axis derives positions from keys rather than array order.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1FE0GgOuMOtAaAvzY01vLdZJSUbku-McT/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1_4z7Tzej6etDnkoKQWDG1FnK9yFjkaBo?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it cleanly introduces xIndexByKey: Map<string, number>, routes the x accessor through key lookups, and updates xTicks so axis positions derive from keys rather than array order, which matches the prompt precisely. Model B implements the same idea but provides a less specific commit scope and uses slightly looser rationale in xTicks."
+        },
+        {
+            "prompt": "Clamp bucketEnd so it never exceeds range.end for weekly and monthly buckets to avoid over counting at the tail of the range.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/1MgrruHhV4SFYLHONGCujAdN3F8J9EUJS/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1sqyoQc79g0goZ6Rmwr1ikxe48N7fi84X?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it precomputes rangeEnd = endOfDay(range.end) once and reuses it to clamp the weekly and monthly bucketEnd, which is slightly clearer and avoids redundant work inside the mapping loop, while Model A recomputes endOfDay(range.end) for each bucket."
+        }
+    ]
+}

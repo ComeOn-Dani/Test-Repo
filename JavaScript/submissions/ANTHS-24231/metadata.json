@@ -1,0 +1,119 @@
+{
+  "hfi_id": "6c3dc09b-9ebb-4f3f-96c8-00d2459baf95",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "e981891dfe4c36de605418a795e2495a534af0ba",
+  "jira": "ANTHS-24231",
+  "root_gdrive": "https://drive.google.com/drive/folders/1dYPQzFbmlx718r8AQFoyWrAg5MLMWOho",
+  "final_codebase_link": "https://drive.google.com/file/d/1AHNQmcrJDq_Ah7q7RoM-aztZry19isDy/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "-Meets scope: Implements HS256 verification from Authorization: Bearer, returns raw token or structured { token, payload, header } when decode=true.\n\n-Verification order is correct: Verifies signature even when decode=true (good!).\n\n-Failure handling: Returns null on all failures; adds error=\"invalid_token\" when a Bearer header was present.\n\n-Tests are reasonably robust: Covers happy path + many failure paths; dynamic token generation avoids clock/expiry flakes.\n\n-Exports wired up: src/index.js exports Jwt.\nUses git checkout to revert README/docs (clean, minimal diff).\n\n-Removes the example and restores the test script to yarn exactly as requested.\n\n-Rebuilds and reruns tests (jwt + fail + spot checks on bearer), demonstrating parity.\n\n-Removes a summary doc and reiterates the now-narrow scope.\n\n-Clear recap of what’s left in the PR.\n\n-Runs the same correct sequence as A and also summarizes the remaining modified/new files—useful to reviewers.\n\n-Confirmation via find and git status is present, exactly per prompt.",
+    "cons": "-Scope creep: Adds docs, examples, and tweaks package.json test script from yarn → npm. That’s outside the narrowly scoped task and could break the repo’s CI expectations.\n\n-fail(res) implementation relies on res.req: Reaches into res.req.headers to decide whether to append error=\"invalid_token\". That’s a bit leaky/framework-specific; Permit’s base types don’t introspect the request in fail().\n\n-Test smell in one fixture: The happy-path-decode fixture mutates its own expected value by calling permit.check() at module load time to “fix” iat. It works, but it’s surprising in this repo’s fixture pattern.\n\n-Multiple-header behavior: Chooses to blanket-fail on array of Authorization values. That matches your prompt, but a quick note justifying parity with existing patterns would help.\n\n-Keeps and edits IMPLEMENTATION_SUMMARY.md (still documentation-ish); not explicitly banned, but it does stretch “document separately.”\n\n-Same package-manager housekeeping gap: no explicit handling of yarn.lock vs package-lock.json.\n\n-Doesn’t show a quick “git diff” to prove only the requested files changed.\n\n-It deletes IMPLEMENTATION_SUMMARY.md, not JWT_IMPLEMENTATION.md (the exact file you asked to remove). So it likely leaves the target file in the PR.\n\n-No verification step (e.g., git status / find) to confirm the file is gone.\n\n-Same minor omission as A: no explicit staging/commit message step.\n\n-Also ignores the ._* resource-fork files cluttering git status."
+  },
+  "worker_id": "lotfi.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/ianstormtaylor/permit",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a new Jwt permit that verifies HS256 tokens from the Authorization: Bearer <token> header only, returning the raw token on success or null on any failure; support optional aud, iss, sub, clockToleranceSec, and a decode flag that, when true, returns { token, payload, header }; add unit tests for one happy path and each failure path (missing header, wrong scheme, multiple values, bad signature, expired, not-before, and mismatched claims), implement fail(res) to return 401 with a proper WWW-Authenticate: Bearer challenge (including error=\"invalid_token\" when applicable), keep dependencies minimal with a single JWT verifier, and do not change any existing types or public APIs beyond adding Jwt.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1iX65JHgtY4JJXxVN2_U1KrkqLC4JDXif/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/16dAgkBkBuuQThilX09QfFUOAepZgBmK-",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "I preferred Answer A because it actually matches the scoped requirement and security bar: it verifies HS256 tokens even when decode: true (then decodes for {token, payload, header}), sticks to Authorization header only, and returns the raw token on success—exactly as specified. It also handles multi-value headers and Bearer scheme checks cleanly, and its tests generate tokens at runtime (less flaky than B’s hard-coded JWTs). By contrast, Answer B silently skips signature verification when decode: true (a security hole and spec violation), hard-codes time-sensitive tokens, and tweaks headers to always append error=\"invalid_token\", which isn’t “when applicable.” Overall, A is closer to “production-ready” and stays within scope; B broadens/changes behavior and misses a critical requirement.\nPros (Answer A)\n\nVerifies HS256 even when decode=true (verification before decode, per prompt).\n\nRestricts extraction to Authorization: Bearer only (no cookie/query creep).\n\nHandles multi-value Authorization and scheme checks cleanly.\n\nTests generate tokens at runtime; covers happy path + all listed failures.\n\nfail(res) sets 401 with WWW-Authenticate: Bearer and conditionally error=\"invalid_token\".\n\nCons (Answer A)\n\nSome extra edge-case handling (e.g., arrays) wasn’t explicitly required; minor scope swell.\n\nLeans on res.req.headers in fail(), which is slightly framework-aware (acceptable here but worth noting).\n\nPros (Answer B)\n\nSimpler code path; easier to skim.\n\nReadable test fixtures.\n\nCons (Answer B)\n\nSecurity bug: skips signature verification when decode=true.\n\nTime-sensitive, hard-coded tokens (flaky tests).\n\nAlways appends error=\"invalid_token\" (not “when applicable”).\n\nDrifts from prompt: behavior differences not requested.\n\nHallucination/off-scope? Mostly in B (decode path + challenge behavior). A is aligned."
+    },
+    {
+      "prompt": "Please drop the README/docs/example changes and revert the package.json test script to yarn to keep this PR narrowly scoped. We’ll document Jwt separately.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1DozPciIF6LnK5VIBlwl6B-Ngdt7lt9b3/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/18JO3Hd19S6sAAcYZhx8k8vw2D27dkM7P",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 4,
+        "organization_modularity": 6,
+        "interface_design": 4,
+        "error_handling": 2,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "B sticks closer to the request: revert docs/examples and restore the yarn test script—full stop. It doesn’t introduce a brand-new documentation file, relies on clean git checkout for minimal diffs, and still proves parity by building and running tests. A did most of the right things, but adding JWT_IMPLEMENTATION.md reintroduces documentation churn after being asked to keep this PR narrowly scoped.\nPros (Answer B)\n\nFollows scope literally: reverts docs/examples and restores yarn.\n\nBuilds and runs tests to prove parity.\n\nMinimal diff (uses git checkout), which reviewers like.\n\nCons (Answer B)\n\nNo explicit git diff or artifact list to prove only intended files changed.\n\nDoesn’t mention lockfile hygiene (yarn.lock vs package-lock.json).\n\nPros (Answer A)\n\nDoes the mechanical reverts and shows tests passing.\n\nCons (Answer A)\n\nRe-introduces a new summary doc after being told to keep PR narrowly scoped (scope creep).\n\nTouched package.json test script earlier to npm, then back—adds noise.\n\nHallucination/off-scope? Yes in A (adds doc after told not to)."
+    },
+    {
+      "prompt": "Delete JWT_IMPLEMENTATION.md from the PR; we’ll put that content in the release notes or a separate docs PR.",
+      "response_time_seconds": 60,
+      "pdf_link": "https://drive.google.com/file/d/1TZkGNONDmj0B7C6H1zJM6umJUtCMH_nz/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1hc9UIJ-8v8GkjaC8z62l_-HbH5hFFord",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": " Both answers delete the wrong file (IMPLEMENTATION_SUMMARY.md instead of JWT_IMPLEMENTATION.md), so neither fully meets the ask. I still slightly prefer A because it’s cleaner, gives a succinct recap of what remains in the PR, and avoids the odd stray “B” line that shows up in Answer B. But since both miss the exact filename and don’t confirm the deletion, neither is production-ready as-is.\nPros (A & B)\n\nBoth attempt to remove a summary file and keep scope minimal.\n\nCons (A & B)\n\nBoth delete the wrong file: removed IMPLEMENTATION_SUMMARY.md instead of JWT_IMPLEMENTATION.md.\n\nNo confirmation step (git status / find) to prove the target file is gone.\n\nMissed the prompt’s exact filename; leaves risk of stray doc in PR.\n\nHallucination/off-scope? Not off-scope—just incorrect execution."
+    },
+    {
+      "prompt": "Please delete the exact file:\ngit rm -f JWT_IMPLEMENTATION.md 2>/dev/null || rm -f JWT_IMPLEMENTATION.md.\nAlso remove any stray summaries just in case:\ngit rm -f IMPLEMENTATION_SUMMARY.md 2>/dev/null || rm -f IMPLEMENTATION_SUMMARY.md.\nShow git status (or find . -maxdepth 2 -name '*IMPLEMENTATION*.md') to confirm no summary docs remain.",
+      "response_time_seconds": 60,
+      "pdf_link": "https://drive.google.com/file/d/184PVGQHZiA9nLCWPgngj_ftSCwZe9yi2/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1M_y4Ognyrepz4sVixZp1d--EUAyC8iLk",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 3,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "I prefer Answer B because it does everything A does but adds a concise inventory of what’s actually in the PR after the deletions. That extra context reduces reviewer thrash without expanding scope, and it still follows your exact instructions.\nPros (Answer B)\n\nExecutes the exact commands for both files with fallback (git rm || rm).\n\nRuns find/git status to verify no *IMPLEMENTATION*.md remain.\n\nAdds a concise inventory of modified/new files to orient the reviewer.\n\nCons (Answer B)\n\nDoesn’t stage/commit (fine for the automation step but worth noting).\n\nLeaves workspace noise (e.g., resource-fork ._* files) visible in status.\n\nPros (Answer A)\n\nPerforms the deletions and runs verification similarly.\n\nCons (Answer A)\n\nLacks the helpful post-cleanup inventory of what remains in the PR.\n\nHallucination/off-scope? No—B follows the prompt exactly."
+    },
+    {
+      "prompt": "Finalize Jwt permit to production-ready and keep PR narrowly scoped to code + tests only: update src/jwt.js (and export via src/index.js) so class Jwt extends Permit supports options header=\"authorization\" (case-insensitive), schemes=[\"Bearer\"] (strict scheme prefix, tolerant of extra internal spaces), optional cookie and query, and verification with exactly one of secret (HS256) or publicKey (RS256), plus algorithms=[\"HS256\",\"RS256\"], clockToleranceSec, aud, iss, sub, and decode=false; implement extraction precedence header → cookie → query with header lookup handling string or array/multi-line values (scan left-to-right, use first valid), scheme enforcement (reject wrong/empty tokens, trim surrounding whitespace), cookie parsing from the Cookie header into a key/value map without third-party libs, and query parsing from req.query if present else from req.url; on success return the raw token, but when decode=true still verify and return { token, payload, header } (payload from verify, header from decode(...,{ complete:true })); on any parse/verify error return null; fail(res) must preserve base status (401 or 407 with proxy:true) and set WWW-Authenticate/Proxy-Authenticate for each configured scheme with the base realm, appending , error=\"invalid_token\" only when a Bearer header was present but invalid; add no runtime deps beyond jsonwebtoken and keep framework-agnostic with no side effects. Add focused tests under test/fixtures/jwt/ (and small unit tests if needed) covering: HS256 success, RS256 success (generate keypair), RS256 failure with wrong public key, exp/nbf failures, aud/iss/sub mismatches, positive clockToleranceSec case, wrong scheme (Token), empty token, whitespace tolerance, multiple Authorization values (array: first valid wins; all invalid → null), header name case-insensitivity (AUTHORIZATION), cookie and query extraction with precedence (header > cookie > query; cookie beats query when header absent), decode=true shape and verified payload, and fail(res) behavior (no header → Bearer realm=\"auth\"; invalid Bearer present → includes error=\"invalid_token\"; proxy:true uses Proxy-Authenticate and 407). PR hygiene: delete JWT_IMPLEMENTATION.md, keep the yarn test script unchanged, do not modify README/docs/examples or other permits/exports. Acceptance: all existing tests remain green, new Jwt tests pass with yarn test, HS256/RS256 work per options, precedence/parsing/verification match spec, invalid/expired → null, decode=true returns verified structure, fail(res) status/headers are correct, and no extra runtime deps. Deliver updated src/jwt.js, updated export in src/index.js, new/updated tests, removal of JWT_IMPLEMENTATION.md, and a short PR note including how to run tests (yarn test).",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/14OR7UCePB3My3z3ZH2KfWYJ3qfyiF-RT/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1-b5okTATYuJY7CpRDafd1HRzvb5jfu-6",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A not only matches the full spec (HS256 + RS256 with secret/publicKey, algorithms, aud/iss/sub, clockToleranceSec, verified decode=true) but also nails the messy bits: header lookup is case-insensitive, it correctly handles multi-value/“comma-joined” Authorization headers and extra whitespace, enforces the scheme, and applies the required extraction precedence (header → cookie → query). It updates fail(res) to keep 401/407 semantics with realm and adds error=\"invalid_token\" only when a Bearer header was present but invalid—matching the existing repo behavior—then expands the test matrix (RS256 success + wrong key, exp/nbf, aud/iss/sub, clock tolerance, precedence, decode shape) and fixes the mock quirks so everything is green. Answer B, meanwhile, introduces an unasked constructor constraint (“exactly one key”) and still leaves a failing path around multiple Authorization values (first valid should win); it also shows more churn (authenticate header handling and broader refactors) without closing the gaps on array/comma-joined headers, so it’s not ready to merge.\nPros (Answer A)\n\nExtraction & precedence: Implements header → cookie → query; header lookup is case-insensitive; supports arrays and comma-joined Authorization (what mock-req emits). Scans left→right and picks the first valid candidate.\n\nScheme enforcement & whitespace: Requires configured schemes (default Bearer), rejects empty/wrong tokens, tolerant of extra spaces.\n\nVerification: Supports HS256 (secret) and RS256 (publicKey) via algorithms, passes through aud/iss/sub/clockToleranceSec; verifies before returning value; decode=true returns { token, payload, header } (header via decode(..., { complete: true })).\n\nfail(res) correctness: Preserves 401/407, sets WWW/Proxy-Authenticate with realm, and appends error=\"invalid_token\" only if a Bearer header was present and invalid (matches existing tests).\n\nTests: Adds focused fixtures for RS256 success/failure (wrong key), exp/nbf, aud/iss/sub, clock tolerance, header case/whitespace, array & comma-joined headers, cookie/query extraction, precedence, and decode=true shape (with dynamic validation to avoid iat flake). Also fixes MockRes usage (getHeader) and adapts the test runner for dynamic checks. All green.\n\nPR hygiene: Deletes the summary doc, avoids touching README/docs/examples, keeps yarn script, no extra runtime deps beyond jsonwebtoken.\n\nCons (Answer A)\n\nfail() inspects res.req.headers to infer the invalid Bearer presence (slightly framework-aware, but pragmatic).\n\nEmits multiple challenges by repeated setHeader calls; some servers only keep the last—could set array in one setHeader call for multi-scheme cases (minor).\n\nPros (Answer B)\n\nAdds input validation (throws if both/neither secret and publicKey given)—useful in isolation.\n\nCons (Answer B)\n\nLeaves a failing path: multiple-auth-first-valid still returns null; doesn’t robustly handle array/comma-joined Authorization candidates and “verify-until-one-passes” flow.\n\nAuthenticate header: Overwrites challenges by repeated setHeader without consolidating; risks dropping values.\n\nIntroduces stricter constructor behavior (exactly one key) that wasn’t requested and isn’t documented or tested for migration impact.\n\nMore churn overall (bigger diffs, behavioral changes) without corresponding acceptance coverage.\n\nHallucination/off-scope? In B: stricter constructor contract and multi-scheme header behavior changes not requested; also incomplete header parsing.\n\n"
+    }
+  ]
+}

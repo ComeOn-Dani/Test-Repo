@@ -1,0 +1,119 @@
+{
+    "hfi_id": "1d33f503-08ef-41e9-8254-d0cfa78ee35c",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "d94553b912d9fad1acbf9b785a7149b9c762db54",
+    "jira": "ANTHS-25485",
+    "root_gdrive": "https://drive.google.com/drive/folders/172olTBYsa5Ta_aRa8ESNmOo_vQ8bBn6D?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1CKESyoZ2yvQ4WxwuoW3u9_dLCdSZ1SrG/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Includes helpful debug logging for failed lookups, aiding troubleshooting. Maintains clean error handling with RFC 7807-compliant problem details. Follows REST conventions while preserving backward compatibility.",
+        "cons": "Debug logs could include more contextual details (e.g., request method, URL). Missing validation for reservation ID format (numeric vs. UUID). Error responses don’t distinguish between invalid ID formats and missing reservations."
+    },
+    "worker_id": "caio.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/halebeau/Thinkful-restuarant-reservation-app",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement a reservation conflict detection service that checks for overlapping time slots on the same table before creating/modifying reservations in `reservations.controller.js`. Add a new `checkAvailability` middleware that queries existing reservations within ±1 hour of the requested time and returns 409 Conflict if overlaps exist. Modify the `create` and `modify` endpoints to use this middleware while maintaining all current validation rules. The solution should use the existing Knex queries without adding new dependencies.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1-7yYgOg3s-sFv3440p33eFm0_j8kB4Qb/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ugXGyO5M7MB-kHPXvIMQ-FZlPqxpHG4o?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 3,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its more robust conflict detection that includes table capacity checks and precise time window calculations. While Model A works, Model B provides better user feedback by identifying specific conflicting reservations and tables. The key advantages are: 1. Exact time window calculation (±60 minutes) 2. Table capacity consideration 3. Detailed conflict messages naming specific tables/times."
+        },
+      {
+            "prompt": "Error messages in validation middleware are inconsistent: 1. Some use template literals (${field}), others hardcoded strings. 2. Format varies (e.g., 'Location is closed on Tuesdays' vs 'Status unknown.'). Standardize to: Follow RFC 7807 (problem details) with type, title, detail. Use consistent phrasing (e.g., imperative mood: 'Must be a future date'). Include field names in all validation errors ('reservation_date: Must be a future date').",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1QVDjZFYJhz2iCwEcgXU_13dALIh0L-7_/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1egxfsF8I7JlHqC_eBlbXvTKlCOGmXvbK?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred over Model A for production use. Its configurable error factory pattern reduces duplication, while explicit field/instance tracking provides better debugging. The additional validations (business hours) and more semantic error types ('business-closed' vs 'closed-day') make it more maintainable. Model A's positional parameters in error creation are more prone to mistakes during maintenance."
+        },
+      {
+            "prompt": "The _validateTime() helper function fails to validate time strings like '9:5' (missing leading zeros) and allows invalid times like '24:00'. Rewrite the _validateTime() function in reservations.controller.js to: 1. Enforce HH:MM format with regex. 2. Reject times outside 00:00-23:59.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1ykUUoJSNrKsD-NCFoCL3n_R3iysArsVQ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1xhwRBdbiqVTjhw1oK4pulAs2h5qEoOlj?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 2,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 2,
+            "comment": "The implementations are nearly identical with two minor differences: Model A uses `.map(Number)` while Model B uses explicit `parseInt`. Model B declares intermediate string variables (hourStr, minuteStr). While both perfectly satisfy the requirements, Model A gets a slight preference for being more concise without sacrificing clarity."
+        },
+      {
+            "prompt": "In isNotOnTuesday() and isInTheFuture(), the date parsing splits reservation_date with split('-'), which: 1. Fails if the date uses inconsistent separators (e.g., 2024/05/20) 2. Doesn't validate year/month/day ranges before creating a Date object 3. Uses ambiguous new Date(${month} ${day}, ${year}) (locale-dependent). Modify these functions to: 1. Use Date.parse() or new Date(ISOString) for reliable parsing 2. Add pre-validation for date components (e.g., month 1-12) 3. Explicitly reject invalid dates (e.g., 2023-02-30).",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1UzoT7lgy_H4u2fR0BuLMy4Kp7TRgAYyF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1p0vm7WmJMzcO_Hfy-RHH03c46WhyGP2T?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 3,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred due to its more robust date validation, particularly the accurate days-in-month calculation using new Date(year, month, 0).getDate(). While both implementations address the core requirements, Model B's validation is more precise and its error messages are more specific. Model A's year range validation is unnecessarily restrictive (10-year window), while Model B's 2000-2100 range is more practical."
+        },
+      {
+            "prompt": "Hardcoded reservation_Id param assumes client uses snake_case, but REST conventions often use camelCase (reservationId). Modify reservationExists() in reservations.controller.js to: 1. Support both reservation_Id and reservationId params for robustness. 2. Log the attempted ID for failed lookups (e.g., console.debug). 3. Use res.locals to store the fetched reservation consistently across middlewares. Generate the updated file to download.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1CegI0-0dV-wtQrB3iGkhvGdGXseI_7qU/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14614foDqo5Ec16dm4XNnaNtAr9gbdAmF?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 3,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its more consistent parameter handling across all methods and cleaner error logging. Model A shows better validation organization but has inconsistent parameter checking between the middleware and CRUD operations. The key differentiator is Model B's unified approach to parameter naming (checking both cases everywhere) versus Model A's partial implementation."
+        }
+    ]
+}

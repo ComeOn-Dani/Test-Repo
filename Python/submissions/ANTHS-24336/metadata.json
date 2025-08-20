@@ -1,0 +1,119 @@
+{
+    "hfi_id": "9c76f49b-f8c6-4b9a-a18b-d0785ce5f9d2",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "b966efa17d837dc62c23d5f8064e184e22b14c2e",
+    "jira": "ANTHS-24336",
+    "root_gdrive": "https://drive.google.com/drive/folders/1n3K6NNaVqWmxmjJSIO_c9ZW5XJZ7an72?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1BeJ8r8e5dlUUef5F8vV89IQ-TweIVKH3/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "It is thorough and systematic. It adds clear tests, restores signatures, checks __all__, and verifies the cookie patch runs on import. The code is well-documented, with concise docstrings and explicit TODO notes, and it preserves behavior across Python versions.",
+        "cons": "It feels heavy for the task, creating many helper files and custom runners that add complexity. Some steps rely on environment assumptions (e.g., tox not installed) and ad-hoc workarounds (like filtering star-import names), which could be brittle and beyond the minimal changes required."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/httpie/cli",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor httpie/compat.py by moving version-specific logic into private helper functions with clear docstrings, and add explicit comments indicating when each legacy path can be removed, for example when Python is at least 3.8. Preserve the current public API and behavior, including the cached_property shim, importlib.metadata fallback, and cookie policy patches, and ensure the module works identically on Python 3.7–3.11. Do not change import paths or add any new dependencies.",
+            "response_time_seconds": 272,
+            "pdf_link": "https://drive.google.com/file/d/1a2-J7fYO7AjmcIj_FfkicPIz9yqXe4ll/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14s54TLDNB7UygM6chji-M1cY27fpbuZS?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 6,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,           
+            "comment": "Model B is best. It implements a proper refactor with private helpers, comprehensive docstrings, and explicit deprecation notes (e.g., 3.8/3.10 cutovers), while preserving the public API (cached_property, importlib.metadata fallback, cookie policy patch). Adds __all__ to control exports and supplies functional tests proving identical behavior across code paths—technically aligned and maintainable.Model A is worst. It creates a standalone test module and mock policy instead of refactoring httpie/compat.py, so it doesn’t actually satisfy the prompt. It sidesteps the real import paths, doesn’t clearly preserve the public API in the target file, and lacks explicit legacy-removal comments tied to Python versions. Overall, it’s off-scope and technically non-compliant."
+        },
+        {
+            "prompt": "Extract the cookie policy mutation logic into a private helper function named _apply_cookie_policy_patch() with a concise docstring. Add a # TODO comment stating when it can be removed, and call this helper during module import to preserve current behavior.",
+            "response_time_seconds": 205,
+            "pdf_link": "https://drive.google.com/file/d/1aQlWTb19pxKbV_F45YmjGayHZ12I4GMz/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1RnP__oFE0JI789yaSAordT0M8WyMLQWb?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 6,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is best. It cleanly demonstrates that _apply_cookie_policy_patch() is correctly extracted, documented, and invoked at import. It provides a concise before/after comparison, keeps the focus on the refactor itself, preserves behavior, and verifies public API integrity without unnecessary complexity,technically tighter and more maintainable.Model A is slightly worse. It includes an overly complex validation script for the cookie patch extraction, focusing more on meta-analysis and AST parsing than delivering the actual refactor. While it eventually verifies and documents the change, it adds unnecessary complexity and indirect functional testing that doesn’t directly improve the target code."
+        },
+        {
+            "prompt": "Restore all original public function signatures and type hints exactly as in the existing httpie/compat.py (e.g., Iterable[importlib_metadata.EntryPoint], Optional[str]). Ensure no changes to the current public API or behavior.",
+            "response_time_seconds": 349,
+            "pdf_link": "https://drive.google.com/file/d/1GyOdDeVJw3vf2NC4tB70nTepXptuBZEM/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1FnoVCsnouM8AQ8-0kagheT1gZIw8-kXk?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 1,
+                "documentation": 1,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is best. It restores the exact public signatures and type hints (Iterable[importlib_metadata.EntryPoint], Optional[str]) and resolves ordering by moving importlib_metadata to module scope so annotations work. Updates helper annotations for consistency and supplies passing AST/runtime tests—preserving API and behavior.Model B is worse. It primarily adds verification scripts that compare against the original and source strings, but doesn’t clearly apply the actual signature fixes. One run hits an import/setup issue and overall focuses on testing over implementing the required code changes."
+        },
+        {
+            "prompt": "Update __all__ to include only intended public symbols. Adjust and expand tests to verify that the cookie policy patch helper runs on import and that public API exports match expectations.",
+            "response_time_seconds": 438,
+            "pdf_link": "https://drive.google.com/file/d/10oiyyEE9JfQHG1R0rS3pZocYmKQBvqq7/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1RoCfquVHhhNbV-DvmVWquchCllC2D1la?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is best. It provides a clean, comprehensive validation: verifies cookie patch executes on import, __all__ matches exactly, star import exports only intended symbols, private helpers are excluded, public functions are callable, and constants have correct types/values. Tighter, more systematic, and review-ready.Model A is slightly worse. It implements and validates __all__ and the cookie-patch-on-import, including a star-import check; fixes an initial flawed test by switching to a clean namespace. Coverage is decent but a bit noisier, with fewer explicit assertions on private symbol counts and constant types than B."
+        },
+        {
+            "prompt": "Update to add explicit assertions that _apply_cookie_policy_patch has a concise docstring and a # TODO removal note, and that __all__ equals the exact 9-symbol list (star-import must expose only those). Also make tests idempotent across Python 3.7–3.11 by saving/restoring http.cookiejar.DefaultCookiePolicy and add a tox/pytest matrix (no new dependencies).",
+            "response_time_seconds": 470,
+            "pdf_link": "https://drive.google.com/file/d/1jzzHY4GEu79OQYFh-A1vcdlE8m9CGRil/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1eU8t70FpjdMDY2SA2fgc3SyDEII99_dC?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": 1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is slightly better. It implements concrete pytest tests with fixtures, verifies __all__ exact 9 symbols, star-import behavior, and _apply_cookie_policy_patch docstring/TODO, and demonstrates idempotency by saving/restoring http.cookiejar.DefaultCookiePolicy. But the pytest @py filter is unnecessary, but results still pass with a clean star-import sandbox and a tox matrix stub.Model B provides explicit assertions and a comprehensive ad-hoc validation script that checks docstring/TODO, __all__, star-import, and idempotent runs; also supplies tox/pytest configs and documentation. However, it relies more on bespoke scripts than pytest-collected tests, so integration proof is slightly weaker than A."
+        }
+    ]
+}

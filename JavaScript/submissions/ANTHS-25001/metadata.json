@@ -1,0 +1,101 @@
+{
+    "hfi_id": "06bc5813-b4d7-4fec-829f-2c3336bf5d61",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "fe4a5dbbade45d2579e18923134d84215c37ceff",
+    "jira": "ANTHS-25001",
+    "root_gdrive": "https://drive.google.com/drive/folders/1Pwpcn0A_iEdPl9VPgVD84UFBOtN_Eerx?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1KdaN_uiIlMzAhaZhS78bKX0oMV_Hd9em/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "The model connects the provider to Vue’s emit with correct event names and payloads.\nIt updates the group modelValue through a real Ref, so radios reflect state consistently.\nIt centralizes size and shape class maps and uses a precise RadioShapeType.\nIt keeps the external API stable while supporting both grouped and standalone usage.\nIt replaces two computed properties with one computed that calls a pure utility which lowers reactive overhead.\nIt has a clear commit message scoped to the change.",
+        "cons": "The model copied name, disabled, size, and shape into plain values in context, so they were not reactive to later prop changes.\nIt relies on dataset type sniffing instead of the value prop’s runtime type.\nIt has documentation edits that appear uncommitted in the log snapshot.\nIt lacks validation for unknown size or shape values."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/onu-ui/onu-ui",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the Radio and RadioGroup to introduce a useRadioGroup provide and inject context for modelValue, name, disabled, size, and shape, replace non deterministic ids with a small useId helper, centralize size and shape class maps in a constants module, and normalize events to update:modelValue with a mirrored change alias while preserving the current external API. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1EWQkccDWOSLu0mbnmZ1jSDnf1vMAg4K6/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1OcJuHB6oK08W8ixDTqDz27X80YsANURs?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better because its provider uses the Vue emit function directly with correct event names and payloads, its Radio updates the model through the group context while still emitting both update:modelValue and change, and its prop typing for shape is sound. However, it leaves name, disabled, size, and shape non-reactive and does not centralize class lookup via getRadioClasses. Model B mis-specifies the provider by accepting two callbacks and then calling them with an event name, which causes group.vue to pass single-argument lambdas that receive the string event name as the payload. Both models added unrequested tests and demo examples, which violates scope."
+        },
+
+        {
+            "prompt": "Remove the implementation of the unrequested files radio.test.ts and RadioDemo.vue, clean up any related imports and documentation references, and commit all changes in a single commit with a clear message indicating the removal of unrequested items.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1rZIrBs6dB5oAsXfj9hYTNmNX8DnX3rP1/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1VVaM0Xb0KsTWLMlMwKeOKEPs36TSIjaC?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": -1,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models do well removing radio.test.ts and RadioDemo.vue and scrubbing their mentions from the docs. Model A is better because it verifies the removals with explicit checks and git log, applies tighter edits to the testing section to avoid implying a deleted spec still exists, and avoids the transient bad path that Model B hit while updating REFACTORING_SUMMARY.md."
+        },
+        {
+            "prompt": "In useRadioGroup.ts, make name, disabled, size, and shape reactive with toRef(props, ...) so that runtime prop changes propagate to children.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1L6asgZmo_pSqIAuQAPNfDviGIqEhK9rv/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1WQiuNdEZMMAnfiRJuB1iw0PpMOz-a5OI?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it converts name, disabled, size, and shape to Ref<T | undefined> and updates consumers to read .value, while also tightening the context shape so these refs are always present once the provider exists. Model B leaves these context properties optional, which is weaker than necessary and forces extra optional chaining, despite the provider always creating refs."
+        },
+        {
+            "prompt": "Export a getRadioClasses(size, shape) utility from index.ts (composables) to centralize class lookup and reduce per-component computed churn.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1Q7-oCynlTil2bO_doxorjladrEQAVm1t/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1gKv3qWt7BIQH8gPNfA6By9A_fYtzf9oj?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it exports and consumes getRadioClasses through the composables barrel, aligns with the request to export from index.ts, and updates the Radio component and documentation to use a single computed property for classes, which reduces computed churn. Model B hides the utility inside useRadioGroup.ts and imports it from there in the component, which couples styling to group logic."
+        }
+    ]
+}
