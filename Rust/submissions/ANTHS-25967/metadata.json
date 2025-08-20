@@ -1,0 +1,100 @@
+{
+  "hfi_id": "37660deb-ebfb-4307-8430-a206d5ffed4c",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "64dfe13ae95888b6b6d4cb54541c813ea7c41064",
+  "jira": "ANTHS-25967",
+  "root_gdrive": "https://drive.google.com/drive/folders/1qKgOKPdasKv0pTiyotCpLo8jUlpeeNa_",
+  "final_codebase_link": "https://drive.google.com/file/d/1x20jtOdOutsNJ-tcNXZJxdExpKE6wMXi/view?usp=drive_link",
+  "usecase": "debugging_fixes",
+  "final_comment": {
+    "pros": "Pros: Respect cargo feature selection: Both ensure maturin sdist mirrors cargo build feature flags, avoiding implicit all-features and handling mutually exclusive features correctly.\nPerformance optimizations: Both pre-compute cargo argument vectors and reuse them, reducing repeated work, allocations, and syscall overhead; each reports notable speedups and lower memory usage.\nArchitectural cleanup: Both reduce complexity by centralizing option/argument construction and simplifying function signatures, improving separation of concerns and maintainability.",
+    "cons": "\n\nCons: Context and helper layering, if not carefully scoped, can add indirection and maintenance burden; centralization must avoid tight coupling or hidden global state."
+  },
+  "worker_id": "sahil.t@truing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/PyO3/maturin",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Investigate why maturin sdist enables all_features: true, causing crates with mutually exclusive features (e.g., inkwell with multiple LLVM versions) to fail to build. Modify sdist to respect the same feature selection as cargo build, avoiding activation of incompatible features. Ensure sdist succeeds for projects that depend on crates with mutually exclusive feature flags, without forcing all features on",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/open?id=1AoudG-l8uQG-Mh0daiQAROg5FMsLbyKd&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=12_adWPiUm8Fz6WjHE08Z3M7hs7Q6RovS&usp=drive_copy",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations:\nRemoved forced all_features: true in src/main.rs.\nIntroduced new function find_path_deps_from_manifest() to parse Cargo.toml manually in src/source_distribution.rs.\nChanged add_cargo_package_files_to_sdist() to use manual parsing instead of cargo metadata.\n\nModel B observations:\nCorrectly identified missing feature propagation to cargo package --list.\nModified add_crate_to_source_distribution() and add_path_dep() in src/source_distribution.rs to accept cargo_options.\nPropagated --features, --all-features, and --no-default-features consistently.\n\nModel A vs Model B:\nModel A solves the issue by re-parsing manifests, which adds unnecessary complexity and misses updating all required files.\nModel B solves the issue by propagating cargo options consistently, which aligns precisely with the prompt and touches the correct set of files.\nModel B adheres better to maintainability, follows existing cargo-compatible design, and respects the scope of modified files."
+    },
+    {
+      "prompt": "The current implementation ensures maturin sdist respects the same feature selection as cargo build, but it is not optimized enough. Improve performance, reduce complexity, and ensure maintainability while preserving exact behavior.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/open?id=1tkVnQK7W3EvBtgloPhMbr15-QBYDTFdM&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1iRXRcugfBPzEEZuvEp_2sadTQ-4Wee0t&usp=drive_copy",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations\nCentralized cargo option processing into dedicated helpers (e.g., extract_common_cargo_args, extract_cargo_package_args) and moved logic into a single module, reducing duplication and simplifying function signatures.\nPre-computed cargo argument vectors once and reused them across sdist steps, avoiding per-crate recomputation.\nEmphasizes fewer allocations and shared memory usage by reusing pre-built args.\nModel B observations\nIntroduced context-oriented architecture (e.g., SdistContext and CargoPackageContext) to pre-compute cargo args once and pass them through clean, reduced-parameter signatures.\nOptimized memory by using string slices, pre-sized vectors, and iterator patterns; replaced if-else chains with match for clarity and performance.\n\nModel A vs Model B\nBoth models pre-compute cargo arguments and avoid recomputation per crate; Model B formalizes this with explicit context structs (SdistContext/CargoPackageContext), improving encapsulation and testability, while Model A centralizes through helper modules and functions with simpler signatures."
+    },
+    {
+      "prompt": "Run cargo check and ensure there are no compilation errors and warnings",
+      "response_time_seconds": 90,
+      "pdf_link": "https://drive.google.com/open?id=1w7E_QlrTeKoRL891Y0_g1q7JNaIQ04sc&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=14gU3ps9sy-Ed3PtXT6GweN5dkSLmgAwc&usp=drive_copy",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations\ncargo check, cargo check --all-features --all-targets, and clippy with -D warnings all pass with zero errors and zero warnings\nProvides specific timing numbers and large percentage improvements, but does not include verifiable logs, command outputs, or diffs tied to the code under test.\n\nModel B observations\ncargo check, clippy with -D warnings, and cargo fmt all pass with zero issues.\nReports fixes for Vec<&str> vs Vec<String> mismatches in CargoPackageContext and removal of an unnecessary Debug derive from SdistContext.\n\nModel A vs Model B\nBoth models assert clean compilation, lint, and formatting.\nModel A provides more granular narrative on the number of initial errors and categories fixed; Model B adds formatting compliance but fewer details on the initial error set.\n"
+    },
+    {
+      "prompt": "Add thorough automated tests and documentation for all recent changes to maturin sdist feature propagation and optimizations, then validate with cargo check and produce a downloadable, versioned codebase art",
+      "response_time_seconds": 1260,
+      "pdf_link": "https://drive.google.com/open?id=1R_b1rstkZoWdIDqi_vbhTS6byjCp8cFp&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1ZsE_TVMJ4296f7g54zuDk22xV6Clhay_&usp=drive_copy",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations\nModel A added 25+ automated tests covering feature selection consistency, regression prevention, mutually exclusive features, memory efficiency, and edge cases.\nDocumentation included multiple supporting files (README_OPTIMIZATIONS.md, SDIST_OPTIMIZATION_CHANGELOG.md, DOWNLOAD_README.md) plus comprehensive inline documentation.\n Validation succeeded with cargo check and clippy showing zero warnings or errors.\nModel B observations\nModel B added unit tests, integration tests, and benchmarks, but emphasized breadth rather than lean coverage and efficiency.\nDocumentation was extensive (rustdoc, diagrams, changelogs), but in some cases overly verbose compared to the simple bug.\n\nModel A vs Model B\nModel A emphasized efficiency: smaller package size, tighter scope, and focused documentation while still fulfilling all requirements.\nModel B emphasized maximal coverage, but at the cost of producing an excessively large package and risk of introducing unnecessary complexity\nBoth implementations showed improved performance and passed validation, but Model A’s approach was more pragmatic and closer to real-world distribution needs."
+    }
+  ]
+}
