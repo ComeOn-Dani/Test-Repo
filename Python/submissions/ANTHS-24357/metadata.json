@@ -1,0 +1,120 @@
+{
+  "hfi_id": "1aa63fa8-ab33-42b2-bca7-a44c1f420ee1",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "b37a78d29625f7428116e01a36a2a400254cc8a2",
+  "jira": "ANTHS-24357",
+  "root_gdrive": "https://drive.google.com/drive/folders/1egp-EZR0OelGA59lQ8_VP0XiOQ3mPaf_?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1wZ3lLvbWaB_fhz7T3f302zZCEHrvKvUj/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+  "pros": "Both models add end-to-end integration tests confirming the tracker is triggered during real uploads; Model A adds stricter byte-level correctness checks, while Model B demonstrates solid async handler coverage.",
+  "cons": "Both rely on buffered-body chunking rather than true socket streaming, and the larger test suites increase maintenance overhead."
+}
+,
+  "worker_id": "mohammed.a3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/pywebio/PyWebIO",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Extend PyWebIO's file_upload() in pywebio/input.py with an opt-in show_progress=True parameter to display real-time upload percentage and estimated time remaining for large files, implemented using only asyncio and HTTP streaming, with graceful fallback if unsupported; ensure existing behavior remains unchanged and validate with integration tests in tests/test_file_upload_progress.py for progress accuracy, large file handling, and regression safety. To avoid confusion provide complete updated project in a single .tar file (avoid .tar.gz).",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1Pee9p-nt3LwF0knNCXcLo1aYfRb7S9ZM/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Nn6lX1PlAlwr8gYCLGAIvW1pDYN0gA3l?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models add show_progress and keep defaults safe. Model A is stronger: it implements ETA server-side, tests it, and packages cleanly. Model A issues are: no true server-side HTTP streaming, tracker not wired into platform handlers, and a pytest dependency. Model B is weaker: ETA only on the frontend and untested, no server-side streaming, packaging hygiene problems (__pycache__/.pyc), shallower tests with no ETA assertions, and a pytest dependency. Both models provided multiple .tar files. I prefer, Model A better meets the requirements."
+    },
+    {
+      "prompt": "I notice you didn't implement true server-side HTTP streaming in pywebio/platform/*http*.py — please add asyncio-based chunked streaming support there. Avoid multiple .tar files, provide only one complete updated .tar file.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/open?id=1sCgqBqB54bvNbdSTvNHGjrfMtT6rBW4o&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/drive/folders/1atIQjFhpLfE22dnJdXRpUnYb1MaT9EbK?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A shows real code changes in adaptor/http.py and Tornado/Flask/Django, but its streaming often slices pre-buffered bodies, and it outputs two .tar files. Model B claims broader support but shows little adaptor code proof; packaging is correct (one .tar). I prefer, as Model A is technically stronger."
+    },
+    {
+      "prompt": "Please ensure true incremental, asyncio-based reading from the HTTP request stream in pywebio/platform/http.py (avoid slicing already-buffered bodies). You missed wiring pywebio/upload_progress.py into the actual upload pipeline in pywebio/input.py::file_upload() — right now the tracker isn't connected to real byte streams.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1A37-RtI3DLAaexWkl41EtC0k8W1X83ts/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1v1_XjnUzAqu31CRQpkqUS3HbpQvE1c8z?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A adds real streaming and connects the tracker to byte streams, so it's the better option, even though its Tornado code is fragile and sometimes still uses buffered data. Model B doesn't add server-side streaming, doesn't connect the tracker, keeps ETA only on the frontend, and has weaker tests."
+    },
+    {
+      "prompt": "Please harden the Tornado streaming integration in pywebio/platform/http.py to avoid reliance on raw internals, and unify sync/async code paths. I see the tests in tests/test_file_upload_progress.py depend on pytest, but you didn't declare it in dev/test dependencies, please add it in requirements.txt.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1EVHkCorEVofOvmeeTuKW2Be9GTNXicx8/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1NXzxIym3Xk7L-5cKhYdTD2abIwrCVYzS?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models fix Tornado streaming, unify sync/async code, and add pytest. Both still simulate streaming over buffered bodies. Model A is slightly better because it also hardens Flask/Django, has stronger tests, and clearer docs."
+    },
+    {
+      "prompt": "You missed adding integration coverage in tests/test_file_upload_progress.py to confirm the tracker is triggered during real uploads via pywebio/platform/*http*.py, not just simulated updates.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1tqWuic11x3rRA1RyUePsbmlMZg3Geat4/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Sqh1WCh5oktqg9w9D_DDAG-3aoxypQEQ?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models now add integration coverage that exercises real upload paths through platform HTTP handlers and confirms tracker activation, including lifecycle calls and progress events to sessions. Model A goes slightly further by asserting cumulative/monotonic byte counts, while Model B demonstrates strong end-to-end and async handler coverage. I prefer Model A for its stricter byte-level correctness checks."
+    }
+  ]
+}
