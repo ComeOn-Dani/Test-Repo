@@ -1,0 +1,100 @@
+{
+  "hfi_id": "4ff9ab40-4bad-48c9-8b09-680f6c122336",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "5abbd166e86f255323053a31343a6a06a8e1d5b8",
+  "jira": "ANTHS-26037",
+  "root_gdrive": "https://drive.google.com/drive/folders/1HcXHEcnAijBH2nggH_8rCr2apIXk29OC",
+  "final_codebase_link": "https://drive.google.com/file/d/11dpIkp0w_KwEH5YRPaxlkeJUHkhzbdft/view?usp=drive_link",
+  "usecase": "feature_extension ",
+  "final_comment": {
+        "pros": "Single utility module with pure, idempotent helpers and consistent keys, Deterministic sorting and a robust one-time prompt guard, Focused test file covering helpers, display, manage flow, and prompt paths",
+        "cons": "Slightly more boilerplate (helper wrappers and mocks), Unstable sorting on ties; potential double-prompt in same session, Stricter tie-break may surface ordering diffs vs. legacy behavior"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/yeoman/yo",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add a new file lib/utils/favorites.js that manages pinned generators with helpers to get, set, add, remove, and track if we should prompt a user to pin. In lib/routes/home.js, show a  Favorites section at the top when there are any, sorted by run count, and add a “Manage favorites” option that opens a checkbox list to update pins and then reloads Home. In lib/routes/run.js, after a generator finishes, if it hasn’t been asked before and isn’t already pinned, show a one-time confirm prompt to pin it and save the choice. Also create test/favorites.home.test.js to cover the helpers, favorites display, manage flow, and the one-time run prompt. Only output these four files.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1xkAuxqs1iVOtqOq4zTBULPh04Mtj-ybQ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1g6bdU6TczwzL616AjSozaUdEwhy_MfJG?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B handles favorites more cleanly by isolating persistence in a utility, rendering a deterministic Favorites section, and managing pins through a single prompt that prevents repeat asks. Its tests cover ordering, empty states, toggling, and one-time prompts thoroughly. Model A scatters persistence logic, uses inconsistent keys, lacks stable tie-breaks, and has narrower tests. Overall, Model B’s separation of concerns and stronger coverage make it the safer, more reliable choice."
+    },
+	{
+      "prompt": "Harden favorites storage and sorting without adding new files—extend lib/utils/favorites.js to de-dupe pins, sanitize generator IDs, guard against missing/corrupt Configstore data, add a simple schemaVersion with in-place migration from any legacy keys, implement stable sorting (runCount desc, then name asc), and add a one-time “asked” TTL so declines don’t reprompt for N days; update lib/routes/home.js to use the stable sort and handle empty/error states gracefully; expand test/favorites.home.test.js with table-driven cases for corruption, duplicates, equal run counts, and TTL behavior.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1IoiVRNFF8orq50aepnyvbvC_eVXI4Ev0/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/15IzhzIbrIo-4Kp4tzRUlpKXdHW97tya4?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is more production-ready, centralizing persistence with sanitized IDs, schemaVersion for safe migrations, timestamp-based TTL for prompts, and a stable comparator for deterministic ordering. It handles corrupt data, duplicates, and edge cases gracefully, with thorough tests for resilience and consistency. Model A improves basics but leaves boolean flags, lacks schema/migrations, uses slower dedupe, and has unstable sorting with limited tests, making Model B the safer, more reliable choice"
+    },
+	{
+      "prompt": "Make the post-run prompt truly one-time and user-controllable without touching other modules—update lib/routes/run.js to short-circuit when pinned, when “asked” is recorded within TTL, or when an env switch YEOMAN_NO_PIN_PROMPT=1 is present; record accept/decline with timestamp via favorites.js; ensure prompts never reappear within TTL for the same generator; extend test/favorites.home.test.js to assert the env opt-out, accept/decline persistence, and no double-prompting in a single session.",
+      "response_time_seconds": 590,
+      "pdf_link": "https://drive.google.com/file/d/1PkwjBTBbjhtIcelx3ldVaFYnJfcJVsw9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1hS4Svz1o48UmgOxjkr97VnnrBprnW7Fm?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is stronger because it centralizes the post-run prompt logic with a clear order: skip if pinned, skip if env switch is set, skip if askedAt is within TTL; otherwise prompt once, persist with a timestamp, and honor the TTL before re-prompting. This avoids flicker, supports an instant opt-out, and ensures predictable behavior. Its tests cover acceptance, decline, TTL boundaries, and global opt-out, proving consistency. Model A relies on a simple boolean/session flag, lacks TTL or env override, and can re-prompt inconsistently, making Model B clearer, safer, and easier to maintain."
+    },
+	{
+      "prompt": "Polish UX/A11y deterministically using only the four files—have lib/routes/home.js render a compact ♥ Favorites block with run counts and deterministic order, add a “Manage favorites” checkbox flow with clear labels and keyboard navigation, and ensure it returns to Home with the updated list; annotate favorites.js helpers with concise JSDoc for IDE hints; extend test/favorites.home.test.js with snapshot-style assertions for Favorites rendering, manage flow toggling multiple items, and accessibility labels present on list entries and actions.",
+      "response_time_seconds": 650,
+      "pdf_link": "https://drive.google.com/file/d/1lW8lnafxwvj7WvzQmDMO4LOfnFr_tqRn/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18X4JpibNyv2xdYp-kJvjIF68n69GBCCA?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is stronger, making accessibility and consistency first-class with a predictable Favorites block, run counts, and a proper checkbox prompt with clear labels, roles, and keyboard support. It refreshes Home after updates to avoid stale views, adds JSDoc for better IDE hints, and includes snapshot tests that catch layout regressions while verifying readable labels. Model A delivers basics but suffers from unstable ordering, weaker labeling for screen readers, inconsistent focus, and less thorough tests, making Model B clearer, sturdier, and more review-ready."
+    }
+  ]
+}
