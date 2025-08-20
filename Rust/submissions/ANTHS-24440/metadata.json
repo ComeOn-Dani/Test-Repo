@@ -1,0 +1,107 @@
+{
+    "hfi_id": "2084ae24-63e8-42f8-8b84-49960a6b1bb6",
+    "task_type": "new",
+    "language": "rust",
+    "interface": "pr_writer_rust_v2",
+    "starting_commit_hash": "8bc1be603be133064a5cbbd7ab401af21d1305ac",
+    "jira": "ANTHS-24440",
+    "root_gdrive": "https://drive.google.com/drive/folders/1M_Q4gl461U8A6X2o5vsIljCD6Im2AWJ4?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1rXgeltVr1PnHvk7kTOXPucd3a636w4L-/view?usp=sharing",
+    "usecase": "feature_implementation",
+    "final_comment": {
+ "pros": "Feature Completeness: The dynamic log level feature via the X-Log-Level HTTP header was implemented fully and correctly, supporting DEBUG, INFO, WARN, ERROR, and TRACE levels.\n\nOpt-In Design: The feature is opt-in, preserving backward compatibility and not affecting users who don't enable it.\n\nComprehensive Edge Case Handling: Extensive handling of all possible edge cases including missing headers, empty values, invalid UTF-8 bytes, invalid log level strings, special characters, excessively long values (DoS protection), multiple headers, and case variations.\n\nAudit Logging: Overrides are logged at the INFO level for auditability, and invalid header issues produce debug logs for troubleshooting without alarming normal operations.\n\nSecurity and Robustness: Built-in protections against log injection, DoS attacks via length checks, and UTF-8 validation ensure secure and stable operation.\n\nTesting Coverage: A large suite of over 200 test cases covers all edge cases and concurrency scenarios, with integration tests and benchmarks validating performance and correctness.\n\nDocumentation: Detailed documentation explaining usage, edge case behaviors, security considerations, and examples are provided for users and maintainers.\n\nFixes and Final Polishing: Issues like method location, import errors, Service trait compatibility, and runtime setup were fixed, improving code quality and test reliability.\n\nModular and Clear Code: The parsing logic was refactored into a static method on the middleware struct, improving organization and accessibility.",
+    "cons": "Initial Implementation Issues: The parsing method was initially placed in the wrong struct, causing unresolved function errors.\n\nTemporary Borrowing Bug: The debug logging of long header values initially caused a temporary value drop error and had to be split for correctness.\n\nTest Concurrency: Concurrent tests used an Arc wrapper which does not meet Service trait requirements for call_service(), requiring a redesign to avoid using Arc.\n\nTokio Runtime Setup: Benchmark tests initially used an unsupported Runtime::new() call which required updating to use the builder pattern with correct features.\n\nExtra Dependencies: Additional dev dependencies (like futures) were needed for concurrency test fixes and benchmarks.\n\nMore Review Cycles: The feature and its tests required multiple rounds of fixes and restructuring before reaching a fully working and review-ready state., and still having some issues"
+    },
+    "worker_id": "kunal.j@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/LukeMathWalker/tracing-actix-web",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+      "prompt": "Feature: Dynamic Log Level Adjustment via HTTP Header\n\nbackground:  \nLog level for all spans and events in tracing-actix-web is statically set in configuration during middleware setup (INFO/DEBUG/WARN). There is no mechanism to adjust the log verbosity for a specific request dynamically.\n\nRequirement:  \n\nAdd support for honoring a special HTTP header (e.g., X-Log-Level) for incoming requests, which allows dynamically overriding the span log level only for that request.\n\nThe feature must be opt-in via a configuration flag.\n\nIf enabled, parse the header (values: DEBUG/INFO/WARN/ERROR/TRACE), and set corresponding span levels for traces and error events in that request’s context.\n\nIf the header is missing or invalid, fallback to default configuration.\n\nSpan and event log level must be reverted to default for other requests.\n\nBackward Compatibility:  \n\nThe default middleware behavior remains unchanged when the feature is disabled.\n\nNo impact on existing API or user migration.\n\nImplementation Requirements:  \n\nExtend middleware setup and RootSpanBuilder logic to support runtime log level assignment by header.\n\nHeader parsing must be robust; treat invalid/missing values gracefully.\n\nEnsure internal logging of log-level overrides for auditability.\n\nNo new/changed test cases.\n\nIMPORTANT INSTRUCTIONS TO FOLLOW NOW AND IN FOLLOW UP PROMPTS:\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1CQblCrM0b1jhe1-4lO9sXxVsx6LxZFgO/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1YX2QQOnxdvsJChnuRIrjIvF3fwE0aaoB?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": -1,
+      "comment": "Response A followed the requirements meticulously: implemented robust HTTP header parsing for log level, safe fallback, opt-in flag, and backward compatible config and span/event logic. Comments and structuring are clean. Response B had partial implementation—missing opt-in and error handling, introduced some risk of global side effects, and unclear naming. Thus, Response A is selected."
+    },
+        {
+      "prompt": "please cover all edge related to : If the header is missing or invalid, fallback to default configuration.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/19YhAyHMVCMLl_nHkdEDXaBQnAzIISzwv/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1aBw_BI6Tdsv1-RJ8HOaYxNZ0EUKwC4gr?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Response B is chosen for comprehensive edge case handling, robust fallback behavior, and improved maintainability compared to Response A"
+    },
+        {
+      "prompt": "Add parse_log_level_header(req: &Request) -> Level as a static method in TracingLoggerMiddleware to resolve the missing function error",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1yubuUkezpRlOnNpdhin5J2WoummWOJGZ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1lBKwPQsWBq_5qV3lk0M8gstIqdhfaXti?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": -1,
+      "comment": "Response A is better because it fully implements the parsing logic with robust error handling and modular design, while Response B is incomplete and less maintainable"
+    },
+        {
+      "prompt": "Fix unresolved import by using actix_web::http::header::HeaderMap; replace Arc with a supported wrapper like & or Box for call_service in tests to satisfy the Service trait.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1z7F7xdJuqNR3gvluOPm3HxOE_hOO4pWR/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1OVWwi6ng-Z040MlaKj4afBR08s-aLX38?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": -1,
+      "comment": "Response A is done correctly with precise fixes and compliance to Rust idioms. It has better logic, error handling, and interface adherence. Response B is less clear in naming and slightly weaker in documentation. Hence, Response A is preferred."
+    }
+    ]
+
+}
+
+
+
+
+
+
