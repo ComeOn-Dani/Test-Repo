@@ -1,0 +1,100 @@
+{
+  "hfi_id": "45b4fe53-63d4-411c-b230-add3505ec3a4",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "6e5fa16f94d0bf12ef416797cd2455dc5bfc1159",
+  "jira": "ANTHS-26353",
+  "root_gdrive": "https://drive.google.com/drive/folders/1ottUEKvw69FdB_237UOIXSekW4aaVJJK?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1yN47Hek8WyaNDYoDSqKinK8xluQ4eTWq/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The implementation satisfies the prompt’s contract: it’s gated behind #[cfg(feature = \"async\")], provides impl<T> futures_core::Stream for AsyncReceiver<T>, and poll_next follows the required tri-state: fast path try_recv() → Poll::Ready(Some(_)), slow path with waker registration on the existing Signal → Poll::Pending, and end-of-stream → Poll::Ready(None) once closed+drained. Your review confirms fairness is preserved via Signal ordering, cancellation safety is ensured by unregistering on readiness/closure and in Drop, and it works for bounded/unbounded channels without touching sender/sync APIs. The implementation also hits the “avoid allocations; rely on internals” spirit on the fast path, documents why errors collapse to None, and integrates cleanly with tokio::select!, .map(), .take(), etc.—",
+    "cons": "The main risk against the prompt’s “avoid allocations” note is any slow-path design that recreates/boxes a receive future on each poll instead of caching one—this adds heap churn, extra waker registrations, and can erode throughput under contention; your analysis flags this performance gap. While collapsing errors to None matches the Stream signature, it can obscure diagnostics unless users fall back to recv().await. Some drafts mixed scope (e.g., waker tweaks beyond the step) and could better emphasize two checks the prompt calls out: explicit feature gating and verifying producers still wake exactly one receiver across bounded/unbounded paths. Finally, benchmarks contrasting cached-future vs per-poll approaches and rendezvous behavior would strengthen the performance story your review alludes to, ensuring the impl fully meets the prompt’s allocation and scalability goals."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/fereidani/kanal.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "mplement futures::Stream for AsyncReceiver<T>\nAdd impl<T> futures::Stream for AsyncReceiver<T> behind #[cfg(feature = \"async\")]. This allows AsyncReceiver to integrate directly with async Rust ecosystems (tokio::select!, .map(), .take(), etc.) without requiring manual recv().await loops.\nRequirements:\nImplement poll_next with the following behavior:\nReturn Poll::Ready(Some(item)) if a message is immediately available.\nReturn Poll::Pending if channel is empty but not closed; register the task waker with the existing Signal wake system to be notified when new items arrive.\nReturn Poll::Ready(None) once the channel is closed and drained.\nMust respect fairness: multiple receivers should be woken in order consistent with current Signal logic.\nCancellation safety: dropping a stream must cleanly unregister wakers.\nWorks for both bounded and unbounded channels.\nAvoid allocations; rely on channel internals.\nTechnical Notes:\nUse a fast path: attempt immediate non-blocking receive before registering.\nIf registering, update the waker in place, avoid duplicates, and unlink on completion or drop.\nEnsure compatibility with existing bounded/unbounded wakeup paths so producers wake exactly one waiting receiver.\nPublic API:\n#[cfg(feature = \"async\")]\nimpl<T> futures_core::Stream for AsyncReceiver<T> {\ntype Item = T;\nfn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<T>> { ... }\n}\nDeliverable: Stream impl for AsyncReceiver<T>, no sender/sync API changes, \nafter making the changes give me the final codebase as a tar file with target directory in it.keep committing the changes.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1BNbPLU_t2K8JNS9BTJk9lA4NoAfLoekB/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1C_e_eBd6RdrLX3i4q5zLUldlm8lQR_Ep",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A’s Stream impl busy-wakes (cx.waker().wake_by_ref(); Poll::Pending) without a state change, creating a tight self-reschedule loop that pegs a core at ~100% and violates async best practices. Model B correctly constructs/pins the inner recv() future and delegates to poll, letting the channel’s signaling/AtomicWaker register the caller’s waker and sleep until data arrives. A lacks proper backpressure and can starve other tasks; B naturally inherits the channel’s fairness and readiness semantics. A’s approach risks livelock and excessive context switches; B yields 0% CPU when idle and scales under load. B also documents the wake-up path, close semantics (returning None), and cancellation behavior; A admits flaws and leaves edges ambiguous. Test coverage favors B (9 vs 6), including cancellation/closure paths and multi-producer fairness. B’s design is cancellation-safe: dropping the recv future unwinds cleanly without leaked registrations. B avoids undefined pinning by using a pinned future instead of polling ad-hoc state. Diagnostics in B are clearer and align with futures::Stream contracts, while A’s implementation breaks the executor’s cooperative scheduling model. In production terms, A is unsuitable due to busy-waiting; B is production-ready, efficient, and standards-compliant."
+    },
+    {
+      "prompt": "In src/lib.rs, refactor the AsyncReceiver<T> Stream implementation to store a single pending ReceiveFuture inside the receiver struct (e.g., Option<ReceiveFuture<'_ ,T>> or a small internal adapter) so poll_next reuses it across polls. Initialize it only when the fast path try_recv fails; clear it on readiness. Replace Pin::new_unchecked with safe pinning (Pin::new) by storing the future as a field so it remains at a stable address while polled. Add a brief rustdoc above the impl describing the fast/slow paths and why the future is retained.after making the changes give me the final codebase as tar file do no include target file in it if you do cargo build and cargo test.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1KEd8icvcDowxn958g8O3WUefoRN1YX6I/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1M7p5ZwZBDPeRRhLgf85XQs1kZ95jMvOx",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A at least moves toward the prompt: it replaces unsafe Pin::new_unchecked with safe pinning, documents the fast path (try_recv) vs slow path, and explains wake-up behavior, so its Stream impl is safer and clearer. However, A stops short of the key requirement—retaining a single pending ReceiveFuture inside AsyncReceiver<T>—by claiming ABI constraints; that’s a solvable design issue (e.g., store Option<Pin<Box<ReceiveFuture<T>>>> or a tiny internal adapter, keep it across polls, and clear on Ready). Model B ignores the core ask outright—its “no stored state” approach fails to reuse the future, forfeiting the allocation/waker-registration wins and contradicting the prompt’s intent. A’s approach still allocates in the slow path each time (since it boxes per block), but it improves safety and doc quality; B provides generic “benefits” without addressing safe pinning or stable address guarantees. With the prompt’s goals, the correct shape is: initialize the cached future only when try_recv fails, poll it via Pin::new (no unchecked), retain it across polls, and drop it when an item arrives or the channel closes—A is closer to this than B. B’s claims about compatibility/thread-safety are orthogonal and don’t deliver the requested behavior. A still needs to implement the cached-future field to meet the spec fully, but it’s the stronger foundation."
+    },
+    {
+      "prompt": "In src/lib.rs where poll_next enters the slow path, register the current task waker once with the existing Signal and de-duplicate by updating in place if the same task re-polls. On Ready(Some(_)) or when the channel transitions to closed+drained, unregister the waker to avoid leaks. Implement the necessary cleanup in the drop path of the pending future/adapter to guarantee cancellation safety (no stale wakers after the stream is dropped). Keep all changes confined to the AsyncReceiver<T> stream path; do not alter sender/sync APIs. do cargo test and cargo build to keep everything fine and create   .tar archive of the repo. Remove /target before archiving, but keep .git.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1W7BI2zeJTl7WLv8zwQqUf902UGus09Ar/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1tPql-kO7xKWaJ8j1f5tt6UTeavQowoDl",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "B. It directly matches the prompt: in the slow path it registers the task once with the existing Signal, de-duplicates via Signal::will_wake() and in-place register_waker() updates, and explicitly unregisters on Ready(Some(_)) and when the channel reaches closed+drained—all while keeping changes confined to the AsyncReceiver<T> stream path. B also guarantees cancellation safety by unregistering in the Drop of the pending future/adapter, preventing stale wakers after the stream is dropped. It uses safe pinning (Box::pin) and preserves ABI/public API constraints (no sender/sync changes). The testing story is stronger: build + tests are stated to pass and additional stream tests cover wake/unregister paths. By contrast, A talks about “proper waker registration” and cleanup but doesn’t spell out de-duplication mechanics or the exact unregister triggers; it rehashes ABI constraints and still hints at per-poll allocations in the slow path. Across turns, B’s documentation of the fast/slow paths, waker lifecycle, and Drop behavior is crisp and operational, making it the production-ready choice for efficiency, correctness, and maintainability."
+    },
+    {
+      "prompt": "In src/lib.rs inside poll_next, change the catch-all Err(_) => Poll::Ready(None) to a small internal match that records the variant (Closed vs SendClosed) in a lightweight debug trace (e.g., debug_assert! or a comment with #[cold] branch), then still return None to maintain the Stream<Item = T> signature. Add rustdoc on the Stream impl explaining: (a) errors collapse to None by design (end-of-stream), (b) recommended patterns instead of tokio::select! with this stream, and (c) performance characteristics of fast vs slow path and zero-buffer (rendezvous) behavior.do cargo test and cargo build to keep everything fine and create   .tar archive of the repo. Remove /target before archiving, but keep .git and stag and commit all the changes made as well",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1s8M38cNWr5G8y2SY7VQ-FAOUeLZryCj5/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/12PZ4pWv7qE_W33oqy7TWCTVOlBgEOEdW",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "model: A. It implements the exact ask: replaces the catch-all Err(_) => Poll::Ready(None) with an internal match that distinguishes Closed vs SendClosed, funnels both through a #[cold] debug trace (debug_assert!), and still returns None to honor Stream<Item=T>. Model A also keeps scope tight, touching only the AsyncReceiver<T> stream path, and adds focused rustdoc explaining (a) why errors collapse to None (end-of-stream), (b) usage patterns to prefer over tokio::select!, and (c) fast vs slow path performance and rendezvous (zero-buffer) handoff costs. It reports cargo build/test success and a clean, staged commit with a tarball excluding /target while preserving .git. By contrast, Model B includes extra waker-management details that weren’t requested in this step (single registration, dedup), which risks scope creep even if technically sound. B’s broader claims read like a reprise of earlier refactors rather than this specific error-path tweak. A’s use of a #[cold] helper keeps hot paths branch-predictable, and the debug trace provides variant visibility without runtime cost in release. The rustdoc in A is crisp and implementation-adjacent, making operator guidance concrete. Net: A hits the spec precisely, minimizes risk, and documents the behavior users need."
+    }
+  ]
+}
