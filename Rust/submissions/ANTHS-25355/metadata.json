@@ -1,0 +1,139 @@
+{
+    "uuid": "",
+    "hfi_id": "ee4e9a54-9ae7-4ae3-8764-4017d479cf86",
+    "language": "rust",
+    "interface": "pr_writer_rust_v2",
+    "starting_commit_hash": "3ee1a40fc382515e7b4b5c7e4e63d5595cd25065",
+    "jira": "ANTHS-25355",
+    "root_gdrive": "https://drive.google.com/drive/folders/1iTqD_em2xrJsS27pqIPmKw09_JbX9HBH?usp=share_link",
+    "final_codebase_link": "https://drive.google.com/file/d/12Z6Z99HfAC4lDcLAhobLYb4Hw5aFA5EM/view?usp=sharing",
+    "worker_id": "default",
+    "task_type": "new",
+    "build_creator": "worker",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Choice B is nearly complete — it passes 425 tests with only 1 failing snapshot (`test_ansi_output_hyperlinks`), showing that ANSI formatting is now mostly stable across themes and modes. Performance benchmarking and CLI behavior are preserved.",
+    "cons": "Choice A still fails all 6 ANSI snapshot tests, indicating unresolved formatting issues in multi-theme rendering and line styling. Choice B only needs to fix hyperlink styling in `ansi/mod.rs` or `paint.rs`. Flamegraph verification and report generation in `scripts/bench.sh` still need to be confirmed in both."
+  },
+    "repo": {
+        "repo_link": "https://github.com/dandavison/delta",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Optimize delta’s rendering pipeline for large diffs by implementing viewport-aware, lazy syntax highlighting with caching, and by reducing allocations in wrapping and painting. Maintain identical visual output and CLI behavior. Add a comprehensive Criterion.rs benchmark suite (large unchanged, mixed edits, long-line stress, side-by-side) plus micro-benchmarks for wrapping and span merging. Success is a ≥30% drop in p95 render time and ≥25% drop in peak RSS on a 50k-line diff, with new regression tests ensuring byte-for-byte identical ANSI output for sampled viewports.",
+            "response_time_seconds": 3175,
+            "pdf_link": "https://drive.google.com/file/d/1QVye6G2-lpppuEqpVw7vmJMV8WnNLpvX/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1WNgdBmm8uruJIC9radbP0v_i7monQf7F?usp=sharing",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Choice B is closer to implementation goals, with a better modular design and testable infrastructure, despite build errors. Choice A, on the other hand, is conceptually flawed and introduces multiple logic violations of Rust semantics."
+        },
+        {
+            "prompt": "Fix build issues by replacing Opt::default() and ensuring tests use ByteLines. Remove or define missing run_app. Update SyntaxCache to key by (file, line hash, theme) and remove State. Reuse buffers in paint.rs and wrapping.rs via AllocationPool, avoid allocations in span merging, and use slice-based iteration. Complete missing benchmarks and micro-benchmarks, add regression tests for ANSI output snapshots, and generate flamegraphs with cargo-criterion. Maintain exact visual and CLI behavior.",
+            "response_time_seconds": 1318,
+            "pdf_link": "https://drive.google.com/file/d/1XQkt1jzBnPEK6BFDb4T70Bz663r0-pIB/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1onurs-IpCz8lhXc31D0cB-ZxmbarXEm_?usp=sharing",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Choice A still suffers from deeper architectural flaws and does not align with the spec. Choice B demonstrates a working design direction and implements caching and modular logic well, but build errors persist due to undefined methods (`run_app`), incorrect test config, and incomplete buffer usage. Cache semantics and benchmarks are partially implemented but need completion."
+        },
+         {
+            "prompt": "Fix missing run_app in external.rs, replace Opt::default() and use ByteLines in tests. Update SyntaxCache to use (file_path, line_hash, theme_id) as key and drop State. Reuse buffers via AllocationPool, remove dead code, and avoid string clones. Finalize benchmarks, add ANSI regression tests, and generate flamegraphs and a perf report. Ensure output and CLI behavior stay identical.",
+            "response_time_seconds": 1678,
+            "pdf_link": "https://drive.google.com/file/d/1Jzkwmxm2qdRzhZrLMnIXDpHDQYyfa5m6/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1_gwWMecrTtRgtdJtB65axbZ54hr53pvX?usp=sharing",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Choice A fails completely with no observable implementation related to the prompt. Choice B mostly implements the expected features but currently fails 10 tests, especially ANSI output-related snapshot comparisons and CLI argument fallbacks. However, the structure for caching, memory reuse, and test support is correctly established and close to complete."
+        },
+        {
+      "prompt": "Fix ANSI snapshot test failures in test_ansi_snapshots.rs by aligning output formatting in paint.rs and ansi/mod.rs. Resolve CLI fallback errors in external.rs and ensure run_app behaves correctly. Finalize SyntaxCache keys in cache.rs using full (file_path, line_hash, theme_id). Fix edge cases in merge_adjacent_sections() in paint_utils.rs and validate AllocationPool reuse in wrapping.rs and paint.rs. Ensure scripts/bench.sh produces flamegraphs and updates perf_report.md. Maintain exact CLI and visual behavior.",
+      "response_time_seconds": 1489,
+      "pdf_link": "https://drive.google.com/file/d/1qMUQqmL4_vvbUYAnoWTN0TGH3_3YiEHu/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1idrLZrHdubAWdpPXXzxG9isZ9BQHN-mr?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Choice B is ahead, failing fewer tests (7 vs 10) and showing no internal panics or span merge issues. Its errors are focused and fixable: ANSI output mismatches and a single CLI subcommand edge case. Choice A, however, breaks deep logic (merge_adjacent_sections), CLI argument handling, and all ANSI themes — making it unsuitable for merge without significant repair."
+    },
+    {
+      "prompt": "Fix ANSI snapshot failures by correcting formatting in paint.rs and ansi/mod.rs. Resolve subcommand_git_cat_file error in external.rs by validating run_app fallback behavior. Ensure merge_adjacent_sections() in paint_utils.rs handles edge cases cleanly. Verify AllocationPool reuse in paint.rs and wrapping.rs. Make sure scripts/bench.sh generates flamegraphs and updates perf_report.md. Preserve exact CLI behavior and visual output.",
+      "response_time_seconds": 1189,
+      "pdf_link": "https://drive.google.com/file/d/1O5FGezCct68ELdmcQi-lPp6ppNehUs15/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/11kvlLRJMYwgb1XfaXpmUrYbZprwZXDxZ?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Choice A is blocked due to a missing import and fails to build. Choice B is nearly complete with 420 passing tests and only 6 ANSI snapshot mismatches remaining. These failures are localized to visual formatting issues and do not impact CLI functionality. Remaining improvements should focus on formatting consistency across themes and ensuring flamegraph/report integration."
+    },
+    {
+      "prompt": "Fix ANSI snapshot mismatches in test_ansi_snapshots.rs by adjusting formatting logic in paint.rs and ansi/mod.rs. Ensure consistent styling across themes and modes. Check paint_utils.rs for merge bugs affecting output. Verify scripts/bench.sh runs cleanly and updates perf_report.md. Maintain byte-identical output and CLI behavior.",
+      "response_time_seconds": 957,
+      "pdf_link": "https://drive.google.com/file/d/1FVunKXggsgPIMRZuT2t1btg6WRavhnaP/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1AiG8JfEWyj2IlNwqQrwpP4ICZDiGZZL7?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 0,
+      "comment": "Choice B passes all but one test, with only `test_ansi_output_hyperlinks` failing — indicating strong visual fidelity and nearly complete ANSI handling. Choice A still fails all 6 major snapshot tests, so it's not suitable for production without further iteration. Only minor tweaks to hyperlink formatting and benchmark verification are needed in Choice B."
+    }
+    ]
+}
