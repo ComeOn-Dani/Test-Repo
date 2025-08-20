@@ -1,0 +1,100 @@
+{
+  "hfi_id": "858d1aa1-0357-43a9-ad99-7a8116959d70",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "ebf967327d39fc60c899794acbc90a3a6f1ac2a2",
+  "jira": "ANTHS-26253",
+  "root_gdrive": "https://drive.google.com/drive/folders/16nI58F36Myk4JaPq2y0g4Bo1-gz6YxKU",
+  "final_codebase_link": "https://drive.google.com/file/d/1wrmxOKZFhMZHBGpzlGpdzREOgL99sJ5m/view?usp=drive_link",
+  "usecase": "feature_extension ",
+  "final_comment": {
+        "pros": "Implements focus and Enter preloading cleanly with minimal surface change, Honors data-instant-focus='off' and custom data-instant-focus-delay, Ships exactly the three requested test files in the specified path, focusin/focusout wiring and closest('a') make focus handling robust",
+        "cons": "Uses tagName === 'A' instead of closest('a'), missing nested-focus cases, Single _focusTimer can cause cross-element interference while tabbing quickly, Test coverage is narrower (no explicit disabled/instant/no-double-download cases)"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/instantpage/instant.page",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Open instant.page/instantpage.js and add keyboard-first preloading: trigger the same prefetch when a link gets focus (Tab/Shift+Tab) and when Enter is pressed. Respect _preloadedList, isPreloadable(), and new attributes (data-instant-focus='off' and data-instant-focus-delay). Then create three new test files under test/tests/keyboard-focus-preload/: index.html with sample links, 2.html as the target page, and config.js for automated test steps. Keep all existing hover/touch behavior unchanged and make sure no duplicate requests are fired.",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/file/d/1JZAM4JOlFo1MnA_090WHEGXMtc_3SY6T/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1R5aSEhxZX-81HNR5r9fDT14kGMoLQ8WF?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is more production-ready, using focusin/focusout for safer capture, closest('a') to handle nested elements, and a Map of timers to avoid conflicts when tabbing quickly. It preserves existing hover/touch behavior, respects attributes, and adds thorough tests for disabled, instant focus, and duplicate-prevention cases. Model A works but assumes direct <a> focus and uses a single timer, leading to edge-case issues, making Model B the stronger, more reliable choice."
+    },
+	{
+      "prompt": "Refactor to use focusin/focusout delegation with el.closest('a'), manage per-link timers via Map, and cancel on focusout, blur, visibilitychange, pointerdown, and modifier key combos; respect data-instant-focus='off' and clamp data-instant-focus-delay to a sane range; guarantee single fetch via _preloadedList and reuse isPreloadable(); add fast-tabbing and nested-element tests to test/tests/keyboard-focus-preload/ proving zero duplicates and unchanged hover/touch behavior.",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/file/d/111SXcGzkoG60XIZADhJ6SLdft-Uuj5Pp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1b75DKFl2M-ebHvQ42BBPFenKHZN_ZQAZ?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models refactor keyboard preloading, but Model B is clearly more robust. Model A listens at the document level, assumes focus always lands directly on anchors, and relies on a single timer that can conflict when tabbing quickly, with weaker cancellation and unclamped delays. Model B fixes these issues by using focusin/focusout with closest('a') for nested elements, managing a Map of timers per element to avoid crosstalk, canceling on all relevant events, and clamping delays safely. It also backs this with thorough tests for fast-tabbing, nested targets, duplicate prevention, and unchanged hover/touch behavior. These choices make Model B more reliable, predictable, and easier to maintain."
+    },
+	{
+      "prompt": "Add Playwright tests that run the new keyboard focus and Enter paths on Chromium, Firefox, and WebKit, assert no double downloads, preserved hover/touch, and correct custom delay; wire a GitHub Actions workflow with cache, matrix, and artifact upload; add a bundle-size check with a small budget, ensure listeners are passive where applicable, and include a memory-leak test that mounts/unmounts pages to confirm timers/listeners are cleaned up",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1rcj0ujAKM_mowsF0rlv3J8kYIn6R2bYs/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1oUuTQ0MX3pwYeFGkZtGBbrdIGPlaw54R?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": ,
+      "comment": "Model B is more rigorous, running tests across three browsers with strict duplicate-download checks, timing helpers, and enforced bundle-size limits. Its CI caches dependencies and browsers, saves traces/videos on failure, and audits listeners for passive use. Leak tests include repeated navigations with heap and handle assertions to prove cleanup. Model A only tests Chromium, lacks strict bundle-size enforcement, uses weaker leak checks, and has less consistent artifact handling, making Model B the stronger, more reliable choice."
+    },
+	{
+      "prompt": "Update README with a “Keyboard preloading” section, usage examples, attribute reference, accessibility notes, and a compatibility table; add CHANGELOG entry and bump a minor version; expose a top-level config flag to toggle focus preloading; produce ESM/UMD builds with minified output and sourcemaps, verify tree-shaken import works, and publish the updated test pages under test/tests/keyboard-focus-preload/ as reproducible fixtures",
+      "response_time_seconds": 1050,
+      "pdf_link": "https://drive.google.com/file/d/1RgfPiggbY-S4hYIFGUjutMR4yasRTV5S/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ZIoeWDGFbZBc01osN7qK7f1qHLzq5VsH?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 4,
+        "error_handling": -1,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is closer to the goal, adding CHANGES.md, a hardening write-up, and extra fixtures for reproducibility, while Model A stays sparse with only basic files. However, both fall short: neither updates the README, bumps the version, adds a global config switch, nor provides ESM/UMD builds or sourcemaps. B packages changes better, but both remain incomplete against the brief’s emphasis on docs, versioning, configuration, and distributable builds."
+    }
+  ]
+}
