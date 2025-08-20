@@ -1,0 +1,101 @@
+{
+  "hfi_id": " ff5fc62d-56cc-41b0-ba7d-94fc438c3a34",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "695d88e6317362755d82e24cb815abbc7c0d2d7f",
+  "jira": "ANTHS-26247",
+  "root_gdrive": "https://drive.google.com/drive/folders/1ryUIKVH_gEq_IDSIWk4J24aYOj1nI2XA",
+  "final_codebase_link": "https://drive.google.com/file/d/1QzF_8eAczyml1mOcriALtFOuotfEZBMu/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+"pros": "Implemented the two buffer helpers exactly as specified—UTF-8 safe, CRLF/LF preserved, and last-line handling—with lazy undo grouping so no-op saves don’t pollute history. Cleanly wired into both Save and Save As, left the atomic write path untouched, and exposed session toggles via Ctrl+Alt+W / Ctrl+Alt+N plus Edit-menu checkboxes with i18n keys. Finalization passed cargo fmt, clippy (-D warnings), and tests with zero warnings, keeping changes scoped and non-disruptive.",
+"cons": "Save hooks live in two UI places (draw_editor.rs and draw_filepicker.rs), creating duplication instead of a single central save path. Toggles aren’t persisted across sessions. Trimming targets only ASCII space/tab—not broader Unicode whitespace—which may surprise in some projects. Introducing let_chains ties builds to nightly features. No dedicated unit tests for the new helpers were added; reliance on manual QA leaves edge cases less guarded. i18n added English only; other locales rely on fallback."
+}
+,
+  "worker_id": "sudharshan.r@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/microsoft/edit",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Buffer-level helpers only \nImplement in src/buffer/mod.rs two public helpers on TextBuffer:\n\npub fn trim_trailing_whitespace_all_lines(&mut self) — single pass over all logical lines; for each line, remove only trailing b' '/b'\\t' before the line ending. Preserve interior/leading whitespace and do not strip the \\r of CRLF pairs. Operate on existing byte/line APIs, be UTF-8 safe, and perform edits only when needed.\n\npub fn ensure_final_newline_on_save(&mut self) — if the last line has no newline, append exactly one newline using the current mode (self.is_crlf() → \\r\\n else \\n). No normalization beyond that. Wrap modifications in a single undo group (edit_begin(\"save_tidy\")/edit_end) only if a change occurs so no-op calls don’t create undo entries.\n\nEnsure the repo builds warning-free. Return the entire updated repository and append a concise changelog of exactly what changed.",
+      "response_time_seconds": 378,
+      "pdf_link": "https://drive.google.com/file/d/1HSOcyrWT3mrPTpKOSC2mZj4L9yGn3Lrd/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1eJEAJz1fkxNRmzaWJBkahSGUKC4bgb0Q?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A gives a clear, high-level overview of the two new helper functions and the build fixes, but it scatters the technical details across separate sections and repeats itself in the closing summary.  The reader has to hunt for line numbers, exact behavior, and the scope of the change, making it harder to picture the diff at a glance.\nModel B presents the same facts in a far more accessible way.  It starts with a concise “Changes Made” block that lists each addition, its file, its line range, and its exact behavior in one breath.  The bullet-style format is dense yet skimmable, and the closing “Summary” distills everything into a handful of crisp checkmarks.  By giving line numbers and character-level detail up front, B lets a reviewer open the file and immediately land on the right spot.\nBoth deliver a correct, warning-free patch, but B’s tighter structure and front-loaded precision make it the stronger artifact."
+    },
+    {
+      "prompt": "State flags (defaults OFF): In src/bin/edit/state.rs, add two booleans to State and initialize in State::new():\n\npub trim_ws_on_save: bool = false\n\npub ensure_final_newline_on_save: bool = false\n\nHook into Save / Save As flow (no extra undo groups): In src/bin/edit/documents.rs, just before writing to disk in the document save path (both normal Save and Save As branches), call the buffer helpers you added in Prompt 1—without wrapping another edit group (they already manage lazy grouping):\n\nif state.trim_ws_on_save || state.ensure_final_newline_on_save {\n    if let Some(doc) = state.documents.active_mut() {\n        let mut tb = doc.buffer.borrow_mut();\n        if state.trim_ws_on_save { tb.trim_trailing_whitespace_all_lines(); }\n        if state.ensure_final_newline_on_save { tb.ensure_final_newline_on_save(); }\n    }\n}\n\n\nKeep the existing atomic write/rename logic untouched; ensure no panics on read-only buffers.\n\nToggles via keybindings + menu (i18n only, no docs):\n\nKeybindings (in src/bin/edit/main.rs input loop):\n\nCtrl+Alt+W → state.trim_ws_on_save = !state.trim_ws_on_save; ctx.needs_rerender();\n\nCtrl+Alt+N → state.ensure_final_newline_on_save = !state.ensure_final_newline_on_save; ctx.needs_rerender();\n\nMenu (in src/bin/edit/draw_menubar.rs, under Edit):\n\nAdd two checkboxes using existing menubar_menu_checkbox:\n\nLabel: loc(LocId::EditTrimWsOnSave) bound to state.trim_ws_on_save\n\nLabel: loc(LocId::EditEnsureFinalNewlineOnSave) bound to state.ensure_final_newline_on_save\n\nShow shortcut glyphs beside them (Ctrl+Alt+W / Ctrl+Alt+N).\n\ni18n (in i18n/edit.toml): Add keys with English strings:\n\nEditTrimWsOnSave = \"Trim Trailing Whitespace on Save\"\n\nEditEnsureFinalNewlineOnSave = \"Ensure Final Newline on Save\"\n(rely on fallback for other locales)\n\nEnsure the build remains warning-free;",
+      "response_time_seconds": 792,
+      "pdf_link": "https://drive.google.com/file/d/1p3WyjT0UCtnGithsdOpdX4UQPsMbMEdt/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1k3XhDPnn71yfqcrmDmb3__tbMN_MiUIR?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is a step-by-step lab notebook: every new flag, keybinding, menu entry, and save hook is listed once in the changelog and then again in a bullet-point “Summary” so no detail can be lost.  That repetition feels heavy, yet it guarantees that a reader can skim the list, grep the line numbers, and immediately confirm that nothing was missed.  The separate listing of each file touched, with exact line ranges, turns the patch into an auditable artifact.\nModel B adopts a narrative-first style: it groups the work by the two original prompts, explains the architectural decisions (centralised flag, lazy undo, atomic writes), and presents a tidy “Complete File List” at the end.  The prose is cleaner, but the details are diluted—line numbers are approximate (“lines 88-91”, “around line 200”) and the save-hook integration is wrapped into a single prepare_for_save() call whose inner mechanics are not restated.  A future maintainer must open the code to see how the helpers are invoked.\nBoth deliver the same, correct feature set, yet A is the stronger hand-off because its exhaustiveness removes doubt.  By stating every change twice—once in context and once in a checklist—it gives reviewers a second chance to catch omissions, which is exactly what you want before a feature that mutates every save operation lands in production."
+    },
+    {
+      "prompt": "Format & Lint (must be zero-warning):\nRun cargo fmt --all then cargo clippy --all-targets --all-features -D warnings.\nFix only non-functional issues (unused imports/vars, visibility, minor borrow scopes). Do not change behavior. Ensure the new helpers and toggles compile cleanly across platforms, i18n keys (EditTrimWsOnSave, EditEnsureFinalNewlineOnSave) resolve via build.rs generation, and let_chains gates are consistent.\n\nBuild & Test Matrix:\nRun cargo build --all-targets and cargo test (no test edits). Confirm Save/Save As paths compile with the tidy calls, keybindings Ctrl+Alt+W / Ctrl+Alt+N toggle flags, and menu checkboxes reference the new LocIds without warnings.\n\nDeliverable:\nReturn the entire updated repository (exclude target/).",
+      "response_time_seconds": 253,
+      "pdf_link": "https://drive.google.com/file/d/1rly4out0i4TtAfvItnV7EBLXJdKUazLT/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1OFNuPlMKXroknDI7lqxhiBz46pJ7ulom?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A reads like an exhaustive QA checklist: every command is listed twice (once for execution, once for verification), every file is re-quoted, and the clippy fix is printed in full before and after.  The result is an artefact that no auditor could fault, yet it takes three paragraphs to say “it builds, lints, tests, and behaves as specified.”\nModel B distills the same facts into a tight, one-page summary.  It still ticks every box—buffer helpers, state flags, save hooks, keybindings, menu items, i18n, feature gates—but does so with bullet-point brevity and a single  icon instead of redundant prose.  A reviewer can skim the page in ten seconds and move on, confident that nothing was forgotten.\nBoth deliver identical, warning-free code, yet B is the better hand-off because it respects the reader’s time without sacrificing completeness."
+    },
+    {
+      "prompt": "Ship notes (plain text only in reply): Write a 6–8 line release blurb + a one-line summary + a tiny shortcuts cheat-sheet for the two toggles (Ctrl+Alt+W / Ctrl+Alt+N). Do not modify files; output text only.\n\nManual QA checklist (reply only): Provide a concise step-by-step list to verify: LF vs CRLF final newline behavior; Save vs Save As; no-op saves when clean; toggles persistence during session; behavior on read-only file. No edits to the repo.\n\nFuture work (reply only): Suggest 3 decoupled, optional follow-ups (e.g., per-workspace defaults, “trim on demand” command, on-save preview diff) — description only, no implementation.",
+      "response_time_seconds": 80,
+      "pdf_link": "https://drive.google.com/file/d/1rj9KWzVQUcqW_HWupmQHjqxo9GK6Kjvr/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nqGRYMDSbGCGIKGSoIZucEOJWb4MQCgc?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A reads like a QA engineer’s sign-off sheet: every edge-case scenario is enumerated, each check is numbered, and the future-work list reads like a backlog ticket.  That thoroughness is reassuring for anyone who has to support the feature tomorrow, but the wall of bullet points and repetition can bury the real headline—“this works and feels native.”\nModel B delivers the same facts with a marketing voice: short sentences, active verbs (“Microsoft Edit now includes…”), and a concise benefit statement up front.  The QA checklist is still there, yet it is distilled into five clear steps instead of verbose prose.  The future-work section keeps the same ideas but frames them as “suggestions” rather than tickets, making them feel like enhancements rather than omissions.\nBoth documents are accurate and complete, but B is the better release note because it respects the reader’s time and attention.  By leading with the user benefit and trimming the scaffolding, B lets developers skim in ten seconds and still trust that nothing was missed."
+    }
+  ]
+}
