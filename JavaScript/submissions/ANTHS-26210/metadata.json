@@ -1,0 +1,100 @@
+{
+    "hfi_id": "6a5c7af9-6413-4e2d-9e20-3f805377c9c9",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "ddcb32358d48c5cefd5c2131f0f91a8b61b6551a",
+    "jira": "ANTHS-26210",
+    "root_gdrive": "https://drive.google.com/drive/folders/1Ryov9J5skwGgWmf-FZbOYgYHyUFNO9aA?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1rEbrBDY6siYCeu5uGZFbz9Rymtd1WYFE/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model implements the exact endpoints with schema validation via Joi and strong error mapping with specific HTTP codes.\nIt uses express-rate-limit for per IP throttling and wires routes under existing global password middleware.\nIt applies correct yt dlp flags and robust child process timeout with SIGTERM handling.\nIt supports a host allow list with subdomains and normalizes input from env.\nIt returns filtered metadata and formats and provides defaults for fields and format limits.",
+        "cons": "The model applies a yt dlp argument filter that drops unknown args rather than failing fast, which can hide bad inputs.\nIt includes --no-check-certificate which weakens transport security if kept enabled.\nIt caches filtered results keyed by URL and options which increases cache pressure versus caching raw info once.\nIt returns a response shape that switches between video and playlist objects, slightly increasing client branching."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/graham-walker/youtube-dl-react-viewer",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Build two endpoints that return video metadata and available formats using yt-dlp in JSON mode with a small TTL LRU cache. Add GET /info that accepts URL fields and filters to return only selected metadata and a filtered formats list, and GET /info/refresh that bypasses and updates the cache. Spawn yt-dlp with a strict argument allow list, timeouts, and robust error handling. Validate inputs with schemas, support an optional allowed hosts list from env, and add simple per-IP rate limiting. Read cache size and TTL from env and follow the existing routes, controllers, schemas, and middleware structure. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1Z_VfR-jAX21TQJTrd5JsFRwQ0JMr3JNd/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1y1aAo6lF_egvJ8iaQtzqCZJRTyEiUipo?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it matches the spec end to end with Joi-based validation, per-IP rate limiting, a host allow list, correct yt-dlp invocation, clear error mapping, and clean integration into routes, controllers, schemas, and middleware. However, Model A caches filtered results keyed by URL and options instead of raw JSON, silently drops disallowed yt-dlp arguments while keeping the insecure --no-check-certificate flag, and does not parse multi-line JSON, which breaks playlist support. It also adds test-info-endpoints.js, which is unnecessary. Model B has a good idea to cache raw yt-dlp JSON and correctly rejects disallowed arguments, but it passes an invalid flag for certificate checks, diverges from the requested query shape, relies on ad hoc validators, and uses a fragile in-memory rate limiter."
+        },
+        {
+            "prompt": "Cache the raw yt dlp JSON keyed by URL and compute field and format filtering per request to avoid duplicate cache entries for different field and filter combinations.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1RezSKTgdQKuJhGmefqamB6JlqEQG4GwO/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1wwUfFovsDw56eUwB5CWtkW7XD_3VHpOp?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models correctly switch to caching raw yt dlp JSON by URL and compute field and format filtering per request, meeting the optimization goal. Model B is better because it also tightens the public surface by making generateCacheKey private and updates usage accordingly, while Model A leaves an unnecessary export and includes a minor mismatch between stated and applied changes."
+        },
+        {
+            "prompt": "Strengthen the yt dlp allow list by rejecting any argument not in the set rather than silently dropping it, and remove the no check certificate flag or gate it behind an environment variable with a safe default where certificate checks are enabled. Also remove test-info-endpoints.js, which is unnecessary.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/19K4QOeA8YcfjUecl358kJbigC3z1rDex/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1BM9zdULmGYDhuWbr5QZR0fEYuxJAEDS9?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it removes --no-check-certificate from the allow list and gates its inclusion only through the YTDLP_NO_CHECK_CERTIFICATE environment variable, which prevents bypassing certificate verification by passing the flag in args. Model A keeps --no-check-certificate in the allow list and also uses a different variable name than its docs, which defeats the gate and introduces documentation drift."
+        },
+        {
+            "prompt": "Parse multi line JSON from yt dlp to support playlists and return a consistent response shape with an entries array when applicable.",
+            "response_time_seconds": 1080,
+            "pdf_link": "https://drive.google.com/file/d/1RdC9N27347tX2HyOsOkg9ziqRdppXu4C/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1YX-8CgBC0yXm3Es4mcJbejE9i14JQZmn?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it parses multi-line output, aggregates formats across entries, updates the Joi schema and controller to accept playlistStart, playlistEnd, and maxEntries, enforces a strict yt-dlp argument allow list, and returns a predictable envelope with a type and entries field. Model B correctly recognizes an explicit playlist header line and keeps a single data.video envelope, but it does not update the schema, controller, or argument validation."
+        }
+    ]
+}
