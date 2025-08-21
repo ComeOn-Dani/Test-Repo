@@ -1,0 +1,100 @@
+{
+  "hfi_id": "397feb8f-8bd9-4a5a-8728-0a3ef428d16b",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "85ecc2204685bae3fb760898591ae05faf63ccf1",
+  "jira": "ANTHS-26223",
+  "root_gdrive": "https://drive.google.com/drive/folders/1UZ2RrPiI1igKB3B45z-iwYahXhJBse69?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1FOmjAgdqE-AdOdozwxqszDhwEW0PS6yH/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model A demonstrated iterative improvement, evolving into a robust, type-safe API with specific error handling, O(1) word validation, and clean separation of concerns, resolving earlier type safety issues and specification gaps while ensuring proper middleware integration, eliminating generic types, and maintaining SRP across components for better maintainability and scalability.",
+    "cons": "Model A initially introduced a critical type safety bug in the IGame interface by omitting Mongoose schema methods, leading to runtime crashes, and further deviated from the specification with incorrect status enums, improper HTTP status codes, and fragile time based logic with manual data hiding. Model B began with stronger architectural discipline but failed to refine error handling in the final iteration, continued using generic Error throws, and weakened reliability and compliance through pervasive use of any, resulting in significant type safety violations."
+  },
+  "worker_id": "olusegun.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/Himsharma-code/wordle-backend",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a secure API for managing Wordle game sessions by defining a Game model in src/models/Game.ts with fields for userId, targetWord, guesses, and status. Add an authentication middleware in src/middlewares/AuthMiddleware.ts that verifies JWTs and attaches the authenticated user to the request. Introduce a GameService in src/services/GameService.ts to encapsulate the core business logic, including starting a new game, enforcing that each user may only have one active session, and retrieving the current game. Keep the GameController in src/controllers/GameController.ts slim, responsible only for handling requests, invoking the service, and returning responses. Define the API routes in src/routes/GameRoutes.ts with POST /start and GET /current, securing them with the authentication middleware, and integrate these routes into the main application entry point in src/index.ts. Ensure all code changes follow SRP principles, commit regularly with clear, descriptive messages, review changes before committing, and deliver the updated project as a zipped archive with all modified files.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1ZbJ5z59Qt406LOKlzfrez9L2etLQN37J/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1PoV5Oka6UiOlcUx7XZMILbYvq6uS0Zuf?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A implemented the required feature, it demonstrated excellent architectural separation, strong security practices by not exposing the targetWord, and efficient database operations with a compound index. However, it contained a critical type safety bug where the IGame interface lacked the Mongoose schema methods, leading to a runtime crash, and deviated from the specification by using incorrect API routes, It used status enum values 'ACTIVE' instead of 'in-progress', and returned status code 400 instead of 200 for active games. Model B also met core requirements with clear separation of concerns, robust authentication, and secure API design but also suffer from  similar specification deviation in its status enum and an incorrect implementation of the startNewGame service that threw an error instead of returning the existing game. While both models had significant specification compliance issues, Model A's critical type- afety bug is a more severe runtime flaw, making Model B the better choice."
+    },
+    {
+      "prompt": "Fix the status enum in src/models/Game.ts and all references in src/services/GameService.ts to use the value 'in-progress' instead of 'active' to comply with the specification. In src/services/GameService.ts, modify the startNewGame method logic to return the existing game object with a 200 status instead of throwing an error when a user has an active session. Remove the redundant if (!req.user) checks from every controller method in src/controllers/GameController.ts as the authentication middleware in src/middlewares/AuthMiddleware.ts already ensures the user is attached to the request, and  commit regularly with clear, descriptive messages, review changes before committing, and deliver the updated project as a zipped archive with all modified files.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1lVMb5bbVpxlWYw-m1g-9zAJhka4T0Csb/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1KGLFujTBa9bn0hDJds-jIOVgt6ctt6b6?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A met the core requirements by fixing the status enum, updating GameService references, returning existing games with a 200 status, but it relied on fragile time based logic in the controller, manually hid sensitive data instead of securing it through schema level selection, hardcoded the word list, and omitted duplicate guess validation, all of which reduce production readiness. In contrast Model B delivered a cleaner, safer, and more maintainable solution by avoiding brittle logic, securing sensitive data more effectively, and introducing forward looking improvements such as database indexing. Although it also suffer from inefficient word validation from linear lookups and it needed a stronger input sanitization, these issues were less critical than the fragility and security gaps present in Model A, making Model B the better choice."
+    },
+    {
+      "prompt": "In src/services/GameService.ts, the word validation logic is problematic because it uses a hardcoded array with includes, which creates inefficient O(n) lookups and tightly couples the service to the data, so refactor it by keeping the word list as a constant at the top of the file in src/services/GameService.ts,  and converting it into a Set for O(1) lookups, do not create another file. Normalize the guess at the start of the makeGuess method in src/services/GameService.ts, by trimming and converting it to uppercase before applying validation or adding it to the guesses array.  Commit regularly with clear, descriptive messages, review changes before committing, and deliver the updated project as a zipped archive with all modified files with the full git history.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1oChfTTGD4S8W5vSioz-_BKKwmS-2TrO9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1RAI2shJUZhBIs-1-yCYuOKfBwCkfQh2F?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A implemented the required features, refactoring the word validation to a Set for O(1) lookups, But it left dead code in business logic, It also relied on generic Error objects which weakens reliability of HTTP responses, and exported the service as a singleton, limiting testability and state isolation. Model B  satisfied the requirements but showed stronger separation of concerns and more robust middleware, making it more production ready. However, it also relied on generic errors, It used type any in src/controllers/GameController.ts which breaks type safety, and repeated the inefficiency of hardcoding magic numbers directly in methods. Model B provided a cleaner, more maintainable implementation making it the better choice."
+    },
+    {
+      "prompt": "In src/services/GameService.ts, replace the generic Error throws in makeGuess with more specific error messages that the existing middleware can map to proper HTTP responses, and in src/controllers/GameController.ts, remove the use of any in the game response by replacing it with an inline typed object structure instead of a generic type, ensuring responses stay type-safe without introducing new files or abstractions. Commit regularly with clear, descriptive messages, review changes before committing, and deliver the updated project as a zipped archive with all modified files with the full git history",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/100q5VFi1HolGixGAyFWM49qI7MXrCR_S/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18Ot-_6KCXyFrubhXoTF3jLL4XR6xJlHW?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": -1,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "I chose Model A because it replaced generic errors in GameService with specific messages integrated into middleware and removed the use of any in GameController by defining typed response objects, improving type safety, error clarity, and separation of concerns. Model B failed to refine error handling, continuing to throw generic errors in makeGuess that would misclassify user errors as server errors, and while it began with stronger architecture, authentication, and production readiness, it regressed with persistent type safety issues and failure to meet key requirements. Model A, despite early bugs and specification deviations, showed consistent improvement and ultimately delivered a cleaner, more reliable, and compliant final implementation."
+    }
+  ]
+}
