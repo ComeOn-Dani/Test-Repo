@@ -1,0 +1,100 @@
+{
+    "hfi_id": "62d368e5-3fda-411f-b3aa-bb83cfc7af43",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "ddcb32358d48c5cefd5c2131f0f91a8b61b6551a",
+    "jira": "ANTHS-26218",
+    "root_gdrive": "https://drive.google.com/drive/folders/1M2TUjg_6KZFhbbHDJQuMESSsDcdVC4oj?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1FwcDgKG0xgfOsTFsfCmhntfRtxs0HRdc/view?usp=drive_link",
+    "usecase": "test_coverage",
+    "final_comment": {
+        "pros": " The model uses the correct mocking strategy for Mongoose chain methods with lean and exec.\nIt covers a broad range of scenarios for API key extraction, regex matching, and JWT flows.\nIt provides a defensive fix for invalid regex to prevent runtime crashes.\nIt maintains a clear commit history and a sensible Vitest configuration with a setup file.",
+        "cons": "The model does not explicitly reject empty strings after trim at the model level unless normalization yields empty, which still compiles as a valid regex.\nIt applies a length check that is arbitrary and not documented inline.\nIt does not trim before assigning req.userId, which can allow padded values downstream.\nIt contains minor repetition in the test setup that could be centralized."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/graham-walker/youtube-dl-react-viewer",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Setup Vitests and write Vitest unit tests for /youtube-dl-express-backend/utilities/api.utility.js and /youtube-dl-express-backend/middleware/authentication.middleware.js. For validateAPIKey, mock the ApiKey model so findOne().lean().exec() is controllable. Cover success from req.cookies.key and from the 'x-api-key' header, rule match and mismatch, no key found, and a thrown DB error. Assert the returned value and that findOne was called with the key and enabled: true selecting userDocument pattern. For the auth middleware, mock ../utilities/api.utility.js to return a user id and null in separate tests, and mock jsonwebtoken so jwt.verify throws, returns no userId, and returns { userId: 'u1' }. Assert that req.userId is set and next is called only on API key success or valid token, and that 401 is sent otherwise. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 660,
+            "pdf_link": "https://drive.google.com/file/d/1XH5n5njeOOHOks14bm5e-rPbTM22tL-p/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1pwG0Xw2__VvSwh07nt2tE5QLv7j_9EfF?usp=drive_link",
+            "issue_type": " code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A correctly configures Vitest, writes stable chained mocks, patches the regex crash in validateAPIKey, and demonstrates green runs with 36 passing tests and committed changes. Model B fails due to Vitest hoisting pitfalls that load real modules before mocks, which causes reference errors and leaves both suites red with no working mitigation. However, Model A masks potential failures by globally silencing console output in tests, accepts tokens with missing or empty userId due to a weak property check, and performs per-request regex validation instead of validating at ApiKey creation, while also leaving the unnecessary node_modules directory in the project."
+        },
+        {
+            "prompt": "Replace the blanket console suppression in tests/setup.js with spies that only silence expected warnings and fail on unexpected errors.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1IB-KEx8rbbce_o-JZpcroeuZP6Uv3jLj/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1g2lX8GsGPicG3sgQYfITn911DHWYDS6V?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models replace blanket suppression with targeted spies and all tests pass, so each meets the requirement to silence expected noise and surface unexpected errors. Model A is better because it consolidates policy with small utilities and regex patterns, forwards unexpected logs to the real console, and throws deterministically, while Model B leans on per-test spies and a string whitelist in afterEach that risks coupling and previously interfered with other mocks before being narrowed to only restoring console spies."
+        },
+        {
+            "prompt": "Replace the hasOwnProperty('userId') check with a strict guard that ensures decoded exists and decoded.userId is a non empty string after being trimmed. Return a 401 response if the value is null, undefined, an empty string, or not a string. Update the three related tests to assert a 401 response for these cases while keeping the success path unchanged. Also, remove the node_modules directory, which is unnecessary.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1QKuejCJvKDWdefHOMIklybX2bqpJOpz1/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/19I1Pbh09b_LyoX1gVMfoCje5fDZK7wS-?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": 1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models implement the strict guard correctly and update tests to return 401 on invalid decoded payloads, but Model A is better due to broader edge case coverage, clearer assertions, documentation updates, and a fully passing suite with more cases. Model B is correct but less thorough and leaves a few validation scenarios and documentation updates incomplete."
+        },
+        {
+            "prompt": "Move regex validation out of the hot path by validating the pattern once at ApiKey creation time. Use the existing Mongoose validator in apikey.model.js to reject bad patterns and optionally normalize them, then simplify validateAPIKey by removing the try catch and assuming a valid pattern.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1k_pnjYc2X8GcqW79kDHsMJTNjXhXqsQ4/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/15YMbhAhLFuDDfy3_y17YbHaGlhwo0hvv?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is stronger because it moves validation to the model and also covers update paths with pre hooks while adding a length cap, which makes the solution more comprehensive without touching the hot path. Model A is correct and trims with a schema setter and rejects empty and non string patterns, but it does not explicitly protect findOneAndUpdate flows unless validators are forced, which leaves a small gap."
+        }
+    ]
+}
