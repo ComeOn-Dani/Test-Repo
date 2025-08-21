@@ -1,0 +1,119 @@
+{
+  "hfi_id": "d8a85483-41dc-41b7-a446-a3b6079edc46",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "6ee94f2cac955eeae68d2898a8dec8cf17b48736",
+  "jira": "ANTHS-26221",
+  "root_gdrive": "https://drive.google.com/drive/folders/14FINls8y3DjUxNZQNLBWv_8_Y1PnMUHe",
+  "final_codebase_link": "https://drive.google.com/file/d/1vOTTWnG0gYkZjnXs4Ty0k1ekz966pLGW/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Offers strong consistency in applying coding best practices, resulting in cleaner structures that are easier to debug, extend, and maintain across different environments",
+    "cons": "Can occasionally miss important contextual details, leading to outputs that look correct on the surface but fail to meet the exact requirements of the task"
+  },
+  "worker_id": "bellon.j@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "http://github.com/encode/starlette",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a rate limiting middleware for Starlette in a new file starlette/middleware/ratelimit.py. The middleware should limit request rates based on client IP address, custom request attributes, or request paths. Include support for both fixed-window and sliding-window rate limiting algorithms with configurable time windows and request limits. When rate limits are exceeded, return a 429 status code with appropriate headers. Add proper rate limit headers to all responses and ensure the implementation is non-blocking and compatible with Starlette's async architecture. Update __init__.py to expose the new middleware.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/open?id=19A3UbrVmwDZpfUP27z-XiNVAU0Ok0GqW&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1SWE5qbjttzrmQI5G2mD8FTwuXVLoVIpp&usp=drive_copy",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B handles concurrency correctly with atomic updates, ensuring reliable counters and ASGI compliant headers. It avoids global locks and O(N) cleanup, keeping performance non blocking while supporting multiple window types and rate limit headers. Its main risks are memory growth and reliance on forwarded headers, but these are manageable. Model A suffers from a concurrency bug with non atomic read modify write, uses a global lock that harms scalability, and risks latency spikes, making it unsafe in production."
+    },
+    {
+      "prompt": "In starlette/middleware/ratelimit.py add per-key TTL eviction, prune on access, validate window/limit > 0, and default by_ip to client.host with trust_proxies support; export in starlette/middleware/**init**.py",
+      "response_time_seconds": 1450,
+      "pdf_link": "https://drive.google.com/open?id=1kat1LQ2AA8M6XQ195COAK3opDE1Pyg-b&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=19D_aXkZ6hBn17oNgiUtfO5SlqAUyNtA0&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is production ready with coherent async behavior, strict validation, per key TTL eviction, safe default proxy handling, clear separation of logic, and working tests. Its pruning heuristic and lack of concurrency guards are known but not critical. Model B suffers from broken tests, incorrect proxy trust handling, and mismatched configuration behavior, making it unsafe for deployment despite a more predictable cleanup design. Overall Model A is suitable, while Model B requires major fixes."
+    },
+    {
+      "prompt": "In starlette/middleware/ratelimit.py replace the int(time)%100 prune with monotonic, window-derived cleanup using last_cleanup; add a single asyncio.Lock to serialize dict/deque mutations for concurrency safety.",
+      "response_time_seconds": 980,
+      "pdf_link": "https://drive.google.com/open?id=1f16te0lehuy5-x762tEgZrq4DkxpRO8b&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=10fJtDOMFly2KMnZ7GlE9wZO8jnvjaTes&usp=drive_copy",
+      "issue_type": "code_correctness ",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B uses centralized locking and a tunable cleanup cadence, reducing race conditions, easing audits, and offering better memory control than Model A. Model A mixes internal and external locking with unsafe helpers, raising misuse risks and delaying cleanup. Both models rely on time.time instead of monotonic clocks, but Model B’s structure simplifies fixing this. Despite coarser locking, Model B is safer and closer to production readiness, while Model A increases maintenance and integration risks."
+    },
+    {
+      "prompt": "Update starlette/middleware/ratelimit.py to use time.monotonic for window/TTL math, keep self._last_cleanup, prune when now-last_cleanup>=window, and have _prune_expired_keys lock all dict/deque mutations.",
+      "response_time_seconds": 1100,
+      "pdf_link": "https://drive.google.com/open?id=1liith2RvYL9C8YOtyBXoGFowgtqPmJbc&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1k3zScYibAf8dW5XPWKvqJBSTK3QqzQR_&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A uses monotonic time internally while keeping epoch time for client headers, ensuring correctness, compatibility, and safe deployment. It handles concurrency with proper locking, avoids exposing monotonic values, and only has minor optimization gaps. Model B instead leaks monotonic timestamps to clients, breaking API contracts and monitoring systems, and risks redundant cleanup under load. While both share O(N) pruning under a lock, Model A balances safety and usability, whereas Model B introduces serious production risks."
+    },
+    {
+      "prompt": "In starlette/middleware/ratelimit.py add a monotonic→epoch helper for headers, a single-prune-in-flight flag, and batch deletions in _prune_expired_keys to reduce lock hold time and update _last_cleanup after prune.",
+      "response_time_seconds": 1100,
+      "pdf_link": "https://drive.google.com/open?id=1N_Kh50kt3uaYatV4NgPIc-BEwtx-rijI&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1fblj_I5zKa8JtK2SofEn5P3c39jpUsew&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A uses disciplined concurrency with a single lock for mutations, structured prune workflow, monotonic safe headers, and coherent cleanup timing, making it stable and deployable despite a minor recheck flaw. Model B lacks synchronization when iterating, uses a non atomic guard, and risks overlapping prunes, runtime errors, corrupted state, and misleading cleanup timestamps. Model A prioritizes correctness and stability, while Model B sacrifices safety for shorter lock time, leading to severe concurrency issues."
+    }
+  ]
+}
