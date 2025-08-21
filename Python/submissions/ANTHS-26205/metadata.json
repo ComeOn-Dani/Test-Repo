@@ -1,0 +1,119 @@
+{
+  "hfi_id": "9a6eec4b-7553-42d0-9b10-ad3b28c7c28f",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5d7bc73b74836b9c6586bacc6f84141349ae15e1",
+  "jira": "ANTHS-26205",
+  "root_gdrive": "https://drive.google.com/drive/folders/1x64FKkI0XEzF9yj_ovk-cbMiqMv5frNp",
+  "final_codebase_link": "https://drive.google.com/file/d/1xNLDW1nw2-ObpkthJwt33SMcGz2puw9a/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model B generally provided the stronger batch implementation. It supported payload slicing, concurrency with a semaphore, input-order preservation, and structured per-item results. It also handled edge cases like empty inputs, duplicates, partial pages, and retry logic for 429/5xx errors, passing most cases with only targeted fixes needed.",
+    "cons": "Model A sometimes ran closer to spec in transport behavior, but it was inconsistent, failing imports in one run and breaking concurrency or chunking interactions in others. Model B, while stronger overall, still missed basics at times (batch size limits, retry tracking, and stable index mapping), leaving correctness gaps even when passing most tests."
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/davep/braindrop",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add batch operations: add_raindrops(List[Raindrop]), update_raindrops(List[Raindrop]), remove_raindrops(List[Raindrop]). Slice payloads to the API batch limit, run pages in parallel using an asyncio Semaphore, and aggregate per item outcomes. Return a structured result that preserves input order and includes for each item: index, HTTP status, success flag, parsed body or structured error. Include retry with backoff for retryable statuses. Keep existing single item methods unchanged.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1W0fDrg6Tqkn9UlSvWvRTD1BzUF5L6hCj/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1lnhHWdMYyZg6iUftMA8HM_dusvdV2BVG?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": -1,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B was better. It implemented all three batch operations with payload slicing, preserved input order in a structured result, used an asyncio Semaphore for parallelism. Model A was more local in it's implementation and did little updates compared to Model B"
+    },
+    {
+      "prompt": "Based on the implementation, define behavior for empty input lists, items missing required ids for update or delete, duplicates across batches, and last partial pages. Handle 429 and 5xx with capped retries, timeouts, and cancellation. Specify mapping rules when the server returns partial successes or reorders results. Support non JSON error bodies, validation errors that apply to subsets, and dynamic API limits. ",
+      "response_time_seconds": 610,
+      "pdf_link": "https://drive.google.com/file/d/1TGL8ohyB16s_9BjGREzCx_FBs922elCQ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Q7gsv2qBJ9pdpzR8JZ2aPSjzh--W4l5X?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is preferred. It covered empty inputs, missing ids for update or delete, duplicates, last partial pages, 429 and 5xx with capped retries and Retry-After while preserving input order in structured per-item outcomes. Model A had a similar implementation as well."
+    },
+    {
+      "prompt": "Write test and Mock the transport layer to verify chunking at the API limit, concurrency bounded by the semaphore, and stable index to result mapping. Test happy paths for add, update, delete; partial failures inside a batch; full batch failure; and mixed statuses. Assert retries occur only for retryable codes. Ensure that tests fit into the codebase style.",
+      "response_time_seconds": 510,
+      "pdf_link": "https://drive.google.com/file/d/1KbY_G820OLuP4w7x9m-Ku6dJKiSxWXzZ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1kBqR2KNKeHBuOdnFYt-rQ40sfM5IQe9q?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": -1,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A was better. It passed far more tests and its transport behavior was closer to spec. Model B missed basics like chunking to the API limit, produced zero successes in happy paths, misreported full batch failure status, failed concurrency bounding, and lost stable index to result mapping under load."
+    },
+    {
+      "prompt": "The tests are failing, fix tests by checking preflight checks for missing ids on update and remove, configurable duplicate detection, correct chunking to the API limit, and semaphore bounded concurrency. Respect Retry-After for 429, cap 5xx retries with jitter, track retry counts, and classify timeouts and validation errors. Parse non-JSON error bodies. Run tests and ensure they pass before returning them",
+      "response_time_seconds": 580,
+      "pdf_link": "https://drive.google.com/file/d/1-3qL94A7QGcG3Qte5XrLuLYU20-ifAo5/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1bhuDM-qES9xCc0kb7eBVyyBS2dvbbdcb?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 0,
+        "documentation": 1,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A was better. It failed fewer tests and is closer to the expected batch behavior. Model B also broke concurrency and chunking interactions, so it is further from the target.."
+    },
+    {
+      "prompt": "The tests are still failing due to assert 'AUTHENTICATION_ERROR' == 'TIMEOUT', AssertionError: Failed for: 429 Too Many Requests. Provide a .tar.gz containing batch implementations, result types, tests, and docs. Include examples for typical usage, configuring concurrency, and interpreting per item results. Add a changelog entry and migration notes.",
+      "response_time_seconds": 550,
+      "pdf_link": "https://drive.google.com/file/d/10dnmGemH58fei2DNmY_MiEJTm6YjJJr-/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xnouq3cRAgCpwt-b3kwoCrhOt2Pjj_p6?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Model B was better. It executed the suite and passed most cases, leaving focused fixes around preflight validation, rate limiting, error classification, partial success mapping, retry tracking, and the batch size versus concurrency interaction. Model A failed to import and produced no usable results."
+    }
+  ]
+}
