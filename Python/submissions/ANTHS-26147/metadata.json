@@ -1,0 +1,81 @@
+{
+  "hfi_id": "b230be1d-1020-47c9-a7a6-6eeb39b5ea43",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "1d98389bc0c66cac83b204fd947e3714fa1b2cad",
+  "jira": "ANTHS-26147",
+  "root_gdrive": "https://drive.google.com/drive/folders/1XI8wikwKFqx0pbd67-AmTM-3Of9klcjS",
+  "final_codebase_link": "https://drive.google.com/file/d/1svF1umZiHGtU_SqMZ6JRJrsj7p-bJpmz/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The model demonstrates a strong grasp of software architecture and design principles, consistently producing code that is modular, maintainable, and idiomatic. A standout capability is its sophisticated approach to testing and verification; it not only writes comprehensive unit tests but can also generate entire validation scripts to prove its fixes are robust and portable. Furthermore, the model exhibits an impressive ability for self-correction, capable of identifying flaws in its own output, creating tools to isolate the issue, and implementing a correct solution. It often enhances its solutions with thoughtful user-centric features and clear, detailed documentation.",
+    "cons": "Despite its strong architectural skills, the model is susceptible to simple implementation errors and can overlook subtle, environment-specific details, such as shell quoting rules, leading to portability issues. These mistakes, while often minor and easily fixable, can result in code that fails at runtime. This suggests that while the model's high-level design and logic are typically excellent, its output requires careful review and testing for low-level implementation bugs and environment-specific compatibility."
+  },
+  "worker_id": "akash.u@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/daya0576/beaverhabits",
+    "codebase_category": "large",
+    "repo_type": "sdk"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a new streak command in the beaverhabits CLI tool that allows users to view their current and longest completion streaks for a specific habit. This involves creating a new function in crud.py to perform the streak calculation by querying the Completion model dates, adding a corresponding command in main.py using typer that accepts a habit identifier, and ensuring the output clearly displays both the current and longest streak counts. The implementation must handle cases where habits do not exist or have no completions, and it should be accompanied by comprehensive unit tests in tests/test_crud.py to validate the streak logic against various completion patterns, including consecutive days, non-consecutive days, and empty completion histories.",
+      "response_time_seconds": 1120,
+      "pdf_link": "https://drive.google.com/open?id=1sk42P2GKmc3ZBjCpXuCTHJlFZapWBPG2&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1a2KeG5EKSkr8EKOnu9r2fs4MCX6njtim&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "After running the model’s solutions locally, both implementations suffer from the same environment issue where the Uvicorn dev server endlessly reloads because WatchFiles is monitoring the .venv folder, producing repeated CancelledError and KeyboardInterrupt exceptions. Beyond this shared problem, Model A runs the CLI and implements the streak logic, but fails at execution due to a TypeError caused by incorrect async session handling in get_user_by_email. In contrast, Model B does not even expose a runnable CLI, as the beaverhabits-cli entry point is missing, resulting in a command not found error. While both need fixes, Model A is clearly superior because its bug is minor and easily correctable, whereas Model B’s implementation is incomplete and fundamentally unusable in its current state."
+    },
+    {
+      "prompt": "The current implementation has two critical issues that need fixing. First, the streak command in the beaverhabits CLI fails with a TypeError: 'async_generator' object does not support the asynchronous context manager protocol when calling get_user_by_email. This happens because get_async_session is an async generator but is being used directly as an async context manager. Update the code so that database sessions are managed correctly: decorate get_async_session in crud.py with @asynccontextmanager from contextlib and yield an AsyncSession, then update all functions that consume it (e.g., get_user_by_email) to work properly. Add a unit test in tests/test_crud.py to confirm that get_user_by_email runs without raising this error. Second, when running the Uvicorn dev server with ./start.sh dev, it gets stuck in a restart loop because WatchFiles is monitoring the .venv folder and repeatedly triggers reloads. Update the server startup configuration so that .venv, __pycache__, and other irrelevant directories are excluded from WatchFiles monitoring. Ensure that the dev server starts cleanly without endless reloads.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/open?id=1vG08o3E8kMwQ4fIQh5c71OCsW0lDy0xM&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1PH62pKXTZLxq62vSIb8F4YMDYQ_24KcS&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": -1,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A is much more robust and conceptually correct, properly implementing an async context manager with `@asynccontextmanager` in `db.py`, centralizing the logic, refactoring consumers for consistency, and adding thorough tests. It ensures CLI functionality works correctly, though it introduces a minor shell portability bug in `start.sh` due to quoting, which is easily fixable. Model B, while providing a working Uvicorn reload fix and adding a unit test, fundamentally misunderstands async resource management by replacing `async with` with `async for`, a flawed workaround that only patches the CLI but fails in broader usage such as `example_usage.py`. Its solution is incomplete and superficial. Overall, Model A is far superior despite the minor shell issue, while Model B’s async handling is conceptually incorrect and unreliable."
+    },
+    {
+      "prompt": "The start.sh script fails in some shell environments like Git Bash with an Error: Got unexpected extra arguments. This occurs because the shell expands glob patterns (e.g., '.venv/*') within the double-quoted --reload-exclude arguments before Uvicorn can process them. Please fix this portability issue by modifying the start.sh script. Replace the double quotes with single quotes for all --reload-exclude arguments that contain wildcards (*). This will prevent the shell from performing glob expansion. The final script should successfully launch the Uvicorn server when run with ./start.sh dev without causing any 'unexpected extra arguments' errors.",
+      "response_time_seconds": 800,
+      "pdf_link": "https://drive.google.com/open?id=16J1YLrIeWlJlM9YHCbYvDgXg2MVCnSMO&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1CVgMY-qFuS87udn-rFfPcifCOH2p4h8p&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models correctly resolve the shell portability issue by replacing double quotes with single quotes in `start.sh`. Model A is substantially better, as it not only applies the correct fix but also introduces a professional verification process with a Python-based test suite (`test_start_script.py`) that simulates shell behavior, checks syntax, and validates arguments, providing strong confidence in the solution. It also includes excellent documentation and a thorough workflow, though its test cleanup has minor, non-critical issues. Model B also applies the correct fix and provides a shell script (`test_shell_portability.sh`) for verification with clear documentation, but its testing is less robust and more brittle compared to Model A’s approach. Overall, Model A is clearly superior due to its comprehensive validation and professional execution."
+    }
+  ]
+}
