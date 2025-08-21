@@ -1,0 +1,119 @@
+{
+  "hfi_id": " 6b438e6f-0ffd-4482-b575-77fceb66c2b2",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+  "jira": "ANTHS-26219",
+  "root_gdrive": "https://drive.google.com/drive/folders/1xPVhmKCBAvqawgeRRrWC3zAH0Ie5v4mY",
+  "final_codebase_link": "https://drive.google.com/file/d/1hxltVqOPZ3BN6CUUTKO4DV9HXTTAMZZ9/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Generates quick and efficient solutions that significantly reduce development time, allowing teams to focus more on innovation and less on repetitive tasks",
+    "cons": "May include unnecessary details or extra files that complicate the response, requiring additional effort to filter out what is actually relevant"
+  },
+  "worker_id": "bellon.j@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/dbader/schedule",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Extend the schedule library in schedule.py to add job persistence functionality. Currently, all scheduled jobs are lost when a program terminates. Implement methods to save jobs to disk and restore them when restarting. Add a persist() method to write current jobs to a file, and a load_from_file() method to restore them. Include an auto_persist option that saves after schedule changes. Develop a strategy to handle function serialization since functions can't be directly serialized. Maintain backward compatibility with existing schedule API.",
+      "response_time_seconds": 1400,
+      "pdf_link": "https://drive.google.com/open?id=1qKxoFS0ZtwwEzRp794birKQLFQe-MuqH&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1uTB_7PzJkD4BDUSsBYJNmIVMWmICbxI1&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B offers a safer, clearer, and more maintainable persistence design: JSON-based serialization, layered resolution without exec, explicit error handling, recursion-safe auto-persist, and backward-compatible APIs. Its flaws (lossy arg serialization, missing timezone, no schema versioning, non-atomic writes) are incremental fixes. Model A, despite richer metadata, relies on insecure exec/pickle deserialization, shallow imports, fragile registries, incomplete auto-persist, masked errors, and non-atomic writes, making it unsafe and unreliable for production use."
+    },
+    {
+      "prompt": "In schedule.py, add atomic writes (temp+replace), a versioned JSON schema, structured datetime/timezone serialization preserving at_time_zone, and an opt-in unsafe_pickle flag default off with a persist lock.",
+      "response_time_seconds": 1300,
+      "pdf_link": "https://drive.google.com/open?id=1vhwcKJkZf73OGI3XDkOOM-3BgCD20C6C&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1UW01rAVlhU6ky95fzd5omUGsPE0iM0hP&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is more production ready, avoiding deadlocks with a global lock, providing safer function serialization, secure defaults, and a clear register job decorator with helpers. It has cleaner architecture and is easier to harden with fsync and timezone fixes. Model A suffers from a self deadlock, missing decorator implementation, weak serialization, silent job omission, and incomplete timezone handling, making it unreliable despite sharing some durability gaps with Model B."
+    },
+    {
+      "prompt": "In schedule.py, switch the global persist lock to a per-scheduler threading.RLock, fsync the temp file and parent directory before os.replace, and restore tzinfo using zoneinfo on load.",
+      "response_time_seconds": 1300,
+      "pdf_link": "https://drive.google.com/open?id=10FPfwK4yb5ATtYi6WeJLTwebfKUlN73T&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1wG9sqEpLXQUHJvFNMZfupNMQPu22jXNm&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is safer for production due to conservative, portable changes, reentrancy guards, and graceful handling of missing directory fsync. Both models implement threading, persistence, and tzinfo fixes, but share the same fsync ordering flaw. Model A avoids hard failures and minimizes DST issues by restoring tzinfo without risky heuristics. Model B adds normalization that risks incorrect time handling and fails on unsupported fsync, making it less robust and less reliable for deployment."
+    },
+    {
+      "prompt": "In schedule.py, fix persist atomicity: after flushing and fsyncing the temp file, os.replace to the final path, then open and fsync the parent directory; ensure all file descriptors are closed.",
+      "response_time_seconds": 990,
+      "pdf_link": "https://drive.google.com/open?id=1Jvuap7_wWeM_B9tZRqRLsEYgXIbbFgIB&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=11iIybRSC27zv3ln0ZEZwUldO2BGq2eN9&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A and Model B share the same core implementation but differ in validation strength. Model A rigorously follows the durable write sequence, includes stronger checks like atomicity probes, concurrency tests, and FD leak detection, and highlights hardening steps such as exception chaining and O_DIRECTORY use. Model B is functionally correct but relies on weaker validation, lacks FD leak checks, and shows more concurrency flakiness. Overall, Model A is more production ready, while Model B appears less reliable."
+    },
+    {
+      "prompt": "In schedule.py, open the parent directory with os.open(dir, os.O_RDONLY | getattr(os,'O_DIRECTORY',0) | getattr(os,'O_CLOEXEC',0)) before fsync to prevent symlink traversal; ensure dir_fd is closed.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/open?id=1rF1lZEYjPwUbK608HzxBCmPKs3Qyn6mZ&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1H89w-lDEqCEns9LaKwqpxMb2ar9WMJsy&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A provides higher technical fidelity, safer deployment, and clearer risk disclosure. It handles directory syncing correctly, avoids misleading claims about symlink traversal, and uses platform nuanced reasoning, reducing brittleness. Its approach aligns with atomic write design and documents compatibility tradeoffs. Model B uses a similar syscall sequence but relies on incorrect assumptions, overstates security benefits of O_DIRECTORY, and depends on environment sensitive tests. This leads to weaker rigor, misleading guidance, and reduced production readiness."
+    }
+  ]
+}
