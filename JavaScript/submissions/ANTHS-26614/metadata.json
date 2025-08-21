@@ -1,0 +1,100 @@
+{
+    "hfi_id": "46f73239-d64d-4bee-b8fd-fe3b282051f2",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "ddcb32358d48c5cefd5c2131f0f91a8b61b6551a",
+    "jira": "ANTHS-26614",
+    "root_gdrive": "https://drive.google.com/drive/folders/1st5V9GGOawkJnfHLjweeEXLTSN5x9R9B?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1_xc5weDNkLlBpxlKONVmiVPLNDaqPeFn/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model pre-transcodes to a constant bitrate MP3 and caches by extractor id and bitrate which is deterministic.\n It serves exact byte ranges with correct Content Length and Content Range and returns 416 for invalid requests.\n It supports both GET and HEAD with appropriate headers.\n It cancels ffmpeg when the client disconnects which prevents resource leaks.\n It implements LRU cleanup and cleans orphaned files and does not add third-party dependencies.",
+        "cons": "The model edits parse env and adds extra files which exceeds the requested file scope.\n It has no Cache Control or ETag headers which reduces client caching effectiveness.\n It marks _performLRUCleanup as async without awaits.\n It fixes softTargetSize at construction and can drift if limits change at runtime."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/graham-walker/youtube-dl-react-viewer",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Reimplement audio-only streaming on the backend in routes/transcode.route.js by pre-transcoding to a cached constant bitrate MP3 on the first request and serving exact RFC 7233 byte ranges with correct Content-Length and Content-Range. Add a tiny lock and LRU cleanup in utilities/transcode-cache.utility.js to prevent duplicate work and manage cache size, validate and bound bitrate in schemas/transcode.schema.js, support both GET and HEAD, cancel ffmpeg on client abort, return 416 for invalid ranges, and keep code changes strictly limited to these backend files. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1dx5wiGkZ58rl03UL7ILs7eGcrVlt216I/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1rlRqQW_x3TJDGADrG9M77nY-2c_D8r2z?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better because it implements a correct single-range RFC 7233 flow with explicit 416 handling, clean CBR pre-transcode to disk, safer cancellation of ffmpeg on client abort, and a cache keyed by extractor, ID, and bitrate without introducing new dependencies. Model B’s cancellation path is buggy since it decorates the resolve function rather than the returned promise, later reads transcodePromise.ffmpegProcess, relies on fs-extra which expands scope, and uses a cache key based on videoPath that is weaker and environment-dependent. However, Model A busy-waits with setInterval during lock contention, silently clamps invalid non-integer bitrate values instead of returning a clear 400 with documented ranges, and performs nondeterministic LRU cleanup that can race under concurrency and evict locked entries due to the absence of a short-lived mutex and ordered eviction."
+        },
+        {
+            "prompt": "Replace setInterval polling during lock contention with a promise based wait in the cache utility so waiting requests await a single resolver and do not busy poll.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1GppAAputowth3l9rKYiwa91Zww2IcCc3/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1FQW__pNf43PStbZNyRB8HFJ6LoDHHa4m?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it implements one shared promise per cache key through pendingTranscodes, resolves or rejects it in releaseLock, and the route awaits that single resolver which exactly matches the requirement to avoid busy polling. Model B stops polling but uses a per request waiters array and never wires cancelWaiting from the route, which is workable yet less aligned with the single resolver requirement and leaves cleanup paths unused."
+        },
+        {
+            "prompt": "Change validateBitrate to reject out of range or non integer inputs with a clear error and remove silent clamping. In the route, parse req.query.bitrate to an integer, call validateBitrate, and if invalid return 400 with a compact JSON body that includes the accepted range and the default value that would be used in absence of the parameter. Add short JSDoc in schemas/transcode.schema.js documenting the accepted values.",
+            "response_time_seconds": 840,
+            "pdf_link": "https://drive.google.com/file/d/1RNHYeRq6BvRGO2SoR9MDUCmBvE2R6ASa/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1-pkeYl4x8aZCBDysuQa3qD4pUBNx_OqA?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A better matches the spec by removing silent clamping, keeping validation non throwing with a compact and predictable error shape, and exporting clear constants that the route reuses. Model B works but adds an extra message field, relies on exceptions with try catch, and encodes the accepted range as a string which is less structured for clients."
+        },
+        {
+            "prompt": "Make LRU cleanup deterministic and safe under concurrency. When eviction runs, skip entries that currently have locks, sort by lastAccessed, and remove in order until you reach a soft target such as ninety percent of the limit. Hold a short lived mutex around eviction to prevent multiple concurrent cleanups.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1_6H1JIs_j5TQ6Vo9Q0tLOO-CjQCA9w6e/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ViE0TiV_XSUbSSSZMw5Wcs0GciQifjqM?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it guards eviction with a single cleanup mutex, skips locked entries, sorts by lastAccessed, and evicts to a fixed soft target while also updating stats and docs; its cleanup is marked async without awaits, and it duplicates delete logic via remove. Model B nicely factors deletion into _removeEntry and surfaces pendingTranscodes, but it leaves documentation stale and uses a single generic rejection reason that can misstate why an entry was removed."
+        }
+    ]
+}
