@@ -1,0 +1,119 @@
+{
+  "hfi_id": "e373228d-f04d-4325-b492-751944189eaa",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5d7bc73b74836b9c6586bacc6f84141349ae15e1",
+  "jira": "ANTHS-26208",
+  "root_gdrive": "https://drive.google.com/drive/folders/1kXSPmrzVBROzD79lw3sXAWn0tKgw8BEq",
+  "final_codebase_link": "https://drive.google.com/file/d/1eS8COflWWkMN4TYDut9UVipxRD6rbmmp/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "Model A aligned closely with the spec by precomputing _search_blob and _search_tokens in __post_init__, routing edits through _rebuild_indexes, and shifting __contains__ to an O(n) blob check with frozen-field handling. Model B proved more stable in execution, failing only a couple of assertions and avoiding the widespread missing-API and import errors that blocked Model A",
+    "cons": "Both models failed on multi-word membership checks, where token separation was mishandled. Model A also broke broadly due to missing helpers and miswired imports, preventing tests from running. Model B, while more runnable, left search logic looser across field joins, causing false positives and less precise results."
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/davep/braindrop",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Avoid repeated lowercasing in search. Precompute self._search_blob in __post_init__ as one .casefold() string that concatenates searchable fields plus a #tag joined string. Also build search_tokens once. Add a private _rebuild_indexes() that recomputes both after any edit. Rewrite __contains__ and matches to consult _search_blob for O(n) containment with minimal allocations. Route all mutating setters through _rebuild_indexes().",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1pDJwZiasuNmT73hUmuYG4wpDqNyaDIoS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18BecSaKt8dL0AzmOPNsV-78dTvq33wzz?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 0
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A was better. It precomputed _search_blob and _search_tokens in __post_init__, used object.__setattr__ for frozen fields, routed edits through _rebuild_indexes, and shifted __contains__ to a single O(n) blob check. Model B still described per-query lowercasing and left cross-field join rules less precise."
+    },
+    {
+      "prompt": "Check None or missing fields, very long text, and Unicode quirks in .casefold() such as Turkish i. Normalize whitespace, collapse repeated spaces, and ensure #tag joining handles spaces in tags. Confirm updates when tags change, when fields are set to empty strings, and when edits bypass setters. Return the full implementation for local testing",
+      "response_time_seconds": 460,
+      "pdf_link": "https://drive.google.com/file/d/1x38Fx9TQa5E8Cjoq_-2wDFe3Yc9WMMkA/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1JuZCCRMiFN5FLsVTUXb6gqmQH8wNMg3m?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A failed widely. Missing APIs and tag helpers caused AttributeError on is_brand_new, is_unsorted, tags_to_string, and string_to_*, so tests could not run. Model B only failed two assertions because __contains__ matched across field joins, so phrases like “tag1 tag2” falsely matched."
+    },
+    {
+      "prompt": "Write tests for initial _search_blob contains title, excerpt, url, domain, author, and #tag forms. Verify __contains__ and matches return identical results to legacy logic but with casefolded queries. Assert _rebuild_indexes() runs on field and tag updates. Cover Unicode casefold, diacritics, and mixed case. Include zero length fields, empty tag lists, and very large inputs as performance smoke tests. Ensure tokens and blob stay consistent. Provide tests in the tests folder and return full codebase ",
+      "response_time_seconds": 410,
+      "pdf_link": "https://drive.google.com/file/d/1-TiwTwwUuEGLqRzqoQXEGL0Y9PAuaJ_W/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1lDERI5r82nQniMRJNgqHR_89NPJ9jcFP?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 0,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A was stronger. It attempted the requested coverage but used incorrect import paths and project layout. Model B shipped no tests, so nothing could run. With corrected imports and placement under tests/, Model A’s approach should satisfy the search-index requirements and parity with legacy logic."
+    },
+    {
+      "prompt": "Produce a .tar.gz that fixes Model A’s test imports and layout. Place tests in tests/ together with previous tests files and import the module correcty, Ensure that all new test cases created pass",
+      "response_time_seconds": 580,
+      "pdf_link": "",
+      "output_files_link": "https://drive.google.com/drive/folders/1WNlvMVnO734_mJYWhdcYbmbjSV26mRmP?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Model B was better. Although it had two logic errors in contains behavior, it passed significantly more tests and avoided the performance regression that caused Model A’s failure."
+    },
+    {
+      "prompt": "Provide a .tar.gz with the refactor, tests, and docs. Include a migration note listing searchable fields, the #tag policy, and how _rebuild_indexes() is invoked. Add examples for __contains__ and matches with Unicode queries.  Ensure that the codebase is production-ready and all coding style matches the previous codebase.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/16z85kcxsGA_VwuLK1K7qIUEYhjKC6-3v/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/12TVwnjW6w3gZ9BbrRJhTDWLEUtOs1FU3?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed the same two contains tests, where multi-word tag inputs incorrectly returned True. The failure came from search logic that did not properly separate tokens, causing unexpected membership matches."
+    }
+  ]
+}
