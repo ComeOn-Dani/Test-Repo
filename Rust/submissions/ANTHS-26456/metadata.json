@@ -1,0 +1,119 @@
+{
+  "hfi_id": "693f70f8-883e-4e61-9b50-7d409c34816f",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "693f70f8-883e-4e61-9b50-7d409c34816f",
+  "jira": "ANTHS-26456",
+  "root_gdrive": "https://drive.google.com/drive/folders/179mE8JuHEs0uh4nW7ZvyDEWNXtktr2H9?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1rhXfM-MH5hxjiQE-frLF3SMHTTtIFKS9/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_implementation",
+  "repo": {
+    "repo_link": "https://github.com/mlua-rs/mlua",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "The model shows strong problem-solving intent and decent domain alignment. It consistently mapped the tracing brief to appropriate hotspots (e.g., function.rs, state.rs, chunk.rs, memory.rs, thread.rs) and respected near-zero-overhead guards with #[cfg(feature=\"tracing\")]. It eventually closed the “pcall” gap by instrumenting the correct Rust surfaces (safe_pcall/safe_xpcall) and, at its best, integrated changes with minimal blast radius while adding useful collateral (example, docs, targeted tests/bench/CI) to validate overhead and naming consistency.",
+    "cons": "Execution quality was uneven. It frequently missed strict output formats, produced  issues, and sometimes failed to resolve Rust errors (or introduced regressions like stripping tracing). Diffs and file audits were occasionally contradictory, with sporadic confusion around Lua::eval (actually on Chunk) and Function::pcall. It also overlooked hygiene (e.g., bundling .git/, not enforcing a single Lua backend), and certain claims read as unverified or speculative, undermining trust in the reported changes."
+  },
+  "prompts": [
+    {
+      "prompt": "There is little visibility into what happens at the Rust ↔ Lua boundary. Adding structured tracing will\nimprove observability.\nAdd an optional tracing feature flag in Cargo.toml.\nInstrument:\nFunction calls in src/function.rs (Function::call, Function::pcall).\nState transitions in src/state.rs (Lua::load, Lua::eval, Lua::gc_collect).\nMemory events in src/memory.rs.\nAsync task lifecycle in src/thread.rs.\nProvide an example at examples/tracing.rs.\nComplexity: Tracing must add near-zero overhead when disabled, requiring #[cfg(feature = \"tracing\")]\nguards around spans.\nAfter modifying the codebase, provide a .tar archive with all changes integrated.\nCommit changes at logical points for a clear version history.\nDelete the target directory before creating the archive to avoid large binaries inflating the size.\nDo not delete the .git directory; just removing /target is enough to manage archive size.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1v-vGEexnYVkVSQMLj5gzbPwS1YIk3Y9a/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1AzGXTNNxg3WEYfzQM92LqzFPjDuXiFk0?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A’s updated codebase introduces a tracing feature flag, integrates spans across function.rs, state.rs, memory.rs, thread.rs, and chunk.rs, and includes both examples/tracing.rs and docs/tracing.md. All tracing is properly feature-gated to ensure zero overhead when disabled. The implementation fulfills the prompt, with the exception of pcall tracing, which was not added since that method does not exist in the API."
+    },
+    {
+      "prompt": "Add tracing instrumentation for Lua’s protected call paths. Specifically, in src/util/mod.rs, instrument safe_pcall and safe_xpcall with #[cfg(feature = \"tracing\")] spans. Capture structured fields such as function name, argument count, success/failure, and error details. Ensure naming is consistent with Function::call spans. Update examples/tracing.rs to include a protected call demonstration.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1q9p_MDHvjaj98NkuiRLM57SJtylIzCvl/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1jYFsXgw_KKg18QstQWHZ-dHdgMBp7O1u?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 7,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B’s update adds feature-gated tracing to protected calls by instrumenting safe_pcall/safe_xpcall and internal protected closures, expands examples/tracing.rs to cover pcall/xpcall, and updates the documentation. This addresses the only missing item from the original tracing prompt. All spans are kept under #[cfg(feature = \"tracing\")] for near-zero overhead, and no unnecessary files were introduced."
+    },
+    {
+      "prompt": "Add a tiny CI check/bench to verify “near‑zero overhead” remains true with --no-default-features (e.g., compile‑time size and a quick call/GC loop). Normalize span names/fields across modules (lua_protected_call, lua_gc_collect, lua_chunk_eval, etc.), and document where eval is implemented (Chunk, not Lua) for clarity in docs/tracing.md.",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1VuRvKoV4c2pJCZBcFT2uw5DzEMU9ZT3N/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1QVbb8hphD1ue4_TMoZT6ZUHmEXUflwZO?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models failed to follow the prompt. Model A in particular regresses: it removes the tracing feature entirely, strips spans from function.rs, state.rs, chunk.rs, memory.rs, and thread.rs, and deletes both examples/tracing.rs and docs/tracing.md. No protected-call tracing was introduced. This directly contradicts the requirement to add feature-gated tracing with an example, reducing observability instead of enhancing it."
+    },
+    {
+      "prompt": "Reintroduce an optional tracing feature in Cargo.toml and add tracing (optional) plus tracing-subscriber as dev-dep. Restore instrumentation guarded by #[cfg(feature = \"tracing\")] in:\n\nsrc/function.rs: Function::call (and async variants).\n\nsrc/state.rs: Lua::load, Lua::gc_collect (note: eval lives in src/chunk.rs).\n\nsrc/chunk.rs: Chunk::exec/eval (+ async where present).\n\nsrc/memory.rs: alloc/free/realloc events.\n\nsrc/thread.rs: resume, into_async, async polling.\nAlso add an example at examples/tracing.rs showing function calls, load/eval/exec, GC collect, memory activity, and async lifecycle. Ensure spans compile out with --no-default-features for near-zero overhead.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1EVgpZ3ikw2RuUdFgv6LiM9p5WhIP_SfW/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/12SrrLDlak-c0vQU99-ZMnF8g1jFjxwkn?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models failed to follow the prompt, though Model A performed slightly better. The updated repo actually regresses: it removes the tracing feature, strips spans from function.rs, state.rs, chunk.rs, memory.rs, and thread.rs, and deletes both examples/tracing.rs and docs/tracing.md. No protected-call tracing was added. Instead of meeting the requirement to introduce feature-gated tracing and an example, the changes reduce observability rather than improve it."
+    },
+    {
+      "prompt": "Reintroduce a feature-gated tracing implementation:\n\nIn Cargo.toml:\n\nfeatures.tracing = [\"dep:tracing\"]\n\ntracing = { version = \"0.1\", optional = true }\n\ndev-dependencies: tracing = \"0.1\", tracing-subscriber = \"0.3\"\n\nRestore instrumentation with #[cfg(feature = \"tracing\")] in:\n\nsrc/function.rs: Function::call (+ async variants).\n\nsrc/state.rs: Lua::load, Lua::gc_collect.\n\nsrc/chunk.rs: Chunk::exec / Chunk::eval (+ async).\n\nsrc/memory.rs: alloc/free/realloc.\n\nsrc/thread.rs: resume, into_async, async poll.\n\nAdd protected-call spans in src/util/mod.rs for safe_pcall and safe_xpcall (structured fields: arg count, success/failure, error message/type).\n\nRestore examples/tracing.rs demonstrating function calls, load/eval/exec, GC, memory activity, async lifecycle, and a protected call; gate it with required-features = [\"tracing\", \"<one backend>\"].\n\nEnsure near-zero overhead when disabled by guarding all imports/spans with #[cfg(feature = \"tracing\")].\n\nBuild with exactly one Lua backend (e.g., cargo build --no-default-features --features \"lua54,tracing\").",
+      "response_time_seconds": 1140,
+      "pdf_link": "https://drive.google.com/file/d/1tCx4lSJ65pi5rw1lQcw4_nxTfanmkA7h/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/166hioobPOzgvLetTmtA_LrNI7yQRrgYq?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models followed the prompt and produced positive outputs, with their implementations being nearly identical in results."
+    }
+  ]
+}
