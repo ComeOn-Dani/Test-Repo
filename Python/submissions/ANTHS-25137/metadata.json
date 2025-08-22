@@ -1,0 +1,119 @@
+{
+    "hfi_id": "88589364-58c1-490a-bbd0-6e4d38761624",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "712aa449042e5f9cc66277eeb68fa18b5a0c7d57",
+    "jira": "ANTHS-25137",
+    "root_gdrive": "https://drive.google.com/drive/folders/1B2kKlK4FncXsoxbbe37FPvOfZd0Xz00R?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1gnw6bshD2-oendBRlE1sQwsVK1oLatJx/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Preserves exact file content by storing raw lines and using a separate index for lookups, avoiding accidental reformatting. Uses a safe two-step update_path() and keeps all rules and notifications unchanged for reliability and compatibility.",
+        "cons": "More complex design uses extra memory to store both raw lines and an index. Slightly slower with large files, and future changes must carefully keep raw data and index aligned."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/ranger/ranger",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor ranger/container/tags.py without changing any behavior or on-disk format. Introduce helpers like _normalize_filename(), _is_allowed_tag(), _parse_line(), _compile_line(), and _apply_and_persist(mutate_fn); keep the existing realpath(abspath(expanduser())) semantics and fm.notify text. Rewrite update_path() to iterate over list(self.tags.items()) and apply changes afterward, and centralize ALLOWED_KEYS/default_tag handling. Add full type hints and concise docstrings while keeping public methods and outcomes identical.",
+            "response_time_seconds": 454,
+            "pdf_link": "https://drive.google.com/file/d/1DKg-CR6ptIBJGkt12FYRhFak8UjRYxgf/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1HpnBiJFG6ySoXNavdPnqdeMdYBGGr7_v?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 7,
+                "review_readiness": 7  
+            },
+            "level_of_correctness": 1,           
+            "comment": "Model B is best. It keeps behavior identical to upstream and proves it with side-by-side tests (original vs refactor) covering I/O format, update_path, edge cases, and TagsDummy.Implements the requested helpers, centralizes default/ALLOWED_KEYS handling, uses list(self.tags.items()) with apply-after semantics, and preserves fm.notify—all with full type hints and concise docs.Model A is worst. It only partially aligns with the brief: it uses list(self.tags.items()), but the outcome is different; compliance with helper functions/types is unclear and overshadowed by the behavior change."
+        },
+        {
+            "prompt": "Refactor the code so that every path is normalized using _normalize_filename().This function must always apply realpath(abspath(expanduser())) exactly, without shortcuts.Make sure normalization happens consistently when paths are added, read, or written.",
+            "response_time_seconds": 286,
+            "pdf_link": "https://drive.google.com/file/d/1pW-JGzRP8cayrCZOb6WP45WjI4f1orju/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1sBZmeMrLIv3jd6tAJ9vyZId1fy71t7jj?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is best. It focuses on behavior preservation by running side-by-side tests between the original and refactored code, showing that normalization adds consistency without breaking compatibility. It validates file format, edge cases, and API parity, making it stronger for regression safety. Model A builds a very detailed, standalone test suite for normalization, covering symlinks, tilde-expansion, file I/O, and update-path scenarios. It proves normalization consistency thoroughly, though it focuses only on the refactored code without direct comparison to the original."
+        },
+        {
+            "prompt": "Update _apply_and_persist() so that it always calls sync() first.Then apply the mutation function, and only call dump() if any changes were actually made.Keep the fm.notify messages exactly the same in text and severity as before.",
+            "response_time_seconds": 348,
+            "pdf_link": "https://drive.google.com/file/d/1svtm1QspYrmq-OqQbqpCKA5U30cg-tPH/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1fEu7SzV5DCNTHJuGZgb20fXwMAB07MPS?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 5,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is best. It implements the required change: _apply_and_persist() calls sync() first and dump() only on real changes, keeping fm.notify identical; adds parity/efficiency tests.Model B is worst. It provides thorough tests and validates fm.notify paths, but never shows the actual _apply_and_persist() code change, so it misses the core requirement."
+        },
+        {
+            "prompt": "Rewrite update_path() to strictly follow a two-phase process:first iterate over list(self.tags.items()) to collect updates, then apply them afterward.Add extra tests to cover whitespace/blank lines, old-style default-tag lines, and disallowed tags,ensuring the file format is still byte-for-byte identical to the original.",
+            "response_time_seconds": 324,
+            "pdf_link": "https://drive.google.com/file/d/1e4eO1zOSZEIEVId-SMR2ySo6x-Btcuqm/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1lVsvUsWVCeMP_U2kyl7NmQSo9oLzlipg?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": 2,
+                "documentation": 1,
+                "review_readiness": 2
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better. It provides tests (including whitespace/old-style/disallowed tags) and a strict two-phase update_path approach; surfaces the original dict-mutation bug. But, it relaxes the ‘byte-for-byte identical’ check and still normalizes some disallowed-tag lines, causing format drift.Model B is clear, focused demo of the two-phase fix with a good explanation of why it works. But it omits the required extra tests and doesn’t actually verify byte-for-byte identity, so it doesn’t fully satisfy the prompt."
+        },
+        {
+            "prompt": "Update tags.py to keep the file bytes exactly the same. In _parse/_compile, don’t normalize disallowed tag: lines or blank/whitespace lines—store and write them raw; use a separate normalized index only for lookups/updates. Keep ALLOWED_KEYS and all fm.notify texts unchanged, and keep update_path() two-phase.",
+            "response_time_seconds": 415,
+            "pdf_link": "https://drive.google.com/file/d/1aYsOVLgJbvvY56qYCI5eXHGCsCUVfLNE/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1QUduGi4n_sPPm375A7P89nXpf5a2MVbW?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 5,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is best. It implements a dual-storage design (raw lines + normalized index) and a format-preserving _compile, handles disallowed/whitespace lines correctly, and keeps update_path() two-phase. Thorough, byte-stable, and production-ready.Model B fixes fm inheritance and claims full byte preservation, but its shown _compile logic primarily rewrites raw lines and is lighter on how updates mutate raw lines; good robustness tweak, yet architecture is less clearly complete than A."
+        }
+    ]
+}
