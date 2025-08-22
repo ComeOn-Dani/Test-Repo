@@ -1,0 +1,100 @@
+{
+  "hfi_id": "ee3b64c4-4397-443d-a498-0a32adeeab00",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "739d370a809878e45021f6de21b32a0dba4520de",
+  "jira": "ANTHS-24239",
+  "root_gdrive": "https://drive.google.com/drive/folders/1NzQ9yVLxV_KHHz-ENCmu7qWhhg9-ljxh?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/drive/folders/1-QMfdCjFGlyMhey-bQAORTrcycsgcOsQ?usp=drive_link",
+  "worker_id": "sourabh.e@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_implementation",
+  "repo": {
+    "repo_link": "https://github.com/Amanieu/parking_lot",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "Adds try_lock_for_duration to Mutex<T>, improving ergonomics over try_lock_until by avoiding manual Instant calculations.\nProvides demonstration code in examples/try_lock_for_duration.rs with clear success/timeout usage patterns, making the API easier to understand in practice.\nIntroduces an additional test file tests/test_mutex_methods.rs, which validates both existing try_lock_for and the new try_lock_for_duration. This strengthens coverage and prevents regressions.\nDocumentation and printed output in examples are cleaner and more user-friendly in Model B, highlighting intended scenarios with good clarity.\nCommit history is logically structured and .git history preserved as requested.",
+    "cons": "try_lock_for_duration implementation does not consistently delegate to try_lock_until(Instant::now() + duration). In some variants, overflow handling via checked_add was dropped, which can lead to panic on very large durations.\nPlacement of the method was inconsistent: one version introduced a MutexExt trait (idiomatic, documented, safer), while another removed the trait entirely, reducing modularity and extensibility.\nExample code mixes arbitrary sleeps with hard-coded timeouts, which can lead to flaky behavior under load or on slower systems.\nError handling is minimal—edge cases like overflow or lock contention timing are not well covered.\nDocumentation is inconsistent between variants: Model A provided richer doc comments in code, while Model B stripped these in favor of simpler inline explanations."
+  },
+  "prompts": [
+    {
+      "prompt": "Add try_lock_for_duration to Mutex<T>\n\nBackground:\nMutex<T> currently provides try_lock_until, requiring manual Instant calculation. A duration-based method improves usability and consistency.\n\nRequirements:\n\nImplement Mutex<T>::try_lock_for_duration(duration: Duration).\n\nInternally delegate to try_lock_until(Instant::now() + duration).\n\nMaintain existing locking semantics and safety.\n\nAcceptance Criteria:\n\nNew method compiles and is available on Mutex<T>.\n\nPackaging Instructions:\n\nProvide a downloadable .tar archive with all modifications.\n\nCommit changes at logical points for clear history.\n\nDelete /target before packaging (avoid large build artifacts).\n\nPreserve .git history.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1zeUYrtR1Ic9rnl6-0L6OHMFsVL6eOp0N/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1SGNJNfSbK4SIGJAVWflVzAApVj1Bonyo?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is stronger overall. It adds richer demonstration code in examples/try_lock_for_duration.rs, with clearer output messages and multiple success/failure paths. It also contributes an extra test (tests/test_mutex_methods.rs) that validates both the old try_lock_for and the new try_lock_for_duration, which improves coverage. While Model A is slightly leaner and simpler (lower surface area for bugs), Model B’s code is more feature-complete, closer to Rust best practices (clearer logging, better separation of responsibilities, added validation).\n"
+    },
+    {
+      "prompt": "try_lock_for_duration is not implemented correctly because it directly redefines lock logic instead of delegating to the already existing try_lock_until(Instant::now() + duration). Update the implementation to use try_lock_until to maintain consistent semantics.\nPackaging Instructions:\nProvide a downloadable .tar archive with all modifications.\nCommit changes at logical points for clear history.\nDelete /target before packaging (avoid large build artifacts).\nPreserve .git history.\n",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1K5H9ktXpTR0YxLGh-tDRuk_ciIsToPUX/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Ui6E8pmEPu3_uaHz_eCzIDIlpoyc6Kff?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 4,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is the safer and more correct implementation because it avoids panics by using checked_add when computing deadlines for try_lock_until. Model B is slightly cleaner in readability and adds better doc comments, but it introduces a correctness issue by dropping overflow handling. For Rust’s safety-first philosophy and feature completeness, Model A is preferred."
+    },
+    {
+      "prompt": "The try_lock_for_duration function is incorrectly placed with inconsistent visibility in the trait definition and implementation. Ensure it is only added to the public API in the correct Mutex/RwLock implementations, not as an extra declaration in the trait without proper backing.\nPackaging Instructions:\nProvide a downloadable .tar archive with all modifications.\nCommit changes at logical points for clear history.\nDelete /target before packaging (avoid large build artifacts).\nPreserve .git history.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1v6ahUB8Kzi-hQ89AsvAi74WBi9pM1NG2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_zO6XwiCOXsVHHKFLHHEMfutNKE6MgA8?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is clearly preferred. It provides a safe, well-documented extension trait (MutexExt) with overflow handling, making it both correct and idiomatic. Model B simplifies too aggressively by removing the trait and documentation, which weakens both robustness and usability. From a Rust perspective, Model A aligns better with trait-based API design and safety guarantees.\n"
+    },
+    {
+      "prompt": "The example in examples/try_lock_for_duration.rs is incorrect because it mixes arbitrary sleeps with hard-coded timeouts, which can lead to flaky demonstration output. Simplify the example to reliably demonstrate timeout and success cases without depending on race conditions.\nPackaging Instructions:\nProvide a downloadable .tar archive with all modifications.\nCommit changes at logical points for clear history.\nDelete /target before packaging (avoid large build artifacts).\nPreserve .git history.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1NUKnZ_ob3n_00ed2lZ0sGXBknv5P5TYK/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1p92WvQKVWeTu4wHiUIQjZOP36H-bRq-m?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is slightly preferred. It structures its example code into clearer, more practical demonstrations with concise function naming and better narrative clarity. Model A has stronger diagnostic details (elapsed timings, stricter checks), which are valuable for testing, but its verbosity makes it less user-friendly. Overall, Model B’s approach aligns better with Rust’s emphasis on clarity and practical usability of examples."
+    }
+  ]
+}
