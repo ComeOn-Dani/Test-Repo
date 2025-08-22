@@ -1,0 +1,100 @@
+{
+  "hfi_id": "6d442d43-a446-4016-8a0b-e04168795fc4",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "5e83917c832881569c52f1118c7beea3f12ac12f",
+  "jira": "ANTHS-26254",
+  "root_gdrive": "https://drive.google.com/drive/folders/1VSxzpM2GBV2Y14GogZsrXDgh1zc_s4u6",
+  "final_codebase_link": "https://drive.google.com/file/d/1fMdlC7yAchzd9huW8Y1wonjUTdh9Q0js/view?usp=drive_link",
+  "usecase": "feature_extension ",
+  "final_comment": {
+        "pros": "Correct WebCrypto → Node fallback with deterministic lowercase hex, RFC2397-compliant Data-URI handling for text & binary with stable parameters, Comprehensive tests: known hash vectors, round-trips, and fallback verification",
+        "cons": "index.d.ts keeps Value = Uint8Array | string (null/undefined not in the alias), Adds an extra instance fromDataUri (not requested), slightly muddying API surface, Minimal human-readable documentation beyond tests"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+ "repo": {
+    "repo_link": "https://github.com/vfile/vfile",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add lib/hash.js with an async digest(value, algorithm) that uses crypto.subtle.digest when available and falls back to Node’s createHash, always returning lowercase hex; create lib/data-uri.js with toDataUri and fromDataUri to round-trip UTF-8 strings and binary values per RFC2397 with deterministic parameters and base64 handling; update lib/index.js to extend VFile with checksum, toDataUri, and static fromDataUri methods delegating to these helpers while keeping exports untouched; modify index.d.ts to declare these new methods and accept string, Uint8Array, null, or undefined as value; and append tests in test.js that confirm checksum vectors for “abc” with SHA-1/256/512, ensure Data URI round-trips work for text and binary, and validate both WebCrypto and Node fallback paths, outputting only the specified edited or new files.",
+      "response_time_seconds": 580,
+      "pdf_link": "https://drive.google.com/file/d/1l0CdeS-7TKnRMiUYtUnuViOUxBU7vQiJ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1C_he2QNPktquBYTTV95-HSFhEGtxZwWB?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is complete and spec-compliant, correctly implementing digest with WebCrypto fallback, deterministic Data-URI handling per RFC2397, and extending VFile with checksum, toDataUri, and static fromDataUri, all fully tested across algorithms and round-trips. Its only minor issue is a slightly narrow Value type. Model B broadens Value but breaks the API shape by exporting fromDataUri incorrectly and includes truncated, non-executable code, making A the shippable, review-ready choice"
+    },
+	{
+      "prompt": "Update index.d.ts so all value params in checksum/toDataUri accept string | Uint8Array | null | undefined with accurate return types; remove any instance-level fromDataUri and expose only VFile.fromDataUri as a static; keep public exports untouched; in lib/index.js make checksum/toDataUri gracefully return undefined for null/undefined and delegate to helpers otherwise; add overloads for algorithm strings ('sha1' | 'sha256' | 'sha512'); ensure named/default exports remain exactly as before. Do not include node modules in downloadable files.",
+      "response_time_seconds": 380,
+      "pdf_link": "https://drive.google.com/file/d/15-TfQLesZR1WR9fJ3uU4KMQI-QFl0PiG/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Vmv-iaIFx09T9zIjtnyXJXHbQsxXG5F9?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is safer and production-ready, keeping stable exports via lib/index.js and needing only a small type tweak to include null | undefined plus overloads for digest algorithms, while retaining the correct static VFile.fromDataUri. Model B already widens types but breaks the interface by exporting a free function instead of the static method and has incomplete code/tests, making it riskier to ship."
+    },
+	{
+      "prompt": "Extend test.js to table-drive null/undefined inputs (expect undefined), add Unicode text (emoji + RTL) and pure binary (0x00..0xFF) Data-URI round-trips, and verify deterministic RFC2397 params; explicitly mock globalThis.crypto.subtle to force WebCrypto and Node fallback paths; assert lowercase hex and exact SHA vectors for 'abc'; add error cases for malformed data URIs; set coverage gate to ≥95% and include CI-friendly deterministic mocks. . Do not include node modules in downloadable files.",
+      "response_time_seconds": 460,
+      "pdf_link": "https://drive.google.com/file/d/1qa3cbc--AjvkvjSjy4_Mo420q3nJliVg/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Dy-smWjrI0CjdDKQnCfAJ0vMjMF7ryyA?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is safer and faster to complete, already testing both crypto paths with mocked subtle, verifying known digests, and covering text/binary Data-URI round-trips. It only needs small additions like a table-driven null/undefined matrix, emoji/RTL cases, full 0x00–0xFF payload, malformed URIs, and a ≥95% CI coverage gate. Model B adds some negatives but relies on environment checks, lacks deterministic RFC2397 tests, and misses full input matrices, making A the clearer path to 100%."
+    },
+	{
+      "prompt": "Add README sections for API (VFile.checksum, VFile.toDataUri, VFile.fromDataUri), usage in Node and browsers, RFC2397 notes, and examples; wire CI to run lint/typecheck/tests on Node 18/20/22 with coverage gates; in package.json add dual ESM/CJS exports, “types”, sideEffects:false, files whitelist, and prepublishOnly to run build+tests; generate a small CHANGELOG and bump a minor version; run a smoke bundling check (esbuild/rollup) to prove treeshake and no polyfill warnings. . Do not include node modules in downloadable files.",
+      "response_time_seconds": 640,
+      "pdf_link": "https://drive.google.com/file/d/1RTFu6voZxKgReYdWrYBR855GJj5dTnwP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1jR46XFttBVGt2smhKADpAeNUDKS0Hkth?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is the safer, shippable choice, with precise exports for ESM/CJS, type support, sideEffects:false, and a files allow-list. Its CI enforces ≥95% coverage across Node 18/20/22, runs lint/typecheck/tests, and gates publishing via prepublishOnly. Docs clearly cover API, VFile.fromDataUri, RFC2397 rules, and examples, while a CHANGELOG and minor version bump add polish. A bundling smoke test ensures treeshaking and no polyfill warnings. Model B has good docs but weaker exports, no treeshake/polyfill check, and no coverage enforcement, making A the more complete, production-ready solution."
+    }
+  ]
+}
