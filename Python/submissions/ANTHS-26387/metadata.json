@@ -1,0 +1,119 @@
+{
+  "hfi_id": "e5da7066-cd3f-4f88-88fa-7c4079e65b39",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5d7bc73b74836b9c6586bacc6f84141349ae15e1",
+  "jira": "ANTHS-26387",
+  "root_gdrive": "https://drive.google.com/drive/folders/1IUmN2ckJh6PgUlJS7ZELQpCshYHyvNdV",
+  "final_codebase_link": "https://drive.google.com/file/d/1l65Drs2uXijTzDwxfjJW1kc9vCgq7vwR/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model A generally proved the stronger base. It correctly capped and parsed Retry-After, handled clock skew and cancellation, avoided retries on non-rewindable payloads, and limited its breakage to 14 clustered failures around timing tolerances and callback wiring. Model B did achieve a pass once with full transport-layer RateLimitPolicy features, showing coverage of sync/async flows, jitter, caps, and callbacks, which indicates its design was complete when runnable.",
+    "cons": "Both models stumbled on integration. Model A hit a SyntaxError in the test suite (jitter_factor duplication) and still failed key transport tests. Model B had deeper issues, retries on non-idempotent POSTs, buffering risks, and widespread module/import breakages which led to 46 failures. Neither fully satisfied the production-ready requirement, but Model B’s instability was broader."
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/davep/braindrop",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Generalize rate limit handling with a RateLimitPolicy used by all endpoints. Parse Retry-After as seconds or HTTP date, else compute exponential backoff with jitter. Expose on_throttle(delta_seconds, context) and a matching resume notification. Integrate at the transport layer so all requests respect pauses. Remove the negative count hack. Make backoff, caps, retryable statuses, and idempotency rules configurable. Support async and sync flows.",
+      "response_time_seconds": 820,
+      "pdf_link": "https://drive.google.com/file/d/1JnY4A-rtMkhBnS_ehXo95O45Tb9AdLfg/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1G-OpUyjYCAvoCnCRZBSKwfli7XEdao_o?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": -1,
+        "error_handling": 6,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B was better. It passed and addressed the request for a transport-layer RateLimitPolicy with Retry-After parsing, exponential backoff with jitter, configurable caps and idempotency rules, and throttle/resume callbacks across sync and async flows. Model A did not execute due to the circular import."
+    },
+    {
+      "prompt": "Handle invalid or huge Retry-After values, clock skew on date parsing, and zero or negative deltas. Define behavior for 429, 503, and network errors. Do not retry non idempotent requests unless explicitly allowed. Ensure payloads are rewindable before retry. Support cancellation during waits. Avoid thundering herd with jitter and caps. Make callbacks resilient to exceptions.",
+      "response_time_seconds": 400,
+      "pdf_link": "https://drive.google.com/file/d/1yFcApe6LVUxXD6iUT8tCwcVHy0UW-TY_/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18jhKQJks3QVJmAky7beoRP7qV_AYROGs?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 4,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A was better. It capped and parsed Retry-After, handled clock skew and nonpositive deltas, respected cancellation, and avoided retries when payloads were not rewindable. Model B covered transport details but retried POST on 429 by default and buffered bodies, which risked side effects. Both should default to no non-idempotent retries unless explicitly enabled."
+    },
+    {
+      "prompt": "Mock transport and time to test seconds and date Retry-After, missing header backoff, jitter bounds, and max retry caps. Verify no retry on non retryable codes, and optional retries for allowed non idempotent requests. Assert on_throttle receives correct delta_seconds and context and that resume is signaled. Test concurrent requests use independent jitter and respect semaphore limits. Confirm legacy negative count behavior is gone.",
+      "response_time_seconds": 380,
+      "pdf_link": "https://drive.google.com/file/d/19IiEEcr7oKj7xea1mfFYHQ1MkdcIisoe/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Qr2ZLMELW8heekCtZv-vPKASGZQU-9nD?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed. Model A hit a SyntaxError in test_rate_limit_comprehensive.py due to a repeated jitter_factor argument, stopping collection. Model B had ten integration failures: missing modules, unexpected server kwargs, unmocked HTTP yielding 401s, and legacy negative count tests failing."
+    },
+    {
+      "prompt": "Fix the errors currently occuring. Remove the duplicate jitter_factor argument and keep tests under tests/ to import the modules. Mock transport and time to cover Retry-After seconds, HTTP-date, and missing header backoff. Enforce jitter bounds and max-retry caps. Verify no retry on non-retryable codes and optional retries only when allowed for non-idempotent requests. Return a tar file for the project",
+      "response_time_seconds": 370,
+      "pdf_link": "https://drive.google.com/file/d/1Xgcc1QpcayC_b4fLfS_5TzmpxPZcrOCZ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1FdLSEhFtEYsKkq15rZzpBxJwW83VZHAT?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A was better. It had fewer failures and no missing policy module, so wiring was closer to expectations. Model B added module and import breakages on top of policy errors."
+    },
+    {
+      "prompt": "FIx all errors that's currently happening, Make invalid Retry-After yield None, clamp HTTP-date with skew tolerance, and enforce jitter bounds with a seeded RNG. Ensure that all tests failed and the project is production-ready provide a .tar.gz with the policy, transport wiring, tests, and docs. Include examples showing custom backoff, callback usage, and per endpoint overrides.",
+      "response_time_seconds": 423,
+      "pdf_link": "https://drive.google.com/file/d/1bV3-uj1-AkxW-BeRm-Fxu_zyhdnDHXj8/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1r3K5k11wqNklqVQCWnj1NEmei11svFEH?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 4,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A was better. While it still broke core transport integration, its failures were limited to 14 tests and clustered around timing tolerances and callback wiring. Model B failed far more broadly across 46 tests, showing deeper incompatibility with API, integration, and requirement suites."
+    }
+  ]
+}
