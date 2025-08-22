@@ -1,0 +1,81 @@
+{
+  "hfi_id": "ea1b2eaa-6934-4acc-a564-828b188bdd73",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "6e5fa16f94d0bf12ef416797cd2455dc5bfc1159",
+  "jira": "ANTHS-26358",
+  "root_gdrive": "https://drive.google.com/drive/folders/1_HajsR5BvQ1yUVHeYOEoQdV0bQdxd3cj?usp=drive_link",
+  "final_codebase_link": "",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "he implementation meets the prompt’s core semantics: select! probes receivers non-blocking first, collapses closed channels to None, and—when nothing is ready—blocks using shared Signal registration instead of busy-waiting. Model performance is strong on the hot path (zero allocations; MaybeUninit for stack-allocated signals) and correctness is reinforced by a final non-blocking probe after atomic registration to avoid races. It preserves fairness by integrating with the existing Signal wake logic, and cleanup paths deregister signals to remain cancellation-safe. Across the multi-turn conversation, the solution evolved coherently—first replacing the busy loop, then fixing closed-channel masking, and finally documenting error/priority semantics and fast vs slow paths. Tests and examples demonstrate both two- and three-receiver cases, with clear, Go-like syntax (var = recv(r)), and the macro obeys the “sync-only, no hidden allocations” constraint.",
+    "cons": "Performance under contention could still skew because the blocking path polls signals with fixed ordering, which may bias earlier receivers; there’s also some 2-vs-3 receiver code duplication that risks drift and makes maintenance harder compared to a variadic pattern. Fairness isn’t randomized or true round-robin, so long-running workloads may see starvation edge cases. The macro tops out at three receivers, limiting scalability; adding more arms requires more boilerplate. Documentation mentions zero allocations but doesn’t quantify wake/park costs or compare against manual try_recv loops, and examples omit stress/benchmarks. A few helpers remain unused, and the closed-channel priority logic is duplicated across patterns rather than centralized (e.g., a tri-state __select_try_recv). Finally, while the conversation converged on Signal-based blocking, earlier turns introduced alternate backoff approaches that could confuse history and should be pruned from the code comments."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/fereidani/kanal.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "B’s clean syntax/ergonomics with A’s fairness logic. Use B’s API surface—select! { v = recv(r1) => { … }, v2 = recv(r2) => { … }, default => { … } }—where each recv() yields Option<T> (Some(t) or None for closed), matching the prompt’s closed-as-ready rule and avoiding Result noise. Implement the engine as: (1) non-blocking probe of all receivers via try_recv(); if any ready, pick one using a rotating start index (thread-local counter) for fairness; (2) if none ready and default exists, run it; (3) else block fairly by registering a single stack-allocated Waiter with each receiver’s shared Signal (no hidden allocations), de-duplicating registrations and unregistering all on wake to avoid leaks/missed wakeups; (4) on wake, re-probe in the same round-robin order and execute the first ready branch. Macro expansion stays minimal—delegate to small internal helpers—so it’s sync-only, allocation-free, and preserves producer semantics (wakes exactly one waiter). Compared to Model A, this avoids the wrong syntax, Result ergonomics, busy-wait/sleep loops, and 2-receiver special-casing while keeping A’s fairness idea; compared to Model B, it adds the missing fairness, uses proper Signal registration instead of yield-based polling, and remains extensible to N receivers.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1kwIsiKL2-bOzorgeuzZCejchbAt-YbCT/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1gVHmVIPQfkpeV0WmqpucgsRBC9Jv01MQ",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "B’s clean syntax/ergonomics with A’s fairness logic. Use B’s API surface—select! { v = recv(r1) => { … }, v2 = recv(r2) => { … }, default => { … } }—where each recv() yields Option<T> (Some(t) or None for closed), matching the prompt’s closed-as-ready rule and avoiding Result noise. Implement the engine as: (1) non-blocking probe of all receivers via try_recv(); if any ready, pick one using a rotating start index (thread-local counter) for fairness; (2) if none ready and default exists, run it; (3) else block fairly by registering a single stack-allocated Waiter with each receiver’s shared Signal (no hidden allocations), de-duplicating registrations and unregistering all on wake to avoid leaks/missed wakeups; (4) on wake, re-probe in the same round-robin order and execute the first ready branch. Macro expansion stays minimal—delegate to small internal helpers—so it’s sync-only, allocation-free, and preserves producer semantics (wakes exactly one waiter). Compared to Model A, this avoids the wrong syntax, Result ergonomics, busy-wait/sleep loops, and 2-receiver special-casing while keeping A’s fairness idea; compared to Model B, it adds the missing fairness, uses proper Signal registration instead of yield-based polling, and remains extensible to N receivers."
+    },
+    {
+      "prompt": "In src/macros.rs, replace the busy-wait loop in the blocking path with proper shared Signal registration. Create a small internal helper (in src/lib.rs, e.g., __select_register_and_wait(&[&Receiver<_>])) that: (1) registers the current thread with each receiver’s Signal atomically, (2) performs a final nonblocking probe to avoid races, then (3) parks via the shared Signal until any receiver fires. On wake, deregister from all signals and return the ready receiver index.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1F2VOYhyUTWS7AbnzEWY-tM1SVYaNKP0N/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1UuHOWJELMU9mofYF2RCcQY0kEmaCdh34",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B, with one tweak—unify its arity-specific helpers into a single __select_register_and_wait(&[&Receiver<_>]) -> usize that registers all Signals, performs a final nonblocking probe, parks, and then deregisters via a drop guard. Why B wins: it actually replaces the busy-wait with shared Signal registration, does a post-registration probe to close the race, parks the thread until a wake, and cleans up registrations—matching the prompt’s core mechanics and avoiding CPU burn. What A did: it swapped the spin loop for an “intelligent backoff” (spin/yield/sleep), which still polls instead of registering with Signals, violating the requirement and risking higher latency and power use, unfairness under load, and missed wakeups. What B did: it wired a Signal-based path (round-robin ready check, registration, park, cleanup), but split it into __select_register_and_wait_2/3, which diverges from the prompt’s single slice helper and may introduce duplication; its use of wait_timeout should be replaced by a pure park to avoid time-based wake churn. Comparison: A is simpler but fundamentally wrong (no Signal, potential starvation, needless sleeps); B is architecturally correct (Signal, race-free final probe, deregistration), closer to fairness and no hidden allocations, and preserves producer semantics (wake exactly one)."
+    },
+    {
+      "prompt": "-In src/lib.rs, adjust the implementation of __select_try_recv so that a closed channel is not always treated as immediately ready. Change the match so that closed receivers do not mask other ready channels, but still eventually return None when no other channel can produce values. This keeps the select! behavior consistent with the intended semantics of treating closed channels as end-of-stream without breaking other branches.run cargo build and cargo test to see everything is fine and return the final codebase with no target file in it.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/194qGXldwJ1hwo98iTospvfm11EsKFLdk/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1qhW-Q3jsEHFKGyWXcP-g9xvsl6FvsbDN",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B. It gets closest to the prompt’s intent—prioritizing “data-ready” over “closed” in select!—and replaces busy-wait with signal-based wakeups, so no CPU spin and better fairness. Model A drifts from scope (macro rewrites/backoff loops) and re-introduces polling latency. B still isn’t perfect: it spreads priority logic across multiple macro variants/arity-specific helpers, which adds duplication and goes beyond the requested single‐point fix in src/lib.rs. Best next step: keep B’s semantics but localize the change by making __select_try_recv return a tri-state (Item/Empty/Closed) so closed never masks ready, leaving macros and sender/sync code untouched."
+    }
+  ]
+}
