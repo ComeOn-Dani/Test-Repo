@@ -1,0 +1,100 @@
+{
+  "hfi_id": "fe28916a-6832-4be1-858d-ddc56d0d1454",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "f99c0bf047873736005fe3ac02dffbbc98e74fa4",
+  "jira": "ANTHS-26481",
+  "root_gdrive": "https://drive.google.com/drive/folders/1hX8SFqvjNyZ0tfAN_ZU3dQWl6dV6dXoU?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/open?id=1ECOGgmeV9gNCCys13S3hwzaMshfpilna&usp=drive_copy",
+  "worker_id": "sourabh.e@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/kube-rs/kube",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "Correct atomic removal: Both versions ensure indexes and index_cache are cleared under lock, avoiding race conditions and ensuring consistent state.\nIdiomatic Rust usage: Model A in particular avoids redundant lookups by using remove().is_none(), making the code more efficient and concise.\nClear error handling: The addition of IndexError::NotFound ensures that invalid removals are properly surfaced to the caller.\nStricter test coverage: Model A adds a dedicated test verifying the failure case (remove_index on non-existent index), improving robustness.\nImproved documentation: Model B provides more polished and descriptive doc comments, explicitly tying removal to convenience index methods and clarifying expected error semantics.\nConcurrency awareness: Comments in both versions explain potential race conditions and why double locking is required, aligning with Rust’s safety model.\n",
+    "cons": "Inconsistent error wording: Some variants mix “not found” vs “does not exist”; this inconsistency can confuse users and reduce polish.\nVerbose vs concise trade-off: Model A’s extensive concurrency commentary, while helpful, borders on verbosity. Model B is shorter but loses some depth in explaining safety rationale.Redundant lookup (Model B): The use of contains_key followed by remove performs two lookups unnecessarily, making the implementation less efficient.\nPartial coverage gaps (earlier versions): Initial tests only validated the happy path an\nd didn’t assert error messages strictly; later iterations improved but some integration scenarios remain untested (e.g., concurrent writers).\nNo direct benchmarking: Memory savings or performance improvements from removing indexes are not validated through benchmarks, leaving potential regressions unnoticed.\n"
+  },
+  "prompts": [
+    {
+      "prompt": "eature: Support Removing Indexes at Runtime\n\nBackground:\nOnce registered, indexes may need to be removed to save memory or simplify store usage.\n\nRequirements:\n\nAdd remove_index(name: &str) API on IndexedWriter.\n\nDropping an index should remove both the function and its stored mappings.\n\nRemoving a non-existent index should return an error.\n\nAcceptance Criteria:\n\nIndexes can be cleanly removed at runtime.\n\nSubsequent queries to a removed index return IndexError::NotFound.\nPackaging Instructions:\nProvide a downloadable .tar archive with all modifications.\nCommit changes at logical points for clear history.\nDelete /target before packaging (avoid large build artifacts).\nPreserve .git history.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1bH-rpriwad6kX2JPd8dDZrZrjhRVQ37e/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/12XGB8Gg4foMrhatZm2pID-zt0xmFSo6l?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Both implementations add the remove_index API, update error handling, and extend tests. Model A is stronger in correctness, idiomatic Rust usage, and robustness by avoiding double lookups, while Model B has slightly clearer docs and user-facing explanations. Overall, I recommend Model A for merge since correctness and atomicity are more critical in Rust’s concurrency-heavy ecosystem."
+    },
+    {
+      "prompt": "The current implementation removes the index function but does not ensure all cache entries are fully cleared before returning. This can leave stale mappings if used concurrently. Update remove_index to remove both the function and cache atomically under the same lock.\n",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1h7e1y2ElNuvasfx7EguAKGNTJ0iyLKBn/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1dnJg1igaT50tj0vh0bTT6996YBPfoP4j?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models implement atomic index removal correctly. Model A emphasizes correctness and robustness with detailed reasoning about concurrency issues, while Model B favors clarity and conciseness in documentation. Given Rust’s emphasis on safety and concurrency guarantees, Model A is preferable for merge readiness because its commentary helps reviewers understand the atomicity requirements.\n"
+    },
+    {
+      "prompt": "The error variant IndexError::NotFound is implemented, but its display string is inconsistent with others (“not found” vs “does not exist”). Align error messages across variants for consistent wording and developer clarity.",
+      "response_time_seconds": 60,
+      "pdf_link": "https://drive.google.com/file/d/1NMm5lqAvKf-DCtFApQCtMfqnmvhaFRMp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/16VRNqjbdW9Ba-7cnIaNMN0Yk7kbbSgeK?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models correctly implement atomic index removal with concurrency safety. Model A is stronger in reviewer guidance, thanks to detailed concurrency rationale. Model B provides clearer, consistent error messages and cleaner wording. Overall, I prefer Model A because Rust reviewers value explicit concurrency reasoning, even if verbose."
+    },
+    {
+      "prompt": "The test should_remove_index only covers the happy path. Add a failing test for calling remove_index on a non-existent index to validate that the proper IndexError::NotFound is returned.\n",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/10pcBuNKSVPwIvk-a2Je6D9G8S4uItu1i/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1iMphB2QV3Cxf4-HikvLK6OQmQ0-T5czB?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models implement atomic remove_index with correct locking and error handling. Model A prioritizes correctness by isolating error cases and verifying error messages, which is valuable for Rust’s strict safety culture. Model B offers clearer documentation and combined test coverage, but sacrifices modularity.\nI recommend Model A for merge because its stricter testing of error cases ensures feature completeness and aligns better with Rust’s emphasis on correctness."
+    }
+  ]
+}
