@@ -1,0 +1,119 @@
+{
+    "hfi_id": "b108a745-5972-4efb-8b39-553233cc3e84",
+    "language": "rust",
+    "interface": "pr_writer_rust_v2",
+    "starting_commit_hash": "8e059cdaf993d25d92080a2b28a71949a4545d03",
+    "jira": "ANTHS-26354",
+    "task_type": "new",
+    "root_gdrive": "https://drive.google.com/drive/folders/1aaTpC98jE0jv-gE47WLxv1qecQjbhckk?usp=share_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1Xbc7x9N-ltUnRD3dUz9_t_pqdHhZUvhl/view?usp=sharing",
+    "worker_id": "harshit.c@turing.com",
+    "usecase": "feature_extension",
+    "build_creator": "worker",
+    "final_comment": {
+        "pros": "Choice B introduces well-designed logging helpers and macros in `src/shared.rs`, leading to consistent, centralized structured logging across `src/client.rs`. Redundant `info!`, `warn!`, and `error!` calls are replaced with macros like `log_conn_event!`, and all reconnect/error logs include standardized fields like `event`, `attempt`, `port`, `error_code`, and `reason`. This improves readability, reuse, and long-term maintainability.",
+    "cons": "A few helper methods in `shared.rs` are slightly verbose and could be broken down or reduced for clarity. Logging macro coverage could be extended further to encapsulate all logging patterns consistently (e.g., session shutdowns)."
+  },
+    "repo": {
+        "repo_link": "https://github.com/ekzhang/bore",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement Configurable Keepalive & Auto‑Reconnect for Bore with precise code changes: add CLI flags in src/main.rs(--keepalive-interval, --reconnect, --reconnect-max-delay on bore local; --idle-timeout, --ping-timeout on bore server). Introduce a new src/protocol.rs module with ControlMsg::{Hello, Ack, Accept, Ping, Pong} and PROTOCOL_VERSION = 2, wiring encode/decode into both ends. In src/client.rs, send periodic Ping when enabled, expect Pong within ping_timeout, and implement exponential‑backoff auto‑reconnect that reuses the requested --port and --secret. In src/server.rs, respond with Pong, track last_seen, and close tunnels exceeding --idle-timeout or missing Pong within --ping-timeout, freeing ports cleanly. Add tests/integration_keepalive.rs that verifies (1) active tunnels stay alive under heartbeats, (2) idle tunnels are closed within the configured timeout, and (3) the client reconnects and re‑establishes the tunnel (same port when --port is set). Update README.md usage and protocol sections to document the new flags and the v2 heartbeat behavior. Keep defaults such that existing users’ behavior is unchanged.",
+            "response_time_seconds": 557,
+            "pdf_link": "https://drive.google.com/file/d/10zG1mF55L0hk7PD5idyffp3OvXDy08QF/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1PeRY5mau99wr6FrmK3vofU0HaLTxZcEh?usp=sharing",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 0,
+            "comment": "Choice B is clearly the superior implementation. It satisfies all key aspects of the prompt including CLI flags, protocol versioning, heartbeat messages, reconnect logic, and test validation. However, some reconnect code is duplicated and could benefit from refactoring.In contrast, Choice A is incomplete and fails to meet most critical requirements."
+        },
+        {
+      "prompt": "Refactor the reconnect logic in src/client.rs to remove duplication by using helper functions, and improve logging with structured fields like event, reason, and attempt. Ensure consistent error handling and keep the reconnect behavior unchanged. Focus on modularity and polish to make the code production-ready. Limit changes to src/client.rs, unless shared utilities are needed in src/shared.rs.",
+      "response_time_seconds": 478,
+      "pdf_link": "https://drive.google.com/file/d/1oPwcAd1lSnefOa5OLk3KB4v0ndVibrZG/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1yA0eRu_nxYi9wI_bqp78Mb3VG--Q8CVF?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 0,
+      "comment": "Choice B  matches the refactor prompt: it removes duplicate reconnect code via helpers, adds structured logs, and unifies error handling in src/client.rs. Choice A retains duplication and unstructured logging. Minor cons of Choice B remain (helper naming clarity, full coverage of structured logs)."
+    },
+    {
+      "prompt": "Refine src/client.rs by renaming helper functions for clarity, expanding structured logging to all reconnect and error paths, and replacing any remaining generic messages with descriptive ones. Use consistent log fields like event, reason, attempt, and port. Only touch src/shared.rs if needed for shared logging or error helpers.",
+      "response_time_seconds": 289,
+      "pdf_link": "https://drive.google.com/file/d/1REyw-mhXTqYYGS32U0co-r56uM8QxMlP/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1N9rMjGZpN9K4gZh7g0Gf4_X4qT_gOYT9?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Choice B delivers a clean final polish to reconnect handling. It improves clarity in helper names, replaces generic logs with fully structured entries, and ensures consistent messaging throughout the client module. While a few deep branches still have legacy formatting, the overall implementation meets the prompt goals well. Choice A lacks this final refinement and remains unpolished."
+    },
+    {
+      "prompt": "Refine structured logging in src/client.rs by removing redundant fields, reducing verbosity, and ensuring consistent log formats across all error and reconnect paths. Add missing fields like error_code where useful, and update any legacy-format logs. If needed, adjust log helpers in src/shared.rs to support cleaner and reusable patterns. Focus only on logging improvements—no logic changes.",
+      "response_time_seconds": 357,
+      "pdf_link": "https://drive.google.com/file/d/1ubsUqwBRRMGB6eVQ5HUHENm_yXaQ_FSp/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1L5BLEw0styDpNBy74RYl_519zMmrlAQz?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 0,
+      "comment": "Choice B is clearly more refined. It not only improves consistency and reduces verbosity in logs across reconnect paths, but also introduces structured field-level logging with optional fields like `error_code`. Meanwhile, Choice A retains unstructured, repetitive logs and lacks updates to `shared.rs` for reusable helpers. The only downside in B is the potential to further abstract repetitive logging patterns using macros or centralized helpers."
+    },
+    {
+      "prompt": "Create shared logging macros or helpers in src/shared.rs to standardize structured logs in src/client.rs. Replace repetitive info!, warn!, and error! calls with these helpers, ensuring consistent fields like event, reason, attempt, port, and error_code. Focus on reducing duplication and improving clarity—no behavior changes.",
+      "response_time_seconds": 356,
+      "output_files_link": "https://drive.google.com/drive/folders/1WoqgXWa1S1QYI-oZqugC-mSczOM7cDlz?usp=sharing",
+            "pdf_link": "https://drive.google.com/file/d/1fQW-G1ENzNnm1YMjVPhEYjWqHPx6xA1d/view?usp=sharing",
+      "issue_type": "code_quality",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Choice B is stronger due to its modular abstraction of all major log paths using reusable logging macros and helper functions in `shared.rs`. This reduces duplication in `client.rs`, brings uniformity in structured logging fields, and is more production-ready. Choice A still includes inline and verbose logs with inconsistent structure."
+    }
+    ]
+}
