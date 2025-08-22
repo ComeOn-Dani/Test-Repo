@@ -1,0 +1,119 @@
+{
+  "hfi_id": "0f6e4cd4-bbfa-42dc-9eeb-6661bf40ae0c",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "dcadd700e73cdeb69f67dc649513dca09ad02a71",
+  "jira": "ANTHS-26120",
+  "root_gdrive": "https://drive.google.com/drive/folders/10Vk2InTsxZWCMx_G0ddvyofzd1VwBfaV",
+  "final_codebase_link": "https://drive.google.com/file/d/1DRJDzT9xIWyexz-Aucke3WM2tJPTnNDo/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Big speedups on common pipelines\n\nA vision model stacks three consecutive rearrange calls (NHWC↔NCHW, patchify, flatten). The JIT recognizes the pattern and emits a single layout kernel; a data loader that was a bottleneck now runs ~2–4× faster on both CPU and GPU.\n\nLower memory traffic and fewer temporaries\n\nInstead of creating two intermediate tensors during reshape+transpose chains, the fused kernel computes final indices once and writes directly to the destination, reducing peak memory by hundreds of MB in large batches.\n\nPlatform-aware optimization\n\nOn CUDA devices, the generator emits coalesced loads/stores with shared-memory tiling for transposes; on CPU, it picks AVX/NEON vectorized loops. Same high-level einops code, better per-platform performance.\n\nZero code changes for users\n\nExisting einops scripts run unmodified. When a pattern is recognized, users just see a log line “fused kernel used (cache hit)” and faster runtime; when not recognized, execution remains correct via the interpreter.",
+    "cons": "Warm-up latency\n\nThe first batch after process start pauses for ~100–300 ms while compiling a fused CUDA kernel; in short-lived jobs this startup cost can outweigh the speedup.\n\nDebuggability and transparency\n\nA subtle shape mismatch causes the JIT to reject fusion and silently fall back to the interpreter; performance regresses and users may not realize why without detailed diagnostics.\n\nCache size & invalidation complexity\n\nMany slight pattern variants (dtypes/devices/contiguity) bloat the cache; without good eviction and stable keys, memory grows and kernels may be recompiled unnecessarily after library updates.\n\nPortability edge cases\n\nCertain exotic patterns (e.g., strides with negative steps, unusual broadcasting with repeats) are hard to fuse correctly; maintaining exact semantics across CPU/GPU backends increases implementation burden.\n\nNumerical/semantic pitfalls\n\nWhile rearrange is index-preserving, fusing with reduce (e.g., sum over axes) might change accumulation order on GPU and cause tiny numeric diffs; some users in scientific settings may need deterministic or high-precision modes."
+  },
+  "worker_id": "amanuel.g1@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/arogozhnikov/einops",
+    "codebase_category": "large",
+    "repo_type": "sdk"
+  },
+  "prompts": [
+    {
+      "prompt": "Develop a distributed tensor sharding system for einops that automatically partitions large tensors across multiple devices/nodes based on rearrange patterns, implementing communication-optimal reshaping strategies while maintaining operation semantics and providing transparent synchronization for reduction operations across shards.\n\n\n",
+      "response_time_seconds": 1720,
+      "pdf_link": "https://drive.google.com/open?id=1c_A1FI4752Zq60bcCCu7MTTwo8cZvycU&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=15e_dHayMHGgy_FSvcj4U8dVTwiT8pU5t&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "A distributed tensor sharding system for einops is needed to partition large tensors across devices/nodes based on rearrange patterns, using communication-optimal reshaping while preserving operation semantics and providing transparent synchronization for reductions. Both responses didn’t work; I choose response A because it provided a clearer partitioning strategy and a more practical plan for communication-optimal reshapes and cross-shard synchronization."
+    },
+    {
+      "prompt": "Fix the circular dependency in sharding strategy calculation when rearrange patterns create cyclic data dependencies between shards, and resolve the out-of-memory error when the sharding planner generates partition schemes requiring full tensor materialization during reshaping. provide all the updated files in .tar form including the existing/original feature",
+      "response_time_seconds": 1820,
+      "pdf_link": "https://drive.google.com/open?id=1N_2WV2eSCYNj7Ya_e0c8PG99aAKKDsaO&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1N_2WV2eSCYNj7Ya_e0c8PG99aAKKDsaO&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "I choose response A because, although both responses failed to fix the problems, response A offered a clearer approach to detect and break cyclic shard dependencies and to produce reshaping schemes that avoid full materialization (e.g., chunked/streaming reshapes and alternative partitioning heuristics), making it a better foundation for a correct fix."
+    },
+    {
+      "prompt": "Address the MPI buffer overflow when all-reduce operations on large sharded tensors exceed 2GB communication limits, and fix the race condition in asynchronous communication where partial results are used before synchronization completes causing incorrect reduction values.",
+      "response_time_seconds": 1420,
+      "pdf_link": "https://drive.google.com/open?id=1umPwxTuUPdrt9fUqPDFUQ1XNjkaRtIbd&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1w00IZ5dCbAF2tP2T96GyrUmmcktAWcC9&usp=drive_copy",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 1,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Both responses provide only the updated file without including existing feature, but I choose response A which better targets both the buffer overflow and asynchronous race condition issues."
+    },
+    {
+      "prompt": "The provided file only have updated file provide the file which includes all the existing/original and updated files in .tar format",
+      "response_time_seconds": 1720,
+      "pdf_link": "https://drive.google.com/open?id=186m0Q8VLQSm3s8Uhuet0umQMseMg1dkF&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1mr1uX0sDzdEK9gHwWnm4YLHKvr6ubvrY&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "I choose response A because, although both responses failed, response A provides a clearer strategy to handle large all-reduce operations safely by suggesting chunked communication and explicit synchronization points, which better targets both the buffer overflow and asynchronous race condition issues."
+    },
+    {
+      "prompt": "Fix the semantic violation where distributed reduce operations produce different results than single-device operations due to floating-point accumulation order",
+      "response_time_seconds": 1640,
+      "pdf_link": "https://drive.google.com/open?id=1xnlRywyMnwtKY0ZYi23pxtKg-y9sLLVm&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1UuMRKOc2QUv7GbPQ3DRivmmwaSQB7W0v&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness":2,
+      "comment": "I choose response A because, while both responses work, response A provides a more robust approach to preserving floating-point determinism across distributed reduce operations, ensuring consistency with single-device results in a clearer and more maintainable way."
+    }
+  ]
+}
