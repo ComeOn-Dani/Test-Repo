@@ -1,0 +1,119 @@
+{
+  "hfi_id": "dc012d78-d493-45b7-8ac8-59c62400e129",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "91c90ea094af5d2404858b897edfc2f6bdd04002",
+  "jira": "ANTHS-26628",
+  "root_gdrive": "https://drive.google.com/drive/folders/1ZY2XJJYZO0aaJlJho_JbirixNXLTUw-Q",
+  "final_codebase_link": "https://drive.google.com/file/d/1ItP4zh5NGNbWy5c4mrZETHAjfrGTaJ6i/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Executes the logic with accuracy and consistency, with few interpretation issues. Results comply with the specified technical criteria and provide clear identification of modified files, streamlining the review process.",
+    "cons": "Inconsistent response times: some requests experience notable delays compared to others. In addition, certain outputs include loosely related examples, reducing clarity and efficiency."
+  },
+  "worker_id": "bellon.j@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/s0md3v/Photon",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Enhance the flash function in flash.py to support dynamic thread pool management. Currently it uses fixed thread count but needs adaptive scaling based on response times and system resources. Add automatic thread adjustment between configurable min/max bounds, implement backoff for slow responses, monitor CPU/memory usage to prevent overload, and collect performance metrics. Maintain existing API compatibility while adding optional parameters for adaptive threading configuration. Should integrate with existing progress reporting and work with requester.py response handling.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/open?id=1fOJmi4AyIaH9eGoFhKZNycEFDUrhBz85&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1pdhwl_XWtzkGXnOmLs_kbbIxN3fi-oDD&usp=drive_copy",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B provides a correct and safe adaptive concurrency design using batch based scaling, clean separation of concerns, guarded system monitoring, lifecycle management, and backward compatibility. It meets requirements for adaptive bounds, backoff, resource aware throttling, and metrics, though with some performance trade offs and missing validation. Model A is flawed, attempting unsafe executor resizing, leaving futures orphaned, risking memory issues, failing with unguarded monitoring, tying progress to fixed threads, lacking validation, and using unsafe metrics handling."
+    },
+    {
+      "prompt": "In core/flash.py, replace per-batch executors with a bounded work queue and adjustable worker threads using a runtime-tunable Semaphore; add strict validation for min/max threads and adjustment interval.",
+      "response_time_seconds": 1000,
+      "pdf_link": "https://drive.google.com/open?id=1U_V-Ok2pMuONi6K2QJCZ2QqAW328C31J&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1sN4IykpVqgDvBwyyvZDDJl5lwWTND1Sn&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is safer and more production-ready due to bounded queues, persistent workers, safe semaphore tuning, strict validation, and clear separation of scaling logic from execution. It handles scaling down without leaks, daemonizes workers, and prevents silent failures. Model A, however, spawns unmanaged helper threads, risks resource leaks, suffers from flawed bookkeeping, unisolated callbacks, and inconsistent permit handling. These architectural defects make Model A unsafe, while Model B provides coherent lifecycle management and reliable shutdown."
+    },
+    {
+      "prompt": "In core/flash.py, implement deterministic scale-down by enqueuing sentinels for each worker and joining threads; unify lifecycle counters under one lock; replace temp manager validation with a static validator.",
+      "response_time_seconds": 990,
+      "pdf_link": "https://drive.google.com/open?id=1Me3ujGocmlwijMGMgQnPtCq8ocbRH7yk&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1nUa9qKy9-wJni6h_lg5bjl5cwpsWGd4O&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "MODEL_A is safer and more production ready because it handles shutdown sentinels correctly, preserves queue integrity, unifies lifecycle counters under one lock, separates performance metrics, and replaces temporary validation with a static validator. It avoids deadlocks and brittle lock patterns found in MODEL_B, though it still has minor scale down refinements pending. MODEL_B fails to mark tasks done on shutdown, risks deadlocks, suffers from fragile thread joining, higher contention, and unsafe daemon thread usage."
+    },
+    {
+      "prompt": "In core/flash.py, refactor scale-down: blockingly enqueue one sentinel per worker even when queue is full, immediately join exited threads, prune worker_threads, and remove semaphore-based permit shrinking.",
+      "response_time_seconds": 1300,
+      "pdf_link": "https://drive.google.com/open?id=1eCzKUfSeGTYTrdVB4fy5WYV_lYXOoxRC&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1TrQjVM8di3QIaMNhm6JP4WSevRWG3Wcl&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is safer and more production ready than Model A. It improves lifecycle handling by pruning and joining threads outside the main lock, uses sensible timeouts, maintains a concurrency limiter, and better manages worker threads. In contrast, Model A risks deadlocks by holding locks during blocking operations, removes the semaphore entirely, uses weak timeouts, and may leave zombie threads. Overall, Model B has clearer structure, stronger safety margins, and higher deployment readiness, while Model A shows fragile coordination."
+    },
+    {
+      "prompt": "Refactor core/flash.py scale-down: compute sentinel count under lifecycle_lock, release it to blockingly put sentinels, then join/prune outside the lock; make workers non-daemon for reliable shutdown",
+      "response_time_seconds": 1100,
+      "pdf_link": "https://drive.google.com/open?id=1RzGwbRc2SvSAR-nCd5Wh4qwC4OJr5tJN&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1PhTJcA8cYdt8MLN-bD7DCO10NRnspJfE&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B provides a safer and more production ready design by addressing a reentrancy deadlock in lifecycle_lock, prescribing fixes like RLock or refactoring, and ensuring proper shutdown handling with lock discipline, queue operations, and non daemon workers. It also flags mixed shutdown semantics, backpressure risks, and semaphore drift. Model A implements the shutdown pattern but misses the deadlock issue, tolerates blocking risks, and ignores resource drift, making it less reliable under production load."
+    }
+  ]
+}
