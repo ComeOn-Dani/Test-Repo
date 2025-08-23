@@ -1,0 +1,101 @@
+{
+    "hfi_id": "048456a3-9c73-4495-bcca-78de64d14391",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "f2a3c156c6d7f65b8e8a2f23bccf6035ca774e68",
+    "jira": "ANTHS-27056",
+    "root_gdrive": "https://drive.google.com/drive/folders/1dgGwKyD5dS47xPbOutv8ppQMU_-tYaZJ?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1PXsfkakWDtXSVxJv4Dolr0y7gZrr2AtS/view?usp=drive_link",
+    "usecase": "feature_reimplementation",
+    "final_comment": {
+        "pros": "The model centralizes AOS initialization and CSS in one place.\nIt replaces direct data attributes with a reusable and type safe Animate wrapper in hero home, features planet, and cta.\nIt respects reduced motion and refreshes on App Router navigation.\nIt keeps commits clear, incremental, and informative.\nIt provides Animate with broad typed coverage and forwardRef support which improves composability.",
+        "cons": "The model relies on inherited AOS defaults for several props which can diverge from AOS_CONFIG.\nIt uses NodeJS.Timeout which can cause typing friction in browser only builds.\nIt imports CSS inside the provider which may lead to duplicate inclusion if the provider is mounted in multiple roots.\nIt refreshes immediately on reduced motion change rather than applying the same debounce policy."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/cruip/tailwind-landing-page-template",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Reimplement the AOS based scroll animation so it initializes exactly once, respects reduced motion, refreshes on app router navigation, and loads its CSS from a single place. Create components/aos/AnimationProvider.tsx, remove the current init from app/(default)/layout.tsx, and replace direct data aos attributes with a small Animate wrapper across hero home, features planet, and cta. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1vEvdNGC-0j2D6pCdQMPwS9zGjaqrsBWu/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1NOIMQIzF1_BgIkLSg5q_SUe8sGrhv6_H?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 1,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it uses AOS in a single provider, replaces inline attributes with a typed Animate wrapper across the requested files, and organizes the work into focused commits that match the spec. Model A adds backup files and an unused context API, keeps device-based disable logic that changes behavior, and has somewhat messy commit hygiene, which weakens an otherwise functional approach. However, Model B calls AOS.refresh on every pathname change without debouncing, hard-codes duration, offset, and easing across the provider and Animate, which introduces magic numbers and inconsistent tuning, and exposes an as prop while keeping the ref typed to HTMLDivElement with weak ARIA and role typing, so the component is not truly polymorphic."
+        },
+        {
+            "prompt": "Right now, AOS.refresh is called on every pathname change, which can run multiple times during fast route transitions. Wrap the refresh call in a small debounce using setTimeout, and clear the pending timer on unmount to avoid redundant refreshes. Also, remove the .next directory.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/13YoaQj_1B5nc4BX1AqvC6yd4NMq1qzDH/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10IMzjYGfOBjUSwvbM2d8R-YuPaTq-3Uv?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it adds a safer lifecycle by clearing and nulling the pending timer on pathname changes and on unmount, which reduces the risk of duplicate refreshes during rapid transitions. Model B is close but leaves the ref non-null in the mount cleanup and uses a 100 ms delay without rationale, which slightly increases the likelihood of redundant work."
+        },
+        {
+            "prompt": "Promote duration, offset, and easing to provider level constants and remove magic numbers from the provider and Animate.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1Jv6i7ECMeAiDmT7MJxhfIvQwyBtWq5zh/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1F2LDO-90YlrwG2XcReoQGVQhsszkpNeJ?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it centralizes duration, offset, easing, and refresh debounce in a single config object, applying them in both AnimationProvider and Animate, while deriving easing and anchor placement types from exported option lists to prevent drift. Model B leaves magic numbers in Animate, repeats inline unions instead of deriving them from constants, and introduces a misleading mobile disable constant, so it only partially satisfies the requirement."
+        },
+
+        {
+            "prompt": "Make Animate fully polymorphic by narrowing the ref type based on the as prop and ensure aria and role props pass through with correct typing.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1gG5war0DysCrhzM4Z8ySMoLXvQpFjjoy/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1_PNU0o0hem4kmsR6GvPrTMZXlFm3_jxT?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is stronger because it narrows the ref based on the as prop without forcing children, which preserves correct typing for void elements like input and img, and it cleanly passes through ARIA and role props. Model A's helper types are tidy, but making children required breaks valid uses for void elements and makes the API less correct overall, so despite Model B's small cast and ref duplication, it is the better implementation."
+        }
+    ]
+}
