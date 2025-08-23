@@ -1,0 +1,85 @@
+{
+    "hfi_id": "549f8852-e026-439c-9033-0ce93e6d92ec",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "8bf0feae6941cd5beccafcb5c2a944fdd47a7d43",
+    "jira": "ANTHS-26807",
+    "root_gdrive": "https://drive.google.com/drive/folders/1DHITiVzvWuAyvYwZnG-FWAU0gdMLw8rR",
+    "final_codebase_link": "https://drive.google.com/open?id=19Fm5favs5J_lRAiFA5XXVWcpufnfLq8w&usp=drive_copy",
+     "usecase": "feature_implementation",
+    "final_comment": {
+    "pros": "Model A implemented key improvements such as extracting an API layer, using AbortController to prevent overlapping requests, adding debouncing for tag changes, validating API responses, and wrapping localStorage operations safely. These changes significantly improved performance, architecture, and security, making the solution closer to production-ready.",
+    "cons": "Model A still lacks clear developer documentation and inline rationale for design decisions, provides only minimal and generic error messages to users, and introduces some redundant re-fetches when tags switch quickly. Model B failed to meet most Turn-3 requirements, with poor modularity, no abort/debounce, no validation, and no error handling."
+},
+
+    "worker_id":"prachi.s1@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/codingWithElias/react-random-quote-generator",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Right now the app just shows random quotes. Let’s make it a bit smarter by letting users choose the type of quote they want. Add a small dropdown next to the “Generate New Quote” button that lists the available tags (like inspirational, life, humor, etc.). When the user picks a tag and then clicks “Generate New Quote,” it should fetch a random quote from that category. If they leave it on “All,” it works like it does now. The dropdown should remember the last tag the user picked, so if they refresh the page, it comes back with that choice already selected. Also, make it easy to use with the keyboard: pressing T should jump focus into the dropdown. Try to keep the look and feel consistent with the existing design — just a lightweight addition.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/open?id=1Zjkknq0_cAQTAbgYgUHZ0XNvBo6M7q07&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1EWk10ijo-RAlSNTgi-1lNqknOc7jcbNZ&usp=drive_copy",
+             "issue_type": "technical_inconsistency | tool | code_correctness | setup | other",
+            "choices": {
+                "interaction_rating":  1,
+                "code_logic":   0,
+                "naming_clarity":  1 ,
+                "organization_modularity":  1 ,
+                "interface_design": 1  ,
+                "error_handling":  3 ,
+                "documentation":  3 ,
+                "review_readiness":  1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A wins. It correctly added the dropdown, wired tag selection into the quote fetch, and persisted the chosen tag across reloads. However, it missed accessibility (keyboard shortcut), graceful error handling (what if tags fail to load), and UI polish. Model B, while it attempted a dropdown, did not connect it properly to the API, missed persistence, and mixed logic into the UI in a less maintainable way. For production quality, Model A needs improved accessibility, error handling, and consistency, but it is still much closer to ready than Model B."
+        },
+
+        {
+            "prompt": "The dropdown filter is working and the selected tag is being remembered — good progress.\nNow let’s refine this feature so it’s closer to production-ready:\n\nKeyboard Accessibility\n\nAdd support for pressing T on the keyboard to focus the tag dropdown.\n\nEnsure that when the dropdown is focused, it is announced properly to screen readers.\n\nError Handling\n\nHandle cases where fetching tags fails (e.g., network error or API returns empty).\n\nShow a user-friendly fallback message in the dropdown (like “Tags unavailable”) instead of leaving it broken.\n\nPrevent crashes if stored tag in localStorage is no longer valid.\n\nUI/UX Polish\n\nKeep the dropdown styling consistent with the existing app (don’t let it look bolted-on).\n\nMake sure the layout doesn’t shift unexpectedly when the dropdown is added.\n\nDocumentation\n\nAdd short inline comments near the main logic (where you save/load tags, handle errors, and bind the keyboard shortcut).\n\nThis helps future developers understand the reasoning. Make sure you provide all the changes inside zipped src",
+             "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/open?id=1rkNGOpL6WaNpu5gUBubYjZcEzxVWcTke&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1m1Ty2JD8eQ3iof7zJ3nKeW0pEED4-uwP&usp=drive_copy",
+             "issue_type": "technical_inconsistency | tool | code_correctness | setup | other",
+             "choices": {
+                "interaction_rating":  1,
+                "code_logic": 0 ,
+                "naming_clarity": 1 ,
+                "organization_modularity": 1 ,
+                "interface_design": 1 ,
+                "error_handling": 3 ,
+                "documentation": 3,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is the better submission — it correctly added the keyboard shortcut, improved persistence handling, and kept styling consistent. However, it still lacks robust error handling (e.g., no clear fallback if fetching tags fails) and doesn’t provide enough inline documentation for production maintainability.Model B failed to meet the critical Turn-2 requirements: no keyboard shortcut, poor persistence, no error handling, and broken layout. The code structure was also less modular."
+        },
+
+        {
+            "prompt": "The tag dropdown works and persists the user’s choice. Now refine the implementation to make it robust and production-ready. Keep all changes inside /src and keep the UI the same.\n\n1) Architecture\n\nExtract a tiny API layer: create a quotesApi module with two pure functions:\n\nfetchRandomQuote({ tag, signal })\nfetchTags({ signal })\n\nEach returns plain objects { content, author } or an array of tag strings. No UI in this file.\n\nEncapsulate UI state: keep React component(s) lean by moving fetching logic (including errors/loading) into small helpers or a custom hook (optional) so the render tree doesn’t mix network details with markup.\n\nSingle source of truth: ensure selected tag is read/written in one place; avoid scattered localStorage calls.\n\n2) Performance\n\nPrevent overlapping requests: if a fetch is in flight and the user clicks “Generate New Quote” or changes the tag, abort the previous request (use AbortController).\n\nDebounce noisy actions: debounce tag-change–triggered fetches (~250–400 ms) to avoid bursts when users arrow through the dropdown.\n\nAvoid unnecessary re-renders: wrap event handlers in useCallback, memoize derived values with useMemo, and keep dependency arrays minimal and correct.\n\nCheap state updates: update quote state in a single setter per response (don’t set quote and author separately if you can avoid it).\n\n3) Security Threats & Safety\n\nHTTPS only: ensure all fetches use https://api.quotable.io/... (no http).\n\nValidate inputs/outputs:\n\nValidate the selected tag against the allowed list before using it in a request; fall back to \"all\" if invalid.\n\nValidate API responses: require content (string) and author (string). If invalid, treat as an error.\n\nNo unsafe HTML: never use dangerouslySetInnerHTML; render text nodes only.\n\nStorage hygiene: guard localStorage access in try/catch; if parsing or writing fails, fall back safely without crashing or spamming logs.\n\n4) Code Quality\n\nSmall, named functions: factor retry/abort/debounce into small helpers with intent-revealing names.\n\nInline docs/JSDoc: add 1–2 line comments where non-obvious (abort flow, debounce rationale, validation/fallbacks).\n\nConsistent naming: selectedTag, availableTags, isLoading, errorMessage, onTagChange, etc.\n\nPredictable errors: surface a single errorMessage string to the UI (no raw objects), and clear it on the next successful fetch.\n\nMake sure you provide all the changes inside zipped src",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/open?id=1qWbQnqUwrQR8JYtuSCBNI7iRpgTNwVI_&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1D76TWnO5RLWrlWgDyl6aOpV4fvyrYPYy&usp=drive_copy",
+             "issue_type": "technical_inconsistency | tool | code_correctness | setup | other",
+             "choices": {
+                "interaction_rating":  1,
+                "code_logic": 0 ,
+                "naming_clarity": 1 ,
+                "organization_modularity": 1 ,
+                "interface_design": 1 ,
+                "error_handling": 3 ,
+                "documentation": 3,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A wins. It correctly added the dropdown, wired tag selection into the quote fetch, and persisted the chosen tag across reloads. However, it missed accessibility (keyboard shortcut), graceful error handling (what if tags fail to load), and UI polish. Model B, while it attempted a dropdown, did not connect it properly to the API, missed persistence, and mixed logic into the UI in a less maintainable way. For production quality, Model A needs improved accessibility, error handling, and consistency, but it is still much closer to ready than Model B."
+        }
+
+    ]
+}
