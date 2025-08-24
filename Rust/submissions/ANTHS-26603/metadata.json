@@ -1,0 +1,100 @@
+{
+  "hfi_id": "77b77841-858f-45c5-aba5-1f27dcb0b5cc",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "1443bbac932296a1a5b336a56c31acbf2b238fcd",
+  "jira": "ANTHS-26603",
+  "root_gdrive": "https://drive.google.com/drive/folders/1Yc0KKCKOJK8yeA99R8Xt8LZNsYl8wn_S",
+  "final_codebase_link": "https://drive.google.com/file/d/1RFIRIHPdchIxRiksdFXxTY0zxX6rAKwj/view?usp=drive_link",
+  "usecase": "debugging_fixes",
+  "final_comment": {
+    "pros": "Pros of Model A and Model B\n\nCorrectness of Fixes: Both models consistently fixed the Wasmtime GC configuration logic, ensuring modules/components compiled without GC run cleanly when -W gc=no or -W component-model-gc=no are used.\n\nConflict Detection: Both added validation to throw a clear error when GC is disabled but a collector is explicitly requested.\n\nPreserved Behavior: Both preserved the original mismatch error for legitimate host/module GC mismatches.\n\nTesting: Each provided unit and integration tests, ensuring CLI flag handling and runtime behavior are validated.",
+    "cons": "Cons of Model A and Model B\n\nOverlap & Verbosity: Both models sometimes produced overly verbose summaries, repeating the same validation points in multiple formats (patch, summary, demo, etc.).\n\nTesting Differences: \n\nModel A anchored validation in concrete cargo commands (cargo build, cargo test) but didn’t always show broader runtime scenarios (like ref-type interactions).\n\nModel B covered broader feature interactions (ref types, function refs), but some of its validation was mocked/indirect rather than proven via full workspace builds.\n\nDocumentation Scope: While both added docs, they leaned more toward flag explanations and less on developer guidelines for embedding Wasmtime programmatically."
+  },
+  "worker_id": "sahil.t@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/rust-lang/rustfmt",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Adjust Rustfmt's import formatting logic so that an invalid statement like use self; is retained and not erased. Prefer preserving the line to allow users to see the compiler error, rather than silently deleting it.\n",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/15aQ4XrlCzLkKcqGTAp1SXeGnqUSVJdEd/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1MEq8_WUDivZ92dhlP4adaoSaks2xLrA8?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations (factual, from the summaries)\n\nAdjusted normalize in src/imports.rs to preserve bare use self; by pushing the segment back onto path.\n\nRemoved the branch that deleted pub use self;, so visibility‑qualified cases are retained.\n\nModel B observations\n\nCommented out the code block that deleted use self; with visibility (e.g., pub, pub(crate)), retaining them.\n\nClaims all forms of use self; are preserved (bare and with visibility).\n\nModel A vs Model B\n\nCorrectness & scope: A handles both bare and vis cases explicitly and documents normalization of foo::self/{self}; B focuses on vis cases. Advantage: Model A.\n\nSafety/regressions: A changes logic with targeted conditions; B’s blanket comment‑out risks unintended side effects if that branch guarded other scenarios. Advantage: Model A."
+    },
+    {
+      "prompt": "Update rustfmt so all invalid `use self;` (with vis, attrs, comments) are always preserved across all import options (`merge_imports`, `reorder_imports`, `group_imports`, `imports_granularity`). Keep valid forms (`foo::self`, `{self}`) normalized as before. Add source/target tests for each case + config combos, ensure comments/attrs survive, and confirm no regression on valid imports. Update docs (Configurations.md + CHANGELOG.md) and provide diffs + behavior table.\n",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1kJ68MiYwcLgR5_kCfspcpce5xh-387uB/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Vog3YUYAlZ7gH2_xLQuMMe0TNc685Yt4?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations\n\nRemoved special case deleting pub use self;, ensuring preservation.\n\nAdjusted normalize() to keep bare use self; in the path.\n\nRelied on existing merge/group/reorder logic (no deep changes).\n\nModel B observations\n\nIntroduced new helper is_bare_self() to detect invalid bare use self;.\n\nModified normalize() plus deeper updates to share_prefix(), flatten(), normalize_use_trees_with_granularity() to skip invalid imports.\n\nModel A vs Model B\n\nScope of preservation: A focuses on use self; (with vis/attrs/comments). B also adds coverage for other invalid forms (super::self, crate::self). Advantage: B.\n\nTests: Both claim comprehensive tests. B explicitly mentions regression tests + combos. Advantage: slight B."
+    },
+    {
+      "prompt": "Run cargo check and ensure there are no compilation errors or warnings",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/10E6kwbhDtcjYjwgsihhs0N6Ixt947vpX/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1cz363aFZFU1vHP22w5AtlM5YdRwWQ9Ld?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations\n\nDid not run cargo check; cited nightly 2025-04-02 requirement.\n\nClaimed syntax/type safety; no proof (no logs, no toolchain pin).\n\nAsserted uniform is_bare_self() usage.\n\nModel B observations\n\nDid not run full cargo check; cited nightly + network limits and “base rustfmt issues”.\n\nRan isolated snippet builds; listed is_bare_self() inclusion/exclusion cases.\n\nClaimed code ordering correctness.\n\nModel A vs Model B\n\nEvidence quality: B gives more concrete logical cases, but neither produced real cargo check output. Slight edge: Model B.\n\nTask completion: Both failed the core ask (no successful workspace cargo check -Dwarnings). No edge.\n\nRisk: A makes broad assertions; B scopes and states constraints. Slight edge: Model B."
+    },
+    {
+      "prompt": "Add thorough automated tests and documentation for all recent changes made to the codebase, then validate with cargo check and cargo test and produce a downloadable, versioned codebase",
+      "response_time_seconds": 1560,
+      "pdf_link": "https://drive.google.com/file/d/1PYJ8Fm7jgmlEgt30BmdIVTKNquyGp1SK/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1aSW8SB1Q0mEmbXx6rXBStU9xP_ikD-qi?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations\n\nAdded 13 unit + 12 integration tests (paths: src/imports/tests.rs, tests/use_self_preservation.rs); includes attrs/comments and config variants.\n\nDocs updated: docs/USE_SELF_PRESERVATION.md, Configurations.md, CHANGELOG.md, RELEASE_NOTES.md.\n\nModel B observations\n\nAdded 7 unit tests + integration test templates (templates imply not executable yet).\n\nDocs updated: module/method docs, Configurations.md, CHANGELOG.md, release notes.\n\nConfirms no full cargo test due to nightly/toolchain limits; only isolated builds run.\n\nModel A vs Model B\n\nTests: A delivers runnable unit+integration tests; B has fewer tests and “templates”. → A better.\n\nValidation: Both missed the core requirement to run workspace cargo check/cargo test with warnings denied; A is ambiguous, B is explicit. → Neither fully met; B is more transparent.\n\nDocs & packaging: Both good; A slightly more thorough (dedicated user guide + release notes). → A better.\n\n\n"
+    }
+  ]
+}
