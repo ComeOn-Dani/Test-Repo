@@ -1,0 +1,81 @@
+{
+  "hfi_id": "e0839cef-30c9-4c2f-bc2a-07daa4858ef1",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5471b4f0f9d8174fda98b6a68171449ef7fb55c6",
+  "jira": "ANTHS-26729",
+  "root_gdrive": "https://drive.google.com/drive/folders/1wBzelOe31RyZrPQtuB3yhsmH4DHbaoTm?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1eSF_CWgXL4HmazqSHdaxH4NCguGXo-KW/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model B consistently progressed further toward a working offline-first sync engine. It gradually introduced concrete WebSocket/HTTP sync handling, strict CRDT serialization, durable resume token persistence with SQLite, recursive subscription filtering, and a complete attachment download path with checksum validation. Model A showed improvements too — starting with basic CRDT integration and later adding JSON-backed token persistence and some filter logic — but it never reached the same level of completeness. Overall, Model B’s work demonstrated better modularization, more thorough error handling, and clearer examples, especially around SSR hydration.",
+    "cons": "Despite steady progress, Model B still leaves open issues like missing compaction/rotation for expired tokens, incomplete include/exclude semantics in filters, inconsistent error envelopes for checksum failures, and gaps in the README documentation. Model A lagged further behind in each round, leaving key features like attachment download, durable token storage, and robust SSR hydration unimplemented, which limited its usefulness in production scenarios."
+  },
+  "worker_id": "timothy.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/reflex-dev/reflex",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement an Offline-First Sync Engine with CRDTs & Partial Replication for Reflex so apps work fully without network, then safely converge on reconnect. Provide a per-model CRDT layer (lists, maps, registers, counters), delta sync over WebSocket/HTTP with resume tokens, partial replication via subscription filters, background sync/compaction, and attachment support (blobs) with chunked upload + integrity checks. Integrate with rx.State, SSR constraints, and DevTools. Return only the changed files (no .tar archive) and summarize what was added and where",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/11sI7Oc1d9aDus212gdizu3AU8AHO0ImT/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1oLtYDF7G6Li9TtkSphDIOGmDcNk3yZIV?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Pros:\nModel B exposes concrete WebSocket and HTTP sync endpoints and a runnable example that binds CRDT-backed fields via sync_field, which makes it straightforward to exercise delta sync and SSR, it also sketches DevTools hooks so we can observe operations.\nIt acknowledges vector-clock style syncing and resume tokens in the wire shape, which aligns with the offline-first requirement.\nIt structures the integration so filters and attachments can be layered in, and it shows an SSR handler path for hydration.\nCons:\nModel A leans on a hypothetical sync module and adapter without providing concrete endpoints or operation schemas, leaving many behaviors implicit and hard to validate from the patch.\nModel B still returns empty operation sets and references missing helpers (_serialize_operation/_deserialize_operation), so determinism and correctness of deltas are not yet proven and would break real clients.\nBoth models gloss over strict attachment integrity enforcement and deterministic background compaction scheduling, and neither demonstrates persisted resume token handling across sessions.\n\nPros:\nModel A’s lighter integration likely reduces risk of destabilizing the server layer and provides readable examples for CRDT usage within state classes.\nCons:\nModel A does not implement the network surface or SSR hydration contract in the submitted files, so we cannot verify partial replication, delta resume, or converge-on-reconnect behavior end-to-end."
+    },
+    {
+      "prompt": "The integration compiles but leaves several critical seams unfinished WebSocket sync replies are stubbed, vector-clock/resume-token handling is not enforced, operation (de)serialization helpers are referenced but not implemented, and the Reflex state layer isnʼt deterministically committed from CRDT ops for SSR/hydration, which together prevent reliable offline-first convergence and partial replication in production.implement real delta streaming with vector-clock filtering and persisted resume tokens on both the WebSocket and HTTP paths; add _serialize_operation/_deserialize_operation helpers with strict schemas; plumb subscription filters into the server-side selection path; ensure attachment uploads verify SHA-256 per chunk before commit; and make the state bridge commit CRDT results back into rx.State (and hydrate on start) so UI reflects applied ops even after SSR. Also fix small correctness issues in the integration (missing imports for uuid/time, consistent error envelopes) and expand the example to show a round-trip update that renders immediately and after refresh. Update exactly these files: reflex/reflex_integration_app.py (real sync_request handling using vector clocks + resume tokens, implement _serialize_operation/_deserialize_operation, enforce filter checks, import uuid and time, consistent JSON errors), reflex/example_app.py (commit CRDT effects to rx.State on apply and during hydration, add a minimal attachment upload with integrity verify, demonstrate a filtered subscription), reflex/README.md (document the concrete wire formats for operations, vector clocks, and resume tokens, and the SSR hydration contract) Return only the changed files (no .tar archive) and summarize what was added and where",
+      "response_time_seconds": 850,
+      "pdf_link": "https://drive.google.com/file/d/1nxfL2d3UzMqfMbt07suFN_zkN6dWloNq/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1I-lm6swAmmf79Yji8RLoZW-GqLYxg_Uz?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Pros:\nModel B improved resume token management with validation and expiry, and expanded the attachment protocol with metadata validation and per-chunk checksum enforcement; its serialization maps CRDT operation classes explicitly.\nIt added stricter error responses with clear error_code fields, making debugging and client handling easier.\nIt demonstrated hydration via storage access in the example app, even if incomplete, which shows progress toward SSR correctness.\nCons:\nModel A still lacks real field filtering and resume token persistence, and its filter enforcement is left as a stub; it also doesn’t validate schema version in operation deserialization.\nModel B still uses ephemeral in-memory resume token storage, leaves partial-field filtering unimplemented, and has incomplete chunk download logic.\nBoth models need to finalize SSR hydration proofs and enforce persistence guarantees for a true offline-first contract."
+    },
+    {
+      "prompt": "The current implementation integrates vector clock filtering, resume tokens, and attachment handling, but several correctness and completeness gaps remain; the resume token store is in-memory only and not durable, subscription filters don’t enforce field-level partial results, attachment chunk download is unimplemented, and the example app does not actually exercise SSR hydration with stored CRDTs. You need to persist resume tokens to storage (instead of ephemeral dicts), implement proper partial-field filtering in subscription filter chains, complete the attachment chunk download path with integrity verification, and expand the example app to demonstrate SSR hydration using stored CRDTs rather than simulated delayed updates. Update exactly these files: reflex/reflex_integration_app.py (durable resume token persistence, implement partial field filtering, complete chunk download logic with checksum headers), reflex/example_app.py (demonstrate real SSR hydration from storage, not just delayed updates), and reflex/README.md (document token persistence, partial field filtering semantics, and the attachment download contract). You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1LKE1-hN-OnbhVrK0Ex5_Qi_iRTV6KYI8/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1wK0toeFZDmMNhRo7lqljQx62VdDBMFdw?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Pros:\nModel B implemented a SQLite-backed persistent store for resume tokens, recursive subscription filter evaluation, and a complete attachment download path with checksum validation, and it updated the example to hydrate state from stored CRDTs, making it significantly closer to production-grade offline-first functionality.\nModel A provided a simpler JSON-backed token persistence and added filter evaluation, which shows progress but is still shallow.\nCons:\nModel B still lacks compaction of expired tokens, doesn’t handle include/exclude semantics in filters, and has inconsistent checksum error envelopes, while README documentation remains incomplete.\nModel A left attachment download unimplemented and its filtering logic shallow, failing to demonstrate full offline-first correctness."
+    }
+  ]
+}
