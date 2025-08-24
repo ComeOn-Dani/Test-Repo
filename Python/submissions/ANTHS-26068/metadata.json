@@ -1,0 +1,100 @@
+{
+  "hfi_id": "12bf45aa-9b31-4069-baa7-32d756559978",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "a28e757dc36802ff339dd9354ec37ec9eadb747f",
+  "jira": "ANTHS-26068",
+  "root_gdrive": "https://drive.google.com/drive/folders/1qB4VQ0ADJjL6o9h3YrL7hrN4o9Wfl8sx?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1J4whkSuNgIbyBl3JLHlvLPbG-DJA_90a/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model implemented opt in resumable transfers and checksum verification, wiring resume, checksum, and state_path through TelegramClient in telegramclient.py, downloads.py, and uploads.py; added a versioned sidecar state in resumestate.py with atomic write via tempfile then rename and safe reset on corruption.\n\nModel enforced strict no op defaults so with resume false and checksum none there is no sidecar and no hashing, keeping outputs byte for byte identical; aligned naming and imports to Telethon style and replaced prints with logging in telegramclient.py, downloads.py, and uploads.py.\n\nModel added simple concurrency locking and inode mtime validation to prevent corrupted resumes and concurrent writers; ensured exact part boundary resume and automatic cleanup of .part files in uploads.py, downloads.py, resumestate.py, and checksums.py.\n\nModel provided examples and tests covering corrupted sidecar, mismatched .part, concurrent writers, backward compatibility, and strict no op snapshots in test_transfer_resume.py, test_checksum.py, test_noop_defaults.py, and examples_resume.py.\n\nModel packaged a clean tar with only repo files and included BUILD_AND_RUN.md, SUMMARY.md, and CHANGES.md; confirmed all tests pass as extracted and listed contents via MANIFEST or MANIFEST.in.",
+    "cons": "Model still uses broad except in transfer paths; narrow to specific exceptions in uploads.py and downloads.py to avoid masking interrupts and unrelated errors.\n\nModel should clarify cross platform locking behavior and fallbacks when state_path is unwritable in README.rst and BUILD_AND_RUN.md; consider a small lock helper in lock.py or resumestate.py.\n\nModel should document and test chunk size changes across sessions and boundary shifts, adding focused coverage in test_chunk_boundaries.py and notes in SUMMARY.md.\n\nModel should add short performance notes for checksum options and state that hashing is disabled by default; include a small benchmark script bench_checksums.py and summarize results in CHANGES.md.\n\nModel must ensure the tar excludes caches and nested archives and that CHANGES.md lists all modified files including telegramclient.py, downloads.py, uploads.py, resumestate.py, checksums.py, and related tests."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/LonamiWebs/Telethon",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement opt in resumable media transfers with optional end to end integrity checks in Telethon. Extend TelegramClient download media and upload file to accept three new parameters. resume default false to persist minimal transfer state and continue after interruptions. Checksum accepts md5 sha1 sha256 or none to compute and verify a digest. State path sets a custom location for the sidecar state file.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1axXZAKL3_HqtFcFgmsKUwRUTlTAx4Cwg/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ovlhj88NMw6tfA7XoIvCob-9_9ywN6tX?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": " Model A laid out a clearer scope and architecture and kept concerns separated, but stayed high level with thin treatment of edge cases like partial chunk boundaries, stale sidecar state, and concurrent resumes, plus light tests and weaker backward-compat proof.\nModel B provided a more end to end path with concrete parameter plumbing, state schema, atomic rename strategy, checksum flow, examples, and a visible change list, so it felt closer to review ready.\nThat said, Model B still needs cleanup tighter naming to match Telethon conventions, remove redundant comments, enforce defaults as strict no-op, and add negative tests for inode mtime mismatches, corrupted .part files, and concurrent writers.\nLastly, Model B is better overall for mergeability but it still needs the fixes above before it would be approved.\n"
+    },
+    {
+      "prompt": "Keep the existing API resume, checksum, state_path and do a production-readiness cleanup only. Enforce defaults as a strict no-op, align naming and imports to Telethon style, remove redundant comments or files, replace prints with logging, validate and version the sidecar state with atomic writes and safe reset on corruption, and guarantee exact part-boundary resume with temp file cleanup and simple concurrency locking.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1OLL2oN965y7dhNKF9H4DElnNFMLqPhnn/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1JZNkoj76-Ts3LG4vEwREAhBQnIbCj-Hg?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A defined a clear scope and API with a reasonable architecture and atomic write strategy, but it stayed high level and left edge cases and backward compatibility largely unaddressed.\nModel B delivered an end to end implementation with proper parameter plumbing, a concrete state schema, atomic resume logic, checksum flow, and useful examples and tests, making it closer to review ready.\nThe better model is Model B, but it still needs naming aligned to Telethon conventions, removal of redundant comments and debug prints, strict no-op defaults, validated and versioned sidecar state with safe resets on corruption, and explicit negative and backward-compatibility tests."
+    },
+    {
+      "prompt": "Tighten naming to Telethon conventions; remove redundant comments/debug prints; enforce defaults as a strict no-op (no sidecar or hashing); validate and version the sidecar with safe reset on corruption; add minimal concurrency locking.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1_9M_B6ETclX5T9E1V-OU67xmCeGLvar9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1F6TdN3iJTKtHCy9ghAU9Q8rHzbnlHBT3?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A established stronger core logic, clearer naming, and better modular organization, and its interfaces were preferred on the axes ratings.\nModel B focused on production hardening: strict no-op defaults when features are unused, validated and versioned state with atomic writes and safe corruption handling, minimal file locking for concurrency, and removal of debug prints/comments to keep overhead near zero.\nThe better model is Model B for mergeability, because it addresses robustness and backward-compat concerns aligned with the production-ready checklist."
+    },
+    {
+      "prompt": "Package the current implementation exactly as-is into a single .tar containing only repo files, plus BUILD_AND_RUN.md. On extraction, the repo must be immediately testable and all tests pass; defaults are a strict no-op with byte-for-byte identical outputs when the feature is disabled; no extra artifacts or nested archives.\nDeliver the .tar along with concise SUMMARY.md and CHANGES.md describing changes and the exact build and run steps.\n",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1ZyAi967qYexkktcSBgVerbnuhM2Loi7i/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Zni8dCdeRDNLSG1jNP4ze68gT6q6CL9X?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivered a complete, ready-to-test tar with BUILD_AND_RUN.md, pinned dependencies, strict no-op defaults when disabled, clean API wiring for resume, checksum, state_path, atomic .part handling, and a runnable test suite that passes as extracted.\nModel B proposed sensible hardening ideas, but the tar was incomplete and not runnable on extract, with some naming drift, redundant comments, and missing negative tests for corrupt state, boundary off-by-ones, and idempotent reruns.\nThe overall better model is Model A."
+    }
+  ]
+}
