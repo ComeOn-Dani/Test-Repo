@@ -1,0 +1,119 @@
+{
+  "hfi_id": "9d9b6870-fe08-4262-addd-870a3d9a2ca0",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "9ffabdd51bf84a81277f03e9c4f0a079ea53cb01",
+  "jira": "ANTHS-26192",
+  "root_gdrive": "https://drive.google.com/drive/folders/1Mp76hkJwVISB-6CHYR718tjbfOwhyzTT?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1J3-SLhhEe1rAtSu4Q5HhaYEc6zToYbHi/view?usp=sharing",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "LLM-B outputs are consistently of high quality, well-documented, and ready for review and merge. It provides not just code but also comprehensive documentation, including specs, migration guides and rationale . The underlying logic is correct and reliable. It handles edge cases comprehensively (e.g., null, NaN, very large integers, whitespace trimming) and produces stable, predictable outputs. and consistently demonstrates excellent architectural judgment. Its code is logically structured with a clear validation pipeline, proper error handling, and secure practices (e.g., validating before use).\nwhile LLM-A can generate adequate high-level overviews or basic API guides better . ",
+    "cons": "LLM_A introduces critical vulnerabilities, so the output requires complete rewrites . like Using parseInit instead of parseInt . and a severe security anti-pattern . its solutions are often unstable and would crash in production, making it a significant liability . A frequently misses prompt requirements , such as comprehensive edge case testing . While B is production ready , but  it can occasionally have small logical oversights. However, these are minor compared to LLM_A's show-stopping bugs."
+  },
+  "worker_id": "hamza.t@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/omarciovsena/abibliadigital",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Modify the `search` function in `controllers/verse.js` to support pagination.\nUpdate the function to accept `offset` and `limit` values from the request body.\nUse Mongoose’s `.skip(offset)` and `.limit(limit)` methods to implement pagination on the query results.\nEnsure the function gracefully handles cases where `offset` or `limit` are not provided by falling back to default values (e.g., offset = 0, limit = 10).\nReturn the paginated results in the response along with metadata (e.g., total count, offset, limit).",
+      "response_time_seconds": 60,
+      "pdf_link": "https://drive.google.com/file/d/1sfP-CL_EvBtMehOOiqsdF8jprw0fOBbt/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1vFkiioj_MmhcKOpgApHfb6MOAbvi-86H?usp=sharing",
+      "issue_type": "setup",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": -1,
+        "documentation": 6,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "LLM_A's implementation contains a critical syntax error (`parseInit` instead of `parseInt`) that renders the code non-functional, severely impacting error handling and review readiness. While its logic, structure, and user-facing documentation are good, the fatal bug overshadows these strengths. LLM_B produced a robust solution , excellent developer documentation. Its only flaw is a logical error in calculating the `currentPage` (interface_design). LLM_B is the unequivocally better model for this task, as LLM_A's code cannot be executed or merged in its current state."
+    },
+    {
+      "prompt": "refactor the search function to use a page and size parameter model instead of offset and limit. The page parameter must be 1-indexed (i.e., page 1 is the first page). Ensure the internal conversion from page/size to Mongoose's skip() value is mathematically correct. Implement validation to reject any request where the size exceeds 100 by returning a proper HTTP 400 error response with a clear JSON error message (e.g., { \"error\": \"Page size cannot exceed 100\" }) instead of silently clamping the value. Maintain all other existing functionality, including default values (e.g., page = 1, size = 10), validation for non-negative/numeric values, and the pagination metadata in the response, ensuring the currentPage and totalPages fields are accurate.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1NKLR8OJPNc7hY3qfGA9__iWZEXqe4lrV/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1gBDzduV6QZaT3MxB32eLc1mA-ww2vEX4?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 5,
+        "naming_clarity": 3,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "LLM_A's implementation is critically flawed. It performs validation after using the parameters, creating a security vulnerability. It completely lacks validation for NaN values (e.g., if 'page' or 'size' are strings), which would cause the API to crash with a database error. While its naming and documentation are acceptable, the fatal errors in logic and error handling make the code unstable and unfit for production. LLM_B provided a correct, secure, and robust implementation with full input validation, a better response interface, and superior error handling."
+    },
+    {
+      "prompt": "The core requirements must be implemented without exception:\n\nParameter Validation & Sanitization: Extract version, search, page, and size from req.body. You MUST validate and sanitize these parameters immediately after extraction, before they are used in any other operation (like building the search query).\nValidation Rules:\nversion: Must be a non-empty string. Return a 400 error if missing or invalid.\nsearch: Must be a non-empty string. Return a 400 error if missing or invalid.\npage: Must be a positive integer greater than or equal to 1. Return a 400 error for non-integers, NaN, or values less than 1. Default to 1 if not provided.\nsize: Must be a positive integer between 1 and 100. Return a 400 error for non-integers, NaN, values less than 1, or values greater than 100. Default to 10 if not provided.Secure Query Construction: The search regex pattern must be constructed after all input validation is complete to prevent any chance of injection or errors from invalid inputs.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1-W1XRCwtyMszDc3rYM126EVaAzE_bNAd/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1NYaaiouMxdXWdwkTld79GIv9wta8MwkS?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 7,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 0,
+      "comment": "LLM_A's implementation is fundamentally flawed. It incorrectly handles default parameter values by destructuring with defaults (page=1, size=10) but then immediately tries to parseInt the original req.body values, which could be undefined or non-numeric strings, leading to NaN. It also contains a critical typo (469 instead of 400). This makes the function unstable and incorrect for common use cases. LLM_B provided a logically sound, secure, and robust implementation that correctly checks for undefined parameters before parsing, uses proper error codes, and follows a clear, safe validation pipeline."
+    },
+    {
+      "prompt": "Refactor the test suite and documentation to complete the pagination feature implementation.\nTest Creation: Add comprehensive tests to /test/controllers/verse.test.js to verify the pagination functionality works correctly. The tests must cover:\nSuccessful Pagination: Verify that requests with offset and limit parameters return the correct subset of results and accurate pagination metadata (total count, hasMore, etc.).\nDefault Values: Test that requests without offset or limit use the correct default values (offset=0, limit=10).\nInput Validation: Test that the API correctly rejects invalid inputs with proper HTTP 400 error messages and does not crash. Specifically test:\nNegative values for offset or limit\nNon-integer values for offset or limit (e.g., strings)\nExcessively large values for limit (e.g., > 100)\nEdge Cases: Test edge cases like an offset that exceeds the total number of results, or a limit of 1.\n",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1otrRKV0mEUXuOJy4DheKfe16qSd-SLdm/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1wZDygWYsMYUk1HEzzpx3Pg1qmyftwaGv?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 4,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Both documents are accurate and well-structured. However, LLM_B's documentation is overwhelmingly more comprehensive and useful. It goes beyond a simple API reference to provide a full specification, including detailed validation rules, exact error scenarios with examples, implementation details like validation order and type conversion, a migration guide, and discussions on performance and security. This depth makes it an invaluable resource for developers, effectively answering potential questions before they are even asked. LLM_A's document is a good overview but lacks this critical detail, making it a basic guide rather than a complete reference."
+    },
+    {
+      "prompt": "Remove commented-out debug code – I see leftover console.log or commented blocks in the test file. Clean these up.\nEnsure all test descriptions are clear and consistent – Some test names are vague or duplicated. Use consistent naming like 'should return error 400 when page is negative'.\nTrim whitespace in test strings – Some test inputs include unnecessary spaces (e.g., ' nvi '). Ensure the implementation actually trims these.\nVerify error message consistency – All error responses should follow the same JSON structure: { \"error\": \"message\" }.\nCheck test coverage for edge cases – Ensure tests cover:\nPage = NaN\nSize = null\nVery large integers\nEmpty results with pagination",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1hCOxLDf1KLXZ_qzoh0gs7b-Taqic29vp/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1nudOs7U6sm6KwKXLw8BC44AJZzJHHVI-?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 2,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "LLM_B completely removes all comments , debug statements, and organizes code cleanly . it also includes comprehensive tests: 'nvl' and 'luz' with verification they trim to 'nvl' . also it provides with clear funtion groupings: \ndescribe('version parameter validation')\ndescribe('search parameter validation')\n\nwhile A removes the comments but keeps some redundant structure. Uses inconsistent naming like \"should return error 400 for page 0."
+    }
+  ]
+}
