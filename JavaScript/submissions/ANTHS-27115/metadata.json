@@ -1,0 +1,101 @@
+{
+    "hfi_id": "2641d8ed-01c7-4a65-ae20-5461c8a74fae",
+    "task_type": "new",
+    "language": "pythonjavascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "24df7bb3f62a5fed39771bf21b018928e9efc44e",
+    "jira": "ANTHS-27115",
+    "root_gdrive": "https://drive.google.com/drive/folders/19oGgrkfpWAGFAWdRiCx_dQBexP-VDDgk?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1dJa8IGvDr8cOhuFA3ThvYgwHGAj-0Rue/view?usp=drive_link",
+    "usecase": "feature_reimplementation",
+    "final_comment": {
+        "pros": "The model uses history.replaceState consistently which matches the requirement.\nIt derives sections from the live DOM and cleans titles from headings and attributes.\nIt honors prefers reduced motion when scrolling.\nIt renders a semantic nav and applies aria current to the active control.\nIt adds keyboard navigation within the list and sensible focus management to the target section.\nIt debounces section discovery via MutationObserver and avoids excessive work.",
+        "cons": "The model listens to both pointerdown and mousedown which is redundant when Pointer Events are available.\nIt applies tabindex=\"-1\" unconditionally which can override author intent on headings that were already focusable.\nIt has global listeners that are not guarded for server side rendering which can throw during prerender.\nIt uses a modality effect that does not document why capture is required which may be changed accidentally later."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/sersavan/shadcn-multi-select-component",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Reimplement the Table of Contents in src/components/table-of-contents.tsx to use the IntersectionObserver API with a tuned rootMargin and threshold, render a <nav aria-label='Page sections'> and set ariaCurrent on the active link, gate smooth scrollIntoView behind matchMedia('(prefers-reduced-motion: reduce)''), update the hash with history.replaceState, handle hashchange and popstate, and derive observed headings from src/app/page.tsx at runtime. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1mgQ2oC3h_XdnIOyZdO5IYw5gk0nCRJfc/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1OQwG0OpPsB6puFKvXTmH7g1PS1vRynF1?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it derives sections at runtime, uses an IntersectionObserver with tuned options, updates the hash via history.replaceState, honors reduced motion, renders a proper nav with aria-current, and adds focus management without introducing broken imports. Model B provides a nice “most visible entry” selection and a debounced observer, but it references a non-existent Icons.file and uses history.pushState for user clicks, which conflicts with the explicit replaceState requirement. However, Model A still blocks native link behavior, over-observes the DOM, and always shifts focus; it should use anchors with Button asChild, scope the observer to the content root, and move focus only on keyboard navigation."
+        },
+
+        {
+            "prompt": "In src/components/table-of-contents.tsx make each item render as an anchor with href set to the section hash and use the Button asChild pattern to keep styling. Preserve the existing click handler for smooth scrolling and history updates, while also allowing native link behavior for context menus and middle click.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1OJREA8cwEKm29QkJ_18nDP23Yidem_Qi/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1wYWsDHhw4LcIXk480w84ApLSChLqJXPS?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better because it renders anchors with Button asChild, preserves smooth scrolling, and correctly allows native link behavior by preventing default only on unmodified left clicks while also fixing keyboard navigation to focus the next anchor. Model B always prevents default on click in its final state and never updates the keyboard navigation selector, which blocks middle click and context menu behavior and risks accessibility regressions."
+        },
+        {
+            "prompt": "Limit the MutationObserver to the main content container rather than document.body and keep the current debounce to reduce unnecessary section rediscovery.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1iPTl_SgfrkkEv-FshMNSHPiVhELDI101/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1QvgTy3EGQIFo6T_iHoe3gjyVr43Pg86I?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A correctly scopes both the observer and section discovery to a resolved main container using id main-content, the main element, or a role of main, and it retains the existing three hundred millisecond debounce. Model B narrows scope but silently falls back to observing document body when the container is missing which weakens the requirement to avoid body level observation and increases unnecessary churn, and it omits an ARIA aware selector and a null guard."
+        },
+        {
+            "prompt": "Only move focus to the section for keyboard initiated navigation and skip it for pointer clicks by tracking the last input modality inside the component.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1pr9o059F4_B-71qkm9ckzOT5pvMAOs06/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/12bWHuez0mB-8nyQb3qJC220KSOhkW1ZD?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it tracks modality with a ref that updates synchronously, listens in the capture phase for key and pointer events including touch, and gates focus in scrollToSection without causing re renders or stale reads. Model B stores modality in state which can be stale when scrollToSection runs, adds the state to the hook dependency list which churns effects, and misses touch input which can misclassify taps as keyboard navigation."
+        }
+    ]
+}
