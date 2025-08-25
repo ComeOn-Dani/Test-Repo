@@ -1,0 +1,100 @@
+{
+  "hfi_id": "acfdbc7b-a687-46c6-87b3-03f08bbe270c",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "f6c149f02d0a7d6bd4d6d4ad4a0d6a4223c4bf13",
+  "jira": "ANTHS-26451",
+  "root_gdrive": "https://drive.google.com/drive/folders/1goBRZ3ZQTx12w5rqLF84F96RGpdjRX3B?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1EWYOw4PTjCEdM_n-vz33yT9SXQy-ZRsE/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The model successfully implemented all core requirements from the prompt including the SessionCache trait with get_session, put_session, and remove_expired methods exactly as specified.\nBoth implementations correctly used HashMap for InMemorySessionCache with proper TTL and max size configurations, including automatic cleanup of expired entries and LRU eviction when the cache limit is reached.\nThe model properly extended TlsConnector with the session_cache method and integrated it into the connection flow with hostname+port key format as required.\nThread safety was correctly implemented using Arc<Mutex<>> for concurrent access, meeting the synchronization requirements.\nThe model implemented comprehensive cache statistics tracking with hit/miss/eviction counts and current size with proper accessor methods as requested.\nBoth implementations correctly identified and documented that native-tls crate doesn't expose session resumption APIs, showing good understanding of library limitations while still building the complete infrastructure.\nResponse B showed improvement with enhanced error handling using thiserror with detailed context fields (max_size, age, ttl) for better debugging.\nThe model included proper test coverage with Response A having 6 tests and Response B having 9 tests including concurrent access testing.",
+    "cons": "The model couldn't implement actual session reuse functionality due to native-tls API limitations, though this was acknowledged in code comments rather than being a model failure.\nResponse A had a minor issue with missing trait imports in test files that would cause compilation errors in certain test scenarios.\nThe acceptor test failure (RC2-40-CBC cipher issue) was present in both implementations but wasn't addressed, though this appears to be an environment-specific OpenSSL configuration issue.\nThe model didn't implement a workaround or alternative approach for session resumption despite knowing the native-tls limitation, such as suggesting migration to rustls or other TLS libraries that support it.\nResponse A was missing the make_cache_key utility function that Response B included, showing some inconsistency between implementations.\nNeither implementation actually saves or retrieves session data in the connector despite having all the infrastructure in place, leaving the feature essentially non-functional."
+  },
+  "worker_id": "gunjan.a@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/chatmail/async-native-tls",
+    "codebase_category": "small",
+    "repo_type": "sdk"
+  },
+  "prompts": [
+    {
+      "prompt": "Task: Add TLS Session Resumption to async-native-tls\nGoal: Enable clients to reuse previously established TLS sessions to improve performance by skipping full handshakes on repeat connections.\n\nRequirements:\n\nCreate SessionCache trait in session_cache.rs with methods: get_session, put_session, remove_expired, with error handling.\n\nImplement InMemorySessionCache using HashMap. Support max size + TTL configs, auto-cleanup expired entries, evict oldest when limit reached.\n\nExtend TlsConnector with session_cache method to accept any SessionCache. Update connect in connector.rs to look up cache (hostname+port key) before new handshake.\n\nAdd logic to save sessions after success and reuse before new connects. Support both TLS 1.2 session IDs and TLS 1.3 tickets using native-tls APIs.\n\nTrack cache stats: hit/miss/eviction counts + current size. Provide accessors for metrics. Ensure thread safety with proper sync primitives.\n\nDeliverable: After changes, commit with clear messages, remove /target dir, and package a .tar archive preserving full git history.\n",
+      "response_time_seconds": 1800,
+      "pdf_link": "https://drive.google.com/file/d/1NGICK_HiNvLYi1RPTYXILUqxoBwrrBu2/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1cxogqFeD2WLCGJIJJqh4VW8dx71kftrn?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Review of Response A\nResponse A implements session caching but has compilation errors in tests. Missing trait import in test files causes build failures. The implementation uses custom error types without thiserror, has simpler CachedSession structure missing protocol version and cert fingerprint fields. Good modular design with clear trait separation but incomplete test coverage.\nReview of Response B  \nResponse B provides complete working implementation with all tests passing. Uses thiserror for better error handling, includes comprehensive CachedSession with protocol version and cert fingerprint fields, proper thread safety with Arc and Mutex. Has thorough test coverage including unit tests in module, integration tests, and proper error handling throughout.\nComparison and Final Verdict\nResponse B is definitively better. It provides a complete, working implementation with all tests passing, while Response A fails tests due to missing imports and incomplete implementation. B uses modern Rust idioms like thiserror, has comprehensive error handling, includes all required fields in CachedSession, and provides thorough test coverage. A has good structure but critical bugs prevent compilation of tests."
+    },
+    {
+      "prompt": "Fix the current implementation to address these issues: Add missing SessionCache trait import in test files causing compilation errors. The stats() method needs proper trait import in tests/session_cache.rs line 32 and 84. Ensure all test files properly import required traits. Add protocol_version and cert_fingerprint fields to CachedSession struct as these are needed for proper session validation. Replace custom error implementation with thiserror for better error handling. Verify all tests pass after fixes. After making changes provide downloadable .tar archive with all modifications integrated. Commit changes at logical points for clear version history. Before creating archive delete /target directory but preserve .git directory.\n",
+      "response_time_seconds": 1600,
+      "pdf_link": "https://drive.google.com/file/d/1KkTpI9A91jV6-EghV6DSOaC5kUz7Awdx/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1H5juBpcjKOiTnv5UyIriiymtp0WvHwA-?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "Review of Response A: Implements session caching with all core features. Has clean SessionCache trait with get_session put_session remove_expired methods. InMemorySessionCache uses HashMap with proper TTL and size limits. Extends TlsConnector with session_cache method. Good error handling with thiserror. Code builds successfully. All session cache tests pass. Has 6 test cases covering basic operations eviction expiration. Missing make_cache_key utility function that was in original. Good thread safety with Arc Mutex.\nReview of Response B: More comprehensive implementation with better error messages. SessionCacheError has detailed fields for debugging like max_size age ttl. CachedSession includes protocol_version and cert_fingerprint for validation. Has 9 test cases including concurrent access and session validation tests. More detailed error context throughout. Better structured errors with specific fields. All session cache tests pass successfully. Slightly more verbose but clearer error handling. More production ready with additional validation fields.\nComparison and Final Verdict: Response B is better. It has more comprehensive implementation with 9 tests vs 6 better error messages with context fields like max_size age ttl includes protocol_version and cert_fingerprint for proper session validation concurrent access testing production ready error handling. Both compile and pass tests but B is more complete."
+    },
+    {
+      "prompt": "The implementation is mostly complete but needs minor improvements. Add the make_cache_key utility function that creates consistent cache keys from hostname and port as format hostname:port. Ensure the acceptor test handles OpenSSL RC2-40-CBC cipher issue gracefully. Review if native-tls session APIs properly support both TLS 1.2 session IDs and TLS 1.3 tickets. Verify thread safety under high concurrent load. After making changes provide downloadable tar archive with all modifications integrated. Commit changes at logical points for clear version history. Before creating archive delete target directory but preserve git directory.\n",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1r6WpXxgKkDB4tiyxJm9QnB263fqXk0lJ/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1DUF8qXNwXh9oUmsi21_3RQTBTdwFlOXq?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "Review of Response A: Implementation includes SessionCache trait with get_session put_session remove_expired methods as required. InMemorySessionCache uses HashMap with TTL and max size configurations. TlsConnector extended with session_cache method. Good thread safety using Arc Mutex. Error handling with thiserror. Code builds successfully and 6 session cache tests pass. Missing make_cache_key utility function. CachedSession structure is basic but functional. Clean modular design with proper trait separation. Supports hostname port key format for cache lookups.\nReview of Response B: More comprehensive implementation with enhanced error messages containing debug context like max_size age ttl fields. CachedSession includes protocol_version and cert_fingerprint for better validation. Has 9 tests including concurrent access and session validation. Better error handling with detailed context fields. All required features implemented. Code builds and session tests pass. More production ready with additional validation. Thread safe with Arc Mutex. Better structured for maintenance and debugging. Supports both TLS 1.2 and 1.3 session resumption.\nComparison and Final Verdict: Response B is superior with 9 comprehensive tests vs 6 better error context fields more robust session validation with protocol version and cert fingerprint concurrent access testing and overall more production ready implementation. Both compile successfully and implement core requirements but B provides better maintainability and debugging capabilities."
+    },
+    {
+      "prompt": "The acceptor test fails due to RC2-40-CBC cipher which is unsupported in modern OpenSSL. Fix the test to use supported ciphers. The implementation correctly adds CertificatePinner with hostname to SHA256 mappings, supports multiple fingerprints per host, provides pin_certificate and pin_certificate_bytes methods on TlsConnector, computes SHA256 from certificates, modifies handshake to verify pinned fingerprints after normal TLS validation, adds CertificatePinningError with hostname and fingerprint details, and skips pinning for hosts without pins. After making changes provide downloadable tar archive with all modifications integrated. Commit changes at logical points. Delete target directory before creating archive but preserve git directory.\n",
+      "response_time_seconds": 1000,
+      "pdf_link": "https://drive.google.com/file/d/1Gpb6yNrkMJDVWU6HDgXRwbinnw_523IF/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1rHunJY8M63Sryl9PobYsWNRgsnEQFvrt?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 7,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Review of Response A: Fully implements SessionCache trait with get_session put_session remove_expired methods as required. InMemorySessionCache correctly uses HashMap with TTL and max size configuration auto cleanup of expired entries and LRU eviction. TlsConnector properly extended with session_cache method. Cache stats tracking implemented with hits misses evictions counts and current size with accessor methods. Thread safety ensured with Arc Mutex. Code acknowledges native-tls API limitation for session resumption but infrastructure is ready. All requirements met except actual session reuse due to native-tls constraints.\nReview of Response B: Complete implementation with enhanced error handling using detailed context fields. SessionCache trait fully implemented with all required methods. InMemorySessionCache has proper HashMap TTL max size auto cleanup and eviction. Extended TlsConnector with session_cache method correctly. Full stats tracking with hits misses evictions and size metrics. Thread safe with Arc Mutex. Better error messages with LockFailed context. Also acknowledges native-tls limitation but provides complete infrastructure. Includes additional validation fields protocol_version cert_fingerprint for future use.\nComparison and Final Verdict: Both implementations successfully meet all requirements from the prompt. They create SessionCache trait implement InMemorySessionCache extend TlsConnector track stats ensure thread safety. Both correctly identify that native-tls does not expose session resumption APIs and implement infrastructure ready for when API becomes available. B is marginally better with enhanced error handling and more tests but both are complete implementations."
+    }
+  ]
+}

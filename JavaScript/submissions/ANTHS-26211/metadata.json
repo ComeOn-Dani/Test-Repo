@@ -1,0 +1,100 @@
+{
+  "hfi_id": "0ea15467-6ec0-499e-929b-67ea02743dc7",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "4f463211ac56c6c6429eae324fe05447b96c3222",
+  "jira": "ANTHS-26211",
+  "root_gdrive": "https://drive.google.com/drive/folders/1P8LnCNZp8DZ6V0hTf0FejJCKiOuqyuHR",
+  "final_codebase_link": "https://drive.google.com/open?id=1AFoj1CKcxsHJ3bVbXwyGatTzoJLrrXbU&usp=drive_copy",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "(1) The model delivered complete, testable implementations: the fake‑timer designs include a seeded PRNG, FIFO ordering for simultaneous timers, and a tick() that executes remaining callbacks then rethrows errors, and those behaviors are covered by unit and integration tests. This makes the feature demonstrably verifiable. (2) The model added practical hardenings and observability: idempotent install/restore, a defensive iteration limit in tick(), and exported inspection helpers (getPendingTimers/getCurrentTime/ready). These improve robustness and make debugging deterministic timing failures much easier.",
+    "cons": "(1) Some edge cases and test hygiene were incompletely handled: early injections used stringified function code vs. file-based addScriptTag inconsistently, restoration logic can be fragile if originals are missing or partially overridden, and several integration tests still rely on global state without uniformly using try/finally teardown, which risks cross-test leakage."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/dmotz/trystero",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "In ./src/room.js introduce `healthcheck` and `autoreconnect`, send light heartbeats on an internal control topic, and emit clear health events; in ./src/peer.js track lastPong/RTT and a simple health state, reply to heartbeats/pongs, and surface reconnect hooks (room will drive the flow); add tiny helpers in ./src/utils.js for monotonic time and backoff with jitter so timing is predictable; update ./src/index.d.ts and strategy .d.ts files; and add focused tests in ./test/ that exercise backoff, state transitions, and disconnect/reconnect via a mock provider. No other files, no new deps, no node_modules.",
+      "response_time_seconds": 802,
+      "pdf_link": "https://drive.google.com/open?id=1uxUm1y52o8ynUyAncZiiu6uDaAaLDBem&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1OKZSeLEjrH8Uo9vUhmB_UrG6sgFvtg1E&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better as it provides a more coherent, complete, and safer implementation of healthcheck + autoreconnect (clear events, types, tests, and minimal, predictable utilities) while Answer B mixes test/spec additions and some less-clean reconnection flow choices."
+    },
+    {
+      "prompt": "Please update 'timing' to use the monotonic helper: in ./src/room.js and ./src/peer.js, replace any use of 'Date.now()' with 'monotonicTime()' (imported from './src/utils.js'), so all timestamps and RTT calculations use the same monotonic source; make only the minimal edits in those files, do not change public APIs or add files. After all your work is done, please check if ‘node_modules’ folder still remains somewhere in the codebase, and remove it if it exists.",
+      "response_time_seconds": 116,
+      "pdf_link": "https://drive.google.com/open?id=1IwMRyFmryE0ht2UR2AgOft-CGaJPO4Yp&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1oFMU6AK4Zt8o9UEemawQPUwWITpyIbvC&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is better, as it performs the same minimal monotonic-time edits while also running a quick verification (grep) and listing remaining Date.now() uses outside the requested scope, making the change and its validation slightly more thorough."
+    },
+    {
+      "prompt": "Please harden the deterministic timer helper by installing a namespaced per-page object on window named '__trystero_fakeTimers' that stores originals and exposes 'tick(ms)' and 'restore()'. Replace 'setTimeout' / 'setInterval' / 'clearTimeout' / 'clearInterval' / 'Date.now' / 'performance.now' / 'Math.random' with deterministic fakes backed by a seeded PRNG, ensure FIFO ordering for timers scheduled at the same time (including 0ms), allow callbacks to throw without freezing the fake clock (deliver remaining due callbacks, then rethrow), and advance time only via 'tick(ms)'. 'restore()' must reliably restore originals and clear pending timers. Update provider tests to call 'await installFakeTimersAndSeed(page, seed)' for each page and to call 'await page.evaluate(()=>window.__trystero_fakeTimers.restore())' during cleanup. After all your work is done, please check if ‘node_modules’ folder still remains somewhere in the codebase, and remove it if it exists.",
+      "response_time_seconds": 231,
+      "pdf_link": "https://drive.google.com/open?id=1TBfGj34Q-N_5JhIN6mE88nGo4BhP5u1w&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=12oYufpJ3n7Xkquxdf62W9Eu2c4BOvvWF&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is preferable because it supplies a complete, immediately-installable fake-timer implementation with thorough tests, efficient FIFO queue insertion, and explicit restoration semantics, making it more robust and ready-to-use."
+    },
+    {
+      "prompt": "Please make three minimal hardenings only: make 'install()' / 'restore()' idempotent in ./test/fake-timers.js and ./test/fake-timers-browser.js; update 'installFakeTimersAndSeed(page, seed)' in ./test/test-helpers.js to load the browser script with 'page.addScriptTag', then call 'window.__trystero_fakeTimers.reset(seed)' and 'window.__trystero_fakeTimers.install()' and await a 'ready' flag; and add a defensive progress limit inside 'tick(ms)' while exposing 'getPendingTimers()' and 'getCurrentTime()' on 'window.__trystero_fakeTimers'. After all your work is done, please check if ‘node_modules’ folder still remains somewhere in the codebase, and remove it if it exists.",
+      "response_time_seconds": 209,
+      "pdf_link": "https://drive.google.com/open?id=1m_wY4WkVMUJg5DghxXzZ4zAlT8qH14X2&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1KYfZsvTT8Xxl7zplbhLUcKzenPrLDWMP&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 4,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better because it captures and restores originals more safely, exposes readiness/inspection APIs, and includes defensive checks, making it more robust and production-ready."
+    }
+  ]
+}
