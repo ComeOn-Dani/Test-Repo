@@ -1,0 +1,119 @@
+{
+    "hfi_id": "e36eebb4-2231-4621-b8c5-8b231d2726c1",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "641549894e35509ec64d082885d2422e76bf3140",
+    "jira": "ANTHS-25805",
+    "root_gdrive": "https://drive.google.com/drive/folders/1yyjkA8BZoQKoWpxImuy25C711y1MGqLt",
+    "final_codebase_link": "https://drive.google.com/file/d/1WLd-IRE1R885OmDD6M3yLnhe7-VBotRC/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The model correctly integrates the --cache, --cache-location, and --clear-cache flags into both CLI parsing and formatting logic and implements a config-change detection system: walks up directories to find multiple config files, hashes their contents, and includes them in the cache key — ensuring invalidation on config changes. Another model provides clear user feedback by printing cache statistics (entries, location) at the end of runs.",
+        "cons": "The model stores full formatted file contents in the cache, which may cause cache size bloat for large projects. Another model only includes configPath in the hash, not the contents of config files, so cache may not invalidate when config changes and it has Inconsistent async handling."
+    },
+    "worker_id": "jeong.k@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/prettier/prettier-eslint-cli",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Please add a persistent --cache mechanism to prettier-eslint-cli that skips reformatting files whose content and relevant config/tooling haven’t changed, with options --cache, --cache-location, and --clear-cache. Add CLI flags in src/parser.js and check src/format-files.js for integration with runner.",
+            "response_time_seconds": 670,
+            "pdf_link": "https://drive.google.com/file/d/1wJGyTTPYbBkG4j0ukhLweCZNuiuYxZ2n/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1zHW_xDAKA0-mDTTb5dnOLRT5J2R5yZpN?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  1,
+                "naming_clarity":  3,
+                "organization_modularity":  2,
+                "interface_design":  3,
+                "error_handling":  2,
+                "documentation":  4,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+            "comment": "Both implement the requested flags and wire them into parser.js and format-files.js, but response A goes further: adds a messages.cached summary, explicit config-change detection (finds/hashes multiple config files), cache cleanup, and clearer clear-cache behavior. Response B is solid but has a couple of correctness smells and narrower invalidation."
+        },
+        {
+            "prompt": "Verify concurrent formatting doesn’t race cache writes/reads; if needed, buffer updates in-memory and write once at the end",
+            "response_time_seconds": 266,
+            "pdf_link": "https://drive.google.com/file/d/1aWGOSS2E1IhNTpAr3GWftSUZic4HcVIP/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1SoA0zFNnh-Y5nimP5yf_iGc-OSMwpuXm?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  3,
+                "code_logic":  4,
+                "naming_clarity":  2,
+                "organization_modularity":  3,
+                "interface_design":  3,
+                "error_handling":  4,
+                "documentation":  5,
+                "review_readiness":  3
+            },
+            "level_of_correctness": 2,
+            "comment": "Both are strong. Response B focuses on concurrency safety, pending updates, and extensive tests/docs. Response A covers config-change detection, cleanup, reporting, but still susceptible to race conditions with concurrent writes."
+        },
+        {
+            "prompt": "Please review whether the cache implementation’s behavior is consistent across different CLI modes (--list-different, --write, and --stdin/--stdin-filepath).",
+            "response_time_seconds": 246,
+            "pdf_link": "https://drive.google.com/file/d/1pt7XkemhW9Huoa2VjoGmWYxDtqP0auJ6/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1vN_FhEUu2uKucqm7JgPtPWWLRabCPtVQ?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  4,
+                "code_logic":  5,
+                "naming_clarity":  3,
+                "organization_modularity":  3,
+                "interface_design":  4,
+                "error_handling":  4,
+                "documentation":  6,
+                "review_readiness":  4
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A has a strong focus on cache correctness (hashing config contents, cleanup, error handling). Response B goes further with mode-specific behavior, ensuring cache is only active where meaningful (--write), plus extensive tests and docs."
+        },
+        {
+            "prompt": "Now, review whether your cache implementation correctly handles config-file changes during a run. If not, suggest minimal adjustments or additional tests to ensure config changes always trigger cache invalidation.",
+            "response_time_seconds": 213,
+            "pdf_link": "https://drive.google.com/file/d/1Rgpo1zuDXpASnYLngr2UsIJJ-mQkTR5d/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ySO0UZsniY-12YCZq5F9O1IC7D3Niaf1?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  4,
+                "code_logic":  5,
+                "naming_clarity":  3,
+                "organization_modularity":  5,
+                "interface_design":  3,
+                "error_handling":  6,
+                "documentation":  4,
+                "review_readiness":  4
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A is strong on usability and clarity of CLI modes, while Response B goes deeper into robustness and consistency with config changes. Both are solid, but B addresses a more subtle correctness risk (config drift) and feels more comprehensive overall."
+        },
+        {
+            "prompt": "Now, build the codes including all the changes. Confirm if it builds successfully or not.",
+            "response_time_seconds": 948,
+            "pdf_link": "https://drive.google.com/file/d/1A8701rRCLdNxCjIo-wnsFV1BZlRFUkAF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1-BSdcGRC7g2A-eMFrDBrqSXGqlsXer37?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  1,
+                "code_logic":  2,
+                "naming_clarity":  3,
+                "organization_modularity":  2,
+                "interface_design":  2,
+                "error_handling":  3,
+                "documentation":  2,
+                "review_readiness":  1
+            },
+            "level_of_correctness": -1,
+             "comment": "Response A actually produced a working dist/ by implementing a (temporary) ES-module→CJS build path, validated every output with node --check, fixed shebang handling for the CLI entry, and authored a build-verification script that asserts feature presence (cache APIs, parser flags). Response B only performed ES-module syntax checks via node --input-type=module, made a small defensive change, and ended with a prose summary saying “install deps to build”."
+        }
+    ]
+}
