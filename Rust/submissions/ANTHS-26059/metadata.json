@@ -1,0 +1,100 @@
+{
+  "hfi_id": "439ef6b4-ae33-48c8-b1ca-b308840b8af5",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "739d370a809878e45021f6de21b32a0dba4520de",
+  "jira": "ANTHS-25059",
+  "root_gdrive": "https://drive.google.com/drive/folders/1vU16SHbweCVjvoDEvSysXoQ_Z0eT4ZrP?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/drive/folders/1Yt8AeMsUdnUkO_Nyi5uFZ5royHNFkjmu?usp=drive_link",
+  "worker_id": "sourabh.e@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/Amanieu/parking_lot",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "RwLockExt now provides try_read_for_duration and try_write_for_duration, maintaining consistency with MutexExt and ReentrantMutexExt.\nCorrect delegation: Both implementations correctly wrap try_*_until(Instant::now() + duration), ensuring semantic alignment with existing APIs.\nUsers no longer need to compute an Instant manually; the duration-based API improves readability and reduces boilerplate.\nModel B’s docstrings clearly explain equivalence to try_*_until, highlight edge cases, and provide runnable examples.\nZero and overflow durations are explicitly handled/documented, preventing subtle panics from invalid input.\nAddition of the duration_locking flag makes the extension opt-in, reducing the risk of breaking downstream users.\n",
+    "cons": "Runtime checks for invalid durations (is_zero, negative, or overflow) are inconsistently implemented across models; some variants rely only on documentation.\nModel A’s documentation is more verbose and structured but sometimes redundant; Model B is clearer but omits deeper rationale or warnings about API stability.\nThe RwLockExt trait is marked public without strong warnings; though documentation was improved, this may still confuse users expecting it as a stable core API.\nFeature-gating was added late; earlier iterations did not guard RwLockExt, showing missed opportunities for tighter modularity.\nDuration-based methods were added for RwLock, but parity in error handling with MutexExt and ReentrantMutexExt is not fully addressed\n"
+  },
+  "prompts": [
+    {
+      "prompt": "Add Duration-based Lock Methods to RwLock<T>\n\nBackground:\nRwLock<T> currently requires try_read_until / try_write_until. Adding duration-based variants improves usability.\n\nRequirements:\n\nImplement:\n\nRwLock<T>::try_read_for_duration(duration: Duration)\n\nRwLock<T>::try_write_for_duration(duration: Duration)\n\nInternally delegate to the corresponding try_*_until(Instant::now() + duration).\n\nKeep naming consistent with Mutex<T> and ReentrantMutex<T>.\n\nAcceptance Criteria:\n\nNew methods compile and are available on RwLock<T>.\nPackaging Instructions:\nProvide a downloadable .tar archive with all modifications.\nCommit changes at logical points for clear history.\nDelete /target before packaging (avoid large build artifacts).\nPreserve .git history.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1Rs4RWEzFFcxd8QSgFzL9FiWbNNovCdRH/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1OsyWK5Nk7EbXYmzE_W1tcY1NVBtCDsxQ?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is slightly stronger overall: while both are correct and integrate the new duration-based API properly, Model B provides cleaner documentation, clearer references to existing APIs (try_*_until), and better matches Rust’s standard style for trait extensions. Model A is more verbose but less precise. For feature completeness and readability, Model B edges ahead."
+    },
+    {
+      "prompt": "Fix the implementation so that try_read_for_duration and try_write_for_duration immediately return None if the duration is zero or negative, instead of calling Instant::now() + duration which can panic on underflow.\nPackaging Instructions:\nProvide a downloadable .tar archive with all modifications.\nCommit changes at logical points for clear history.\nDelete /target before packaging (avoid large build artifacts).\nPreserve .git history.",
+      "response_time_seconds": 1320,
+      "pdf_link": "https://drive.google.com/file/d/17obaJPe0qoqnRq620W9hOprNqL1ejNA1/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1SoGGXxUnUumJhWCwYftEZ7BfS-VelNXx?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is stronger overall. While Model A adds direct is_zero() handling and tests, Model B improves robustness and correctness by documenting and considering overflow cases, aligning better with Rust safety principles. Its clearer documentation and more conventional API design make it more ready for integration."
+    },
+    {
+      "prompt": "The RwLockExt trait is public, but it should be explicitly documented as a convenience extension and not a core API. Fix by adding a warning in the docs or considering restricting visibility if not intended for external stable use.\nPackaging Instructions:\nProvide a downloadable .tar archive with all modifications.\nCommit changes at logical points for clear history.\nDelete /target before packaging (avoid large build artifacts).\nPreserve .git history.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1X0gFGRTTv2-Q5XmPfTyngF2hHupLWfPu/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1jNx6e7rcKt9rjB3i81CWIDFRHQVvkb-3?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B edges out Model A due to clearer documentation, explicit mappings of wrapper methods to the underlying API, and better usage examples. Model A is correct and well-structured but verbose in places. Model B aligns more closely with Rust conventions and will likely pass review more easily."
+    },
+    {
+      "prompt": "This is not implemented: there is no conditional compilation around the new duration-based API. Fix by adding a proper feature flag (e.g., #[cfg(feature = \"duration_locking\")]) to avoid breaking downstream builds unintentionally.\nPackaging Instructions:\nProvide a downloadable .tar archive with all modifications.\nCommit changes at logical points for clear history.\nDelete /target before packaging (avoid large build artifacts).\nPreserve .git history.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1kmeEFOWCYs7LTlWPD03Vlo2-pcwS-adM/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1PLIbv2Z_TlMI0XpZSlF3sGQA-3oVr1KR?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B edges out Model A thanks to clearer, more concise documentation and explicit method mappings that align with Rust’s established extension traits. Model A is still correct and consistent in feature gating, but slightly more verbose. For clarity and review readiness, Model B is preferred."
+    }
+  ]
+}
