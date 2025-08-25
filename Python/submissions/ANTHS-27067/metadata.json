@@ -1,0 +1,138 @@
+{
+  "hfi_id": "51d78e63-019b-4d2b-b455-93c7721f8b24",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "e9cb838b3291eef950412f0d6f94b0c17acfd631",
+  "jira": "ANTHS-27067",
+  "root_gdrive": "https://drive.google.com/drive/folders/1TAsCT0RrpWCyrl8JdW02WxFIpROTLx96",
+  "final_codebase_link": "https://drive.google.com/file/d/1aSP5tNcO78U5yZwVsVFyzFhAqB8lNrfK/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Presents responses in a structured and organized format, making it easier to identify relevant details and improving overall readability.",
+    "cons": "Some responses include redundant explanations that extend beyond the original request, which may slow down information consumption."
+  },
+  "worker_id": "bellon.j@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/astral-sh/ty",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Extend the ty Python wrapper to support configuration file hot-reload during type checking sessions. Currently configuration changes require restarting ty check. Modify __main__.py to monitor ty.toml and pyproject.toml files for changes and automatically reload configuration without restarting the process. Should integrate with existing --watch mode, maintain CLI argument precedence, provide user feedback for reload events, and handle configuration errors gracefully. Use existing find_ty_bin subprocess patterns and Windows compatibility considerations.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/open?id=1lEoGGsmcMVjBssmDREbAfQ2XZV0VOD9m&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1cRjDWAMl6hgKKuvvTK9k5H1w9IjeI6qu&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A provides a stable supervisory architecture with controlled restarts, CLI consistency, TOML validation, safety caps, Windows support, and portable polling, making it production ready despite minor gaps. Model B fails supervision by exiting after the first restart, suffers from unsynchronized shared state, lacks TOML validation, has brittle activation logic, no restart limits, inconsistent Windows handling, and hides errors. These flaws make Model B unsafe and unsuitable for production use."
+    },
+    {
+      "prompt": "In __main__.py, add a threading.Lock to serialize restarts, implement a 300–500ms debounce for config changes, robustly parse pyproject.toml for [tool.ty], and guard find_ty_bin when EXE is None.",
+      "response_time_seconds": 1000,
+      "pdf_link": "https://drive.google.com/open?id=1KK-YS7K_DmtBm9ma9X2camHMF1lyKrip&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1bXllepIprtmLReYHA1WDc8AHCRJudpfA&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is more prepared thanks to correct Windows handling, broader restart serialization, and simpler concurrency management. It guarantees detection of ty.exe, tightly encloses restart and cleanup paths, and cleanly integrates debouncing and TOML parsing. Model B avoids Windows lookup errors by omitting the exe suffix, and its restart locking is narrower, reducing transition safety in the face of rapid changes. While both share probing and logging loopholes, Model A offers greater correctness and lifecycle safety."
+    },
+    {
+      "prompt": "In __main__.py, use threading.Event instead of reload_requested, harden find_ty_bin by guarding sysconfig.get_path and falling back to shutil.which, and consistently apply restart_lock to restart/cleanup.",
+      "response_time_seconds": 800,
+      "pdf_link": "https://drive.google.com/open?id=1Aoc0vGNV5L9_ikopxU6hFOv4bI_55yZN&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1l_eqybEWyR5RaJkqLQSRr6EhlE7DzPhO&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is valid, complete, and ready. It correctly manages threads with Event, ensures thread execution without using the shell, validates paths before execution, and guarantees safe restarts with consistent locks. Its only flaw is a small call to an unprotected path, which is easy to fix. Model A, on the other hand, has a syntax error that halts execution, making it unimplementable despite minor architectural improvements."
+    },
+    {
+      "prompt": "In __main__.py, cache the guarded scripts_path in find_ty_bin and reuse it in the FileNotFoundError path; remove any unguarded sysconfig.get_path calls; add ConfigWatcher.reload_requested() and use it in the runner",
+      "response_time_seconds": 1100,
+      "pdf_link": "https://drive.google.com/open?id=1XvKNS3dF07hX9uHSALfI3MxZCBF97vOw&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1cvwJsJX0rSrm-Mw32BY5bZi0iJrLjCvk&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is superior because it guards sysconfig lookups, updates cached paths for user schemes, improves error messages, and encapsulates reload logic with ConfigWatcher. It respects cross platform execution, avoids unsafe shell usage, and adds operational safeguards. Both models share weaknesses like polling watchers and broad exception handling, but Model A fails to update cached paths for user schemes, causing misleading errors. This diagnostic gap makes Model A less suitable for production compared to Model B."
+    },
+    {
+      "prompt": "In __main__.py, cache the guarded scripts_path in find_ty_bin and reuse it in the FileNotFoundError path; remove any unguarded sysconfig.get_path calls; add ConfigWatcher.reload_requested() and use it in the runner",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/open?id=1nYBxJuDJKilnmvBGAXuDZ1A1VeSRb5tJ&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1__Wb4-gVTqSTimdwEKKkYowxGrKVO3mF&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is superior because it guards sysconfig lookups, updates cached paths for user schemes, improves error messages, and encapsulates reload logic with ConfigWatcher. It respects cross platform execution, avoids unsafe shell usage, and adds operational safeguards. Both models share weaknesses like polling watchers and broad exception handling, but Model A fails to update cached paths for user schemes, causing misleading errors. This diagnostic gap makes Model A less suitable for production compared to Model B."
+    },
+    {
+      "prompt": "Refactor ConfigWatcher in __main__.py to replace time.sleep polling with an Event.wait-based loop and debounce; make the watcher non-daemon and ensure stop() signals and joins deterministically.",
+      "response_time_seconds": 980,
+      "pdf_link": "https://drive.google.com/open?id=1uWvtV3fCXQaqacCMjmIn566oyu32a3sQ&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1ZiDCmqcon32_yDHURHDDe0w78W6WE5gU&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A provides a correct, production ready refactor with event driven loops, debounce via timer with locking, synchronized shared state, and deterministic stop handling. It separates detection from processing, avoids busy waiting, and is broadly maintainable though it leaves a daemon thread untracked. Model B fails due to uninitialized state and unsafe lock handling, which break debounce and shutdown. Other flaws include unused primitives and risky joins, making it unsafe and non functional."
+    }
+  ]
+}
