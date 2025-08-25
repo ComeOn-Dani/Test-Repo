@@ -1,0 +1,119 @@
+{
+  "hfi_id": "e90c8e85-74b2-4bbf-ad94-79a3a99eaab0",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5d7bc73b74836b9c6586bacc6f84141349ae15e1",
+  "jira": "ANTHS-26906",
+  "root_gdrive": "https://drive.google.com/drive/folders/18P_tukNZXuTF4LX1YdD6fC8lzZj0g-UJ",
+  "final_codebase_link": "https://drive.google.com/file/d/16ZFnZkkeShXe5jfIBcoByaV-QEpVFcoH/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model generally enforced idempotent-by-default retries, respected Retry-After, applied bounded backoff with caps, stopped on non-retryable client errors, and surfaced attempt counts in exceptions.",
+    "cons": "Both models failed their test collections, but Model B fared worse. It blocked most retries, misclassified failures, duplicated method arguments, missed caps, and lacked cancellation and redirect guards. Model A still needed fixes for Retry-After decoding, exception messaging, and trigger logic, yet Model B showed broader regressions in retry policy correctness."
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/davep/braindrop",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a retry policy that enforces idempotency by default. Only retry GET, DELETE, and PUT when the per method policy marks the request safe. Respect Retry After if present, otherwise use a bounded backoff. Cap attempts, stop on non retryable client errors, and always include the final attempt count in any raised exception. Integrate at the transport so all endpoints inherit the behavior. Ensure that feature is properly implemented and it is returned",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1Zs65uXriRNs4c9x6NKys9VGH5p-eyL-0/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1l32umqeXr7O6_AQCZXsN3jL-fwvQnvgN?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A was better. It enforced idempotent-by-default retries, respected Retry-After, applied bounded backoff with capped attempts, stopped on non-retryable client errors, integrated at the transport, and surfaced final attempt counts in exceptions. Model B missed these behaviors and broke request handling on several endpoints."
+    },
+    {
+      "prompt": "Handle Retry After seconds and HTTP date formats with clock skew tolerance. Do not retry POST. Abort on 4xx other than 408 and 429. Treat 5xx as retryable. For PUT, retry only when the body is rewindable or a stable content hash is provided. Cover connection drops before send vs after send, redirects, timeouts, and cancellation. Provide per endpoint overrides.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/14_FzwUHYWpL63zfnRn_1soe2vjn07yym/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Bx3OUmYTRquZbyTdkK_PcT8t52MaaGTG?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 2,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B was better. It enforced idempotency defaults, honored Retry-After in seconds and HTTP-date with skew tolerance, classified pre-send vs post-send failures. Model A met most points but was less thorough on hashing and error reporting."
+    },
+    {
+      "prompt": "Mock transport and time for testing purposes. Verify retries occur for GET, DELETE, and PUT but not POST. Assert Retry After is honored, caps are enforced, and backoff timing is within bounds. Confirm abort on non retryable 4xx. Test rewindable and non rewindable bodies for PUT. Ensure the final exception carries the attempt count. Add tests for cancellation and for redirects that should not loop.",
+      "response_time_seconds": 500,
+      "pdf_link": "https://drive.google.com/file/d/10lmcMsjzwnuUJov0sewrRoCF1CstRnXr/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1vli6YH6GjaDNY6l-5Hq093oEm6cJyAcu?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A was better. It failed fewer tests and its gaps centered on trigger logic, Retry-After timing, and cancellation. Model B blocked most retries, misclassified failures, and missed caps and attempt metadata."
+    },
+    {
+      "prompt": "Fix the errors occuring  by improving the retry policy. Retry GET and DELETE on 5xx, 408, and 429; never retry POST; retry PUT only when the body is rewindable or a stable content hash is provided. Honor Retry-After (seconds and HTTP date) with clock skew tolerance and let it override backoff. Abort on other 4xx. Enforce max attempts and include final_attempt_count in errors. Classify pre-send vs post-send drops, stop on cancellation, cap redirects without loops, and verify timing bounds with a mocked clock and transport. Place tests in a test/ folder and ensure the full project is returned togther with functional code",
+      "response_time_seconds": 470,
+      "pdf_link": "https://drive.google.com/file/d/1kiX4wkEPeHBWRG_lrPEo_xnTQOOdUPVz/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1AAcKVVTg3M_sBtEHRnV5WqEZEnGE-6GO?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "Both Models failed the test collections they created for the retry policy. Model A was better. It failed fewer tests and its gaps centered on trigger logic. Model B blocked most retries, misclassified failures, and missed caps and attempt metadata."
+    },
+    {
+      "prompt": "Fix all errors 8 errors by implementing a per-method matrix: retry GET/DELETE on 5xx/408/429; never retry POST; retry PUT only when body is rewindable or a stable content hash is present. Make Retry-After (seconds or HTTP-date with skew tolerance) override backoff. Update tests under tests/ to mock time and transport and verify timing bounds. Return the full codebase integrated with retry policy and the test cases with the previous features of the code base. Maintain backward compatibility",
+      "response_time_seconds": 460,
+      "pdf_link": "https://drive.google.com/file/d/1ORXgIXFZBL46i6QwRXeru-puM8j_5AXx/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1cytY93WLvvRz17N1uNfF4LJuunkZswqa?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A failed three tests: Retry-After flows attempted to JSON-decode empty bodies, raising JSONDecodeError, and the rate-limit exception message missed the final attempt count. Model B failed fourteen tests due to duplicate `method` args in execute_with_retry, incorrect method matrix enforcement, and missing cancellation and redirect guards."
+    }
+  ]
+}
