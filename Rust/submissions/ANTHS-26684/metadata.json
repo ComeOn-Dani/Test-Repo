@@ -1,0 +1,100 @@
+{
+  "hfi_id": "cdf0b953-8abe-4a63-a298-0864be80ce27",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "595d57978ea8bdaf3674b3cc05d5ccb97f9a3f39",
+  "jira": "ANTHS-26684",
+  "root_gdrive": "https://drive.google.com/drive/folders/1yFb9jm-6_4KG7jqaoKD5hlobiTpZriYR?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1_Pb5yjmOd10DAJ0xkNUrKmMXQdgzj1SL/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The design streams large payloads without full buffering, fragmenting into chunk-sized frames and setting FIN on the last—great for memory footprint. It respects masking (client side), backpressure, and coalesces writes so small frames batch efficiently. Control-frame interleaving is handled so Ping/Pong/Close aren’t blocked by big data sends. UTF-8 safety for text messages (O(1) tail boundary check + bounded leftover) avoids splitting multibyte code points and prevents unbounded memory growth. The approach reuses the existing write buffer (no extra allocations), follows existing framing paths (TEXT/CONTINUE/FIN), and the API is ergonomic for file/stream sends.",
+    "cons": "Write coalescing uses fixed thresholds—good defaults, but not adaptive to workload, which can trade throughput for latency in edge cases. UTF-8 boundary enforcement is strict: if a multi-byte sequence would exceed the leftover cap, it errors rather than degrading gracefully (e.g., smaller dynamic chunk), which could surprise some users. Control-frame preemption relies on flush points and buffer thresholds; under unusual traffic patterns it may still delay control frames compared to a fully event-driven scheduler. Tests and docs should call out exact backpressure semantics and stream cancelation behavior (e.g., mid-message drops). Finally, there’s some duplication around empty-message handling that could be refactored to simplify maintenance."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/paritytech/soketto.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Streaming Send from AsyncRead\nBackground: Large messages shouldn’t require buffering whole payloads in memory.\nRequirements:\nAdd send_from_reader(kind: MessageKind, r: impl AsyncRead, chunk: usize) that fragments the message into frames of at most chunk bytes, setting FIN on the last.\nRespect masking rules (client side), backpressure, and write coalescing.\nReturn once the full message is written or an I/O/WS error occurs.\nScope: Sending path only; receiving is out of scope.\nTechnical Considerations:\nUse existing write buffer; avoid copying by reusing a fixed chunk buffer.\nObserve control frame interleaving rules (do not split control frames; flush before/after as needed).\nPreserve text UTF-8 boundary: if kind == Text, ensure chunks do not split a multi-byte code point (document behavior if not enforced).\nDeliverables: New API + docs + example sending a file/stream.\n After modifying the codebase, commit changes logically, delete only /target (not .git), and provide a .tar archive of the updated repo.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1rMQzEdmKYIRfJNu1m5lG04p_eWSL14H9/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1TDE3yxgU02J1aNIX0ILH6JHfvoqsSdV3",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 7,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B implements the feature more completely and closer to the prompt’s operational nuance: it streams from any AsyncRead in fixed chunks, fragments as TEXT/BINARY → CONTINUE with FIN on the last frame, honors client masking and backpressure, and explicitly preserves UTF-8 boundaries for Text (carrying partial code points forward) rather than merely documenting caveats. It also calls out control-frame interleaving (flush before/after) and uses a single reusable buffer for O(chunk) memory, matching the “no whole-message buffering” requirement. B’s deliverables are stronger—docs + a concrete file-send example, and broad tests (including UTF-8 boundary cases), which improves confidence. Model A gets the basics right (opcode/FIN, masking, coalescing, reusing a buffer), but it’s lighter on edge-case handling (UTF-8) and verification, and its description of “works with extensions” is vague for the sending-only scope. Minor caution: B mentions adding a MessageKind enum—ensure it aligns with the crate’s existing type—but otherwise B is the more production-ready, spec-faithful implementation. "
+    },
+    {
+      "prompt": "In src/connection.rs inside send_from_reader (≈542–625), update the streaming loop to pause data-frame writes whenever a control frame must be sent/handled. Before each data fragment is queued, run the same control-frame check/flush used elsewhere in the send path so that Ping/Pong/Close frames are sent immediately and never fragmented. Do not change public APIs. Add a short rustdoc line to send_from_reader noting: ‘data frames can be pre-empted by control frames to comply with RFC interleaving",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1P6P645q0CjfwO3MRJWJkduTuLR8oU8LF/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1a2prDYP-JHYeuocsqwm8GKuCy1961AlM",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 0,
+      "comment": "Model B implements the interleaving intent more faithfully by inserting the control-frame check/flush before queuing each data fragment (and flushing after), so pending Ping/Pong/Close frames are emitted immediately and never ride behind a long fragmented message. Model A only flushes after sending each fragment, which still allows a just-queued control frame to be stuck behind the next fragment and thus violates the “pre-empt before data” nuance. B also applies the pattern to empty-message cases, keeps the public API unchanged, and adds the requested rustdoc note. The snippet B shows matches the library’s existing “control-frame check/flush elsewhere in the send path” pattern and preserves backpressure/write-coalescing behavior. The extra pre-fragment flush has minimal overhead yet provides clear RFC-6455 interleaving guarantees. A’s fix is simpler but can still fragment the timing of control frames and doesn’t explicitly reuse the existing check hook; it also mentions only a placeholder test. Overall, B is the more robust, spec-aligned change."
+    },
+    {
+      "prompt": "In src/connection.rs within send_from_reader, ensure each fragment write checks the existing write buffer capacity; if full, yield according to current backpressure behavior until space is available, then continue. Also, defer socket flushes so multiple small fragments can be coalesced into the existing write buffer before a flush (replace the per-fragment flush around ~612 with a flush only when buffer is near capacity or on the final fragment). Document in the function comment that backpressure is respected and small frames are coalesced.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1X_zSijh4cLBsYCX5l8pgiiuj3um3t8vq/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1lVow4FsXgDWrSavOF8F31n4gVc6l4uFo",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A implements the prompt faithfully by making each fragment write aware of the write buffer, deferring socket flushes so small frames coalesce, and only forcing a flush when near capacity or on the final fragment. That preserves backpressure (the stream naturally yields when the buffer is full), reduces syscall churn versus per-fragment flushing, and still keeps latency predictable with a clear thresholded policy. It also integrates cleanly with the existing send path—no API changes—while remaining RFC-friendly: control frames can still interleave, and data fragmentation semantics are untouched. The explicit, tunable flushing strategy makes behavior easy to reason about and adapt to different workloads, and it avoids the “always flush” trap that kills throughput on tiny chunks. In short, Model A hits the spec’s intent—buffer-aware writes, coalescing, and documented backpressure—without complicating the send loop or regressing performance."
+    },
+    {
+      "prompt": "In src/connection.rs, replace find_utf8_boundary (≈833–846) with an O(1) tail check over the last up to 4 bytes (max UTF-8 sequence) to find a safe split point; remove the current O(n²) loop. In the same file around ~557 and ~593, cap leftover_bytes to ≤ chunk_size and return the existing framing error if a multi-byte sequence would exceed this cap, preventing unbounded growth. Update the doc comment to state: ‘Text frames are split only at UTF-8 boundaries; leftover buffer is bounded by chunk.commit the changes.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1gx380ALGCs0e-XweS8w22UwaKlXXCfoh/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1qgCtejezK_Xr8G7O_QMMKsG9EqgiCDLd",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B. It aligns tightly with the prompt by replacing find_utf8_boundary with a true O(1) tail probe that inspects at most the last four bytes, includes an ASCII fast path, and shows a clear tail-scan sketch (saturating_sub(4)), which matches UTF-8’s max sequence length semantics. It also caps leftover_bytes to <= chunk_size at the two call sites and returns the existing framing error when an incomplete multi-byte sequence would exceed that cap—precisely what the prompt asked to prevent unbounded growth. Model B explicitly states no API changes, updates the doc comment (“Text frames are split only at UTF-8 boundaries; leftover buffer is bounded by chunk size”), and emphasizes early detection of invalid tails, improving worst-case performance and robustness. Model A is close, but its description is vaguer (e.g., citing an approximate line ~605) and doesn’t spell out the ASCII fast path or tail-window mechanics as clearly. Net: Model B better communicates the constant-time tail check, bounded buffering at the exact sites, and the framing error path, making it the stronger fit."
+    }
+  ]
+}
