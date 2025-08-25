@@ -1,0 +1,119 @@
+{
+  "hfi_id": "da83be7e-8204-46f3-9b8d-4c8f05c27943",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "3123872be1a9775800102594ed96a3aa41ad3d39",
+  "jira": "ANTHS-26809",
+  "root_gdrive": "https://drive.google.com/drive/folders/1fIDNUqH_uVweqwsHZiZZQgDomWkd4qFh?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1r88PcsGH-zNoPW1jV1cPCmx1JTyCpTjV/view?usp=drive_link",
+  "usecase": "feature_reimplementation",
+  "final_comment": {
+    "pros": "The implementation steadily improved the chat system by making real time messaging work across conversations, persisting selected chats on reload and centralizing socket state management with error handling. Authentication was secured with JWT in cookies, CORS was corrected for development environments and immediate UI updates were ensured when sending messages. The final step added JSDoc across controllers, socket handlers and frontend hooks, which improved maintainability. The changes were consistently file specific, precise and testable, making verification straightforward.",
+    "cons": "Early iterations introduced breaking changes, duplicate files, misconfigured socket imports and localStorage token misuse caused crashes and missing messages. Some explanations were slightly verbose and included redundant snippets, while documentation additions, though valuable, occasionally lacked consistency."
+  },
+  "worker_id": "gopal.u@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/burakorkmez/mern-chat-app",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Reimplement the chat system in the codebase so new messages display instantly without needing a page reload and the currently selected conversation is remembered after reload. On the frontend, update frontend/src/context/SocketContext.jsx to maintain a stable socket connection, handle incoming message events and broadcast new messages immediately. Refactor frontend/src/hooks/useListenMessages.js, useSendMessage.js, useGetMessages.js and useGetConversations.js to integrate with the socket so messages append in real time. Adjust Message.jsx, MessageContainer.jsx, MessageInput.jsx, Messages.jsx, Conversation.jsx and Conversations.jsx inside frontend/src/components to consume these updates directly. Use frontend/src/zustand/useConversation.js to persist the selected conversation in localStorage and reload it on startup. On the backend, fix backend/socket/socket.js to map users to sockets correctly and emit message:new once to the correct recipient and message:delivered to the sender, while backend/controllers/message.controller.js ensures persistence and conversation updates. Keep existing APIs, models and design system unchanged with all existing features working as before. Return the full zip file necessary modification for local testing.",
+      "response_time_seconds": 840,
+      "pdf_link": "https://drive.google.com/file/d/1V4JXLJnYz_LnSEvR0QQokdhaGjqw3xPh/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1pLempxiWobpfes4Q9XeRO5671D6CFvVB?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 1,
+        "interface_design": 0,
+        "error_handling": 1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A implemented instant messaging, preserved the open chat on reload and added sound and online status, but it missed centralizing message state across conversations, showing messages from inactive chats instantly on switch and adding robust error handling with try/catch. On the other hand, Model B covered the core features but wasn't responsive on medium screens and showed weaker reliability, so it wasn't a solid option. Therefore, I chose Model A over B for its complete real time behavior and persistence."
+    },
+    {
+      "prompt": "Now fix real time message delivery and state management in frontend/src/hooks/useListenMessages.js, update the hook so all incoming messages regardless of the selected conversation are added to the state immediately and messages received while a chat was inactive appear instantly when switching conversations. Refactor frontend/src/zustand/useConversation.js to centralize socket event handling and message state, exposing methods and processing socket events. Update hooks and components to use these centralized methods. Strengthen error handling by wrapping all async functions and socket callbacks in try/catch, providing user feedback via toast/alert. Keep all existing APIs, models and UI components unchanged and make sure all functionality works without breaking.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1t7NDTplgN3p7LVR2lKnWXdQehuHNUoJA/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1VZzFV--A6Hc6MvQr7Qj2Xq70uVqLRkZv?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 1,
+        "interface_design": 0,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A implemented the requested changes by enabling real-time message delivery across all conversations, centralizing socket event handling in Zustand, and adding robust error handling with user feedback. However, it still needed enhancements for production-readiness, such as cleaning up event listeners properly in useListenMessages.js, encrypting LocalStorage persistence in useConversation.js, and sanitizing message text in MessageContainer.jsx. On the other hand, Model B restated the requirements in a more abstract way, describing the goals of real-time delivery, state management, and error handling but without showing concrete implementation details or practical file-level changes. It read more like a redesign proposal rather than proof of execution. Therefore, I chose Model A over Model B because its solution was more concrete, traceable, and aligned with the requested changes,"
+    },
+    {
+      "prompt": "In backend/socket/socket.js, replace weak socket authentication with JWT-based middleware rejecting unauthenticated connections, remove hardcoded CORS and move options to a central config, replace the in-memory userSocketMap with a scalable or cleanup-safe store, add reconnect/session cleanup logic, separate server setup from socket handlers and remove all console.log calls. In backend/controllers/message.controller.js, add ownership/participant checks to prevent IDOR, implement input validation/sanitization, enforce CSRF-safe patterns, move DB logic to a service layer and remove all console.log calls. In backend/models/conversation.model.js, add schema validation for participants, prevent unbounded growth via archiving/pruning and add proper indexing. In backend/models/message.model.js, sanitize message content and ensure sender and conversationId are required valid ObjectIds. On the frontend, in frontend/src/components/messages/MessageContainer.jsx, sanitize all message text and optimize imports, in frontend/src/hooks/useListenMessages.js, clean up event listeners properly and throttle/debounce notification sounds, in frontend/src/zustand/useConversation.js, prevent memory leaks, encrypt LocalStorage persistence and separate socket event handling from UI state logic. Preserve all APIs, models and UI functionality and apply only requested changes without breaking existing behavior.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1osuxEYUig3r5G-2P2I4aKOAanrxHE0QZ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_Ioo3kmitUmwNZbAuNXYfRJPeaMgr4-M?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": -1,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 5,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A attempted to implement the requested changes but failed due to a breaking error in backend/socket/socket.js where the socket.config.js file import was incorrectly referenced as a default export, causing the application to crash with a SyntaxError. On the other hand, Model B executed without such import errors and applied the changes in a way that allowed the system to run. However, it introduced functional issues in the chat system, leading to problems with message handling despite running successfully. Therefore, I chose Model B over Model A because at least it executed and met parts of the requirements, whereas Model A completely failed to run due to critical configuration errors."
+    },
+    {
+      "prompt": "The previous implementation broke the existing code because socket auth fails, messages don't show immediately, CORS is misconfigured and shutdown errors aren't handled. The backend uses httpOnly cookies for JWT, so the frontend shouldn't read tokens from localStorage. Fix it like this, in backend/socket/socketHandlers.js, check userId in handleConnection and disconnect if missing. In backend/middleware/socketAuth.js, read the JWT from cookies first, fall back to handshake token if needed. Update CORS in backend/config/socket.config.js to allow all local dev ports localhost and 127.0.0.1, ports 3000 and 5173. In frontend/src/context/SocketContext.jsx, remove localStorage token code and use withCredentials: true. In backend/socket/socket.js, wrap shutdown in try catch. In frontend/src/hooks/useSendMessage.js, update state immediately after sending a message. Only change these files, keep everything else intact and commit with 'real-time chat, socket auth, CORS and immediate message display implemented'.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1B_7H2P3GD7HE4mOC4wmeACRS_-VYGhmO/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1q6QsL76uB-7yYfs9lVrk6HHjaQY4S6Nf?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A implemented the requested changes exactly as described, updating only the specified files with clear, file-level fixes such as correcting socket authentication, adjusting CORS, handling shutdown errors, and ensuring immediate message state updates. HHowever, Model A still needs to add proper JSDoc documentation across the modified files and related message controllers/hooks to fully achieve production readiness. On the other hand, Model B also applied the described changes, but its explanation was more generic and verbose, repeating the fixes in broader terms and even adding claims like 'IDOR prevention' that were not part of the prompt, making the response less focused and potentially confusing. Therefore, I chose Model A over Model B because it stayed precise, file-specific, and aligned tightly with the prompt requirements, making verification and testing straightforward"
+    },
+    {
+      "prompt": "Improve code quality and maintainability by adding proper JSDoc or function level documentation for all exported functions, custom hooks, and socket event handlers in the modified files as well as related message controllers and hooks. Specifically, add documentation to backend/controllers/message.controller.js for sendMessage and getMessages, to backend/socket/socket.js for all exported functions and socket event handlers and to the frontend hooks frontend/src/hooks/useSendMessage.js, frontend/src/hooks/useListenMessages.js and frontend/src/hooks/useGetMessages.js. Ensure that the documentation clearly explains the purpose, parameters, return values and any important notes on behavior. Keep everything else intact and commit with the message 'real-time chat, socket auth, CORS, immediate message display and documentation improvements implemented'. Return the final file along with .git folder for verifying the changes locally.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/10UliHJzLTd_o81Tk3wITV0CyvqrEOVZh/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1a2KzXee1mWw-Agzk85n07Y-WKy9-EpAR?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A successfully implemented the requested JSDoc documentation across all specified files, committing the changes cleanly and ensuring the project built without errors. It achieved production readiness by maintaining consistent documentation standards and keeping the implementation stable and successfully executed all the github actions. On the other hand, Model B also attempted the changes but introduced syntax errors such as the unexpected bracket in useListenMessages.js and caused dependency installation issues, making its output unstable and harder to verify. Therefore, I chose Model A over Model B because it delivered a precise, error-free, and production-ready implementation aligned with the prompt requirements"
+    }
+  ]
+}
