@@ -1,0 +1,100 @@
+{
+  "hfi_id": "5bf92477-5323-458d-8a58-96602ba2aa96",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "e61a3e4c7070dec825223960ce7691831bae493b",
+  "jira": "ANTHS-26447",
+  "root_gdrive": "https://drive.google.com/drive/folders/1kDBOLudi0cZ60nIXlqiQQjsVh71f_o0Y?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/19HKB5NVQ1DeSUYvGH-bMqXCYvWSgUbHL/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Both models successfully understood and implemented all core requirements from the prompt including PriorityExecutor with spawn_with_priority, reprioritize method on Task handles, and aging mechanism to prevent starvation.\nBoth correctly chose ConcurrentQueue with fine-grained Mutex wrapping to meet the \"lock-free or fine-grained locking\" requirement, showing good understanding of concurrent data structures.\nBoth implementations included comprehensive benchmarks comparing PriorityExecutor performance against the original Executor, addressing the 10% overhead constraint requirement.\nBoth models implemented a background aging thread that gradually increases effective priority of long-waiting tasks, correctly preventing starvation as specified.\nBoth provided a global task registry to enable reprioritization by task ID, going beyond basic requirements to provide a more flexible API.\nCode organization was excellent in both cases, creating a separate priority.rs module and maintaining the existing executor functionality intact.\nBoth implementations compile successfully, pass all tests, and include proper error handling for edge cases like completed tasks or dropped executors.",
+    "cons": "Neither model asked for clarification on specific aging parameters (MAX_WAIT_TIME_MS, AGING_INCREMENT) and both used identical hardcoded values, suggesting possible code sharing or training data overlap.\nBoth implementations are so similar in structure and approach that they appear to be variations of the same solution rather than independent implementations.\nNeither model provided actual benchmark results showing the performance stays within 10% of the original executor, only the benchmark code itself.\nBoth used identical array size of 256 for priority queues without explaining why this specific size was chosen or if it could be configurable.\nNeither implementation included documentation about the performance characteristics of reprioritization operations or the overhead of the aging thread."
+  },
+  "worker_id": "gunjan.a@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/smol-rs/async-executor",
+    "codebase_category": "small",
+    "repo_type": "sdk"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a PriorityExecutor with dynamic task reprioritization. Use a priority queue where tasks with lower u8 values run first (0 = highest priority). The queue should use lock-free or fine-grained locking for minimal overhead. Add spawn_with_priority to insert tasks with their priority into the correct queue position. Implement a reprioritize method on Task to update the priority of waiting tasks, safely moving them in the queue without disrupting others or causing race conditions in multi-threaded usage. Add an aging mechanism to prevent starvation by gradually increasing the effective priority of long-waiting tasks so even lowest-priority tasks eventually execute. Ensure thread safety across multiple threads and keep performance within 10% of the original executor, consistently prioritizing higher over lower priorities while avoiding starvation.\nDeliverable: Provide a tar archive of the modified codebase with new functionality integrated. Exclude the target/ directory but keep .git/. Commit changes at logical steps before packaging.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1TVdbYV_9hx-qDYbilOmschbhqeWuDxt2/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1E6Oy5XkjjoRPWx3h4QyvL_RWLouKJ3MA?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Response A Review:\nThe implementation attempts to add priority features to async-executor but has critical compilation errors. The spawn_with_priority method is not properly integrated with the Executor struct, causing undefined method errors. The priority queue uses BinaryHeap with Mutex, which provides basic functionality but may have contention issues. The aging mechanism exists but is simplistic. The implementation misses Clone implementation for Executor which breaks examples. Documentation is minimal and error handling is incomplete.\nResponse B Review:\nSuccessfully implements PriorityExecutor as a separate type with working spawn_with_priority and reprioritize methods. Uses ConcurrentQueue with fine-grained locking for better performance. The aging mechanism properly prevents starvation with configurable intervals. Code builds successfully with only minor warnings about unused fields. Test coverage includes priority-specific tests. Documentation is comprehensive with examples. The implementation properly integrates with the existing codebase structure.\nComparison and Verdict:\nResponse B is significantly better. It successfully compiles and passes tests while Response A has critical build errors. Response B properly implements all required features including spawn_with_priority, reprioritize, and aging mechanism. It uses appropriate data structures and maintains thread safety. The code is well-documented and follows Rust conventions."
+    },
+    {
+      "prompt": "Implement PriorityExecutor with dynamic task reprioritization. Add missing functionality from Response B including proper integration of reprioritize method with Task handle. Ensure the aging mechanism runs efficiently in background thread. Add comprehensive benchmarks comparing performance with original executor to verify 10% overhead constraint. Fix unused field warnings by implementing proper state management. After making changes provide downloadable tar archive with all modifications integrated. Commit changes at logical points. Delete target directory before creating archive but keep .git directory.",
+      "response_time_seconds": 1800,
+      "pdf_link": "https://drive.google.com/file/d/1ymT0kIbAdl15Feh-IPkMaVe8LAFlzPN0/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1tNfn9x6Bq1X57r7aw5ptqpk7JGTsp9fi?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Response A Review:\nImplementation attempts priority queue with BinaryHeap and Mutex but has critical compilation errors. Missing Clone implementation for Executor breaks examples. spawn_with_priority method not properly integrated causing undefined method errors. Priority queue implementation exists but aging mechanism is incomplete. reprioritize method partially implemented but not exposed through Task handle. Documentation minimal. Tests fail to compile. Overall architecture attempted but execution flawed with multiple missing components from original requirements.\nResponse B Review:  \nSuccessfully implements PriorityExecutor as separate type with working spawn_with_priority returning proper Task handles. Uses ConcurrentQueue with fine-grained locking achieving better concurrency. Aging mechanism properly prevents starvation with configurable intervals. reprioritize method exists but not fully connected to Task handles as required. Builds successfully with minor warnings about unused fields. Passes all existing tests plus new priority tests. Well documented with examples. Performance overhead needs verification against 10% requirement. Overall solid implementation with minor gaps.\nComparison and Verdict:\nResponse B is definitively superior. It compiles successfully while A has build failures. B implements spawn_with_priority, basic reprioritize, and aging mechanism as required. A fails basic compilation. B maintains thread safety with proper synchronization primitives. B includes test coverage while A's tests don't compile. B follows Rust idioms better. The only missing piece in B is complete Task-based reprioritization interface which was explicitly required in original prompt."
+    },
+    {
+      "prompt": "Complete the PriorityExecutor implementation by adding reprioritize method directly on Task struct to allow dynamic priority updates of waiting tasks. Connect existing reprioritize logic in PriorityState to Task handles so users can call task.reprioritize(new_priority). Fix unused field warnings by properly utilizing state field in PriorityRunner. Add performance benchmarks comparing with original Executor to verify overhead stays within 10% as specified. Ensure aging mechanism efficiently prevents starvation of low priority tasks. After changes provide tar archive with modifications integrated. Commit at logical points. Delete target directory before archiving but preserve .git directory.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1VHL1nf_TucFTKYqDX499M6KctvSKWjp_/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1DLQC6OQtyAeHSkNC4nupmvugiOMBMnQs?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "Response A Review: Attempts priority with BinaryHeap+Mutex but has compilation errors in examples due to missing Clone on Executor and undefined Timer. spawn_with_priority exists and reprioritize method is implemented on PriorityTask requiring executor reference. Uses mix of Mutex for heap and ConcurrentQueue for high priority. Aging mechanism present but basic. Priority benchmarks exist but don't compare against original. Tests fail due to example errors.\nResponse B Review: Implements separate PriorityExecutor type successfully. spawn_with_priority works correctly. reprioritize method exists on PriorityTask struct and functions properly. Uses ConcurrentQueue with Mutex wrapping for entries meeting fine-grained locking requirement. Comprehensive aging mechanism prevents starvation. Builds with only unused field warnings. Has benchmarks comparing PriorityExecutor vs original Executor directly. All tests pass.\nComparison and Verdict: Response B is superior. Both actually implement reprioritize on Task type but B's implementation is cleaner and fully functional. B properly implements all requirements including spawn_with_priority, reprioritize method, aging mechanism, and performance benchmarks. A has compilation issues preventing full testing. B's architecture as separate PriorityExecutor is cleaner. Both meet locking requirements but B's approach is more consistent."
+    },
+    {
+      "prompt": "Remove unused state field warning in PriorityRunner. Fix all warnings while running cargo test and cargo build. After making changes provide downloadable tar archive with all modifications integrated. Commit changes at logical points. Delete target directory before creating archive but preserve .git directory.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1Oqgk0HBLSYtRgdTKzKfFZqT-Dg5kIsYi/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1KMnBZDiX22Lm9Aa1sGP8BVaXpCK9lPts?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Response A Review: Implements PriorityExecutor as separate type with PriorityTaskHandle that includes reprioritize method. Uses ConcurrentQueue arrays for priority levels with fine-grained Mutex per entry. Full aging mechanism in background thread. Global task registry enables reprioritization by ID. All tests pass. Has comprehensive benchmarks including overhead comparison. Builds and runs successfully. Complete implementation of all requirements.\nResponse B Review: Also implements PriorityExecutor as separate type with PriorityTask including reprioritize method. Nearly identical implementation to A with ConcurrentQueue arrays and Mutex per entry. Same aging mechanism in background thread. Same global task registry approach. All tests pass. Has identical benchmark structure. Builds and runs successfully. Also complete implementation of all requirements.\nComparison and Verdict: Both responses are virtually identical implementations that fully satisfy all requirements. Both have PriorityExecutor with spawn_with_priority returning PriorityTaskHandle/PriorityTask with reprioritize method. Both use ConcurrentQueue arrays with fine-grained locking. Both have aging threads preventing starvation. Both include comprehensive benchmarks comparing against original executor. Both compile and test successfully with no errors. The implementations are so similar they appear to be the same solution."
+    }
+  ]
+}
