@@ -1,0 +1,119 @@
+{
+    "hfi_id": "8af4c7a4-d029-4c4f-ad89-4eb80c67586b",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "5697ae5187746c24732e62cd625f3f83004a44ce",
+    "jira": "ANTHS-25472",
+    "root_gdrive": "https://drive.google.com/drive/folders/1TS0I7e3lU9o8iu3af9cDGzBJIN4VifcO?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1YB-n8QS89O_pUOBfSHRtCkM0OF-OutSF/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The model preserved backward compatibility while extending TokenTree by introducing an optional highlighted flag and ensuring walk propagated it without altering renderer semantics. The model refactored into single-responsibility helpers (e.g., highlighted/children normalization and child validation), improving readability, testability, and modularity. The model delivered a coherent, build-ready repository layout (ESM package.json, mock HTMLRenderer, minimal ESLint) and enumerated changed/added paths alongside focused unit tests that cover add/walk, nested cases, and highlighted paths. The model strengthened input handling by coercing non-boolean highlighted values to false, normalizing children, and filtering invalid nodes to protect the tree structure.",
+        "cons": "The model adjusted tests to accommodate walk emitting open/close events for the synthetic root rather than addressing the traversal contract, which can surprise existing consumers. The model mutates incoming node objects in place and omits schema/diagnostic errors for unknown shapes, reducing debuggability and making subtle bugs harder to trace. The model’s repository output lacks CI, coverage thresholds, and publishing/build scripts, and documentation/migration notes are sparse for broader adoption. The model left performance and large-tree behavior (_collapse, deep nesting) under-tested and omitted guards for accidental renderer coupling in future changes."
+    },
+    "worker_id": "chuluunbayar.r@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/highlightjs/highlight.js",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Add support for a new node type, 'highlighted', within the TokenTree class. This node type should include a highlighted boolean property to represent tokens that are highlighted. Modify the add method to handle these nodes and update the walk method to process the highlighted property without disrupting existing functionality. Ensure backward compatibility by maintaining the current structure and behavior of the TokenTree class.",
+            "response_time_seconds": 201,
+            "pdf_link": "https://drive.google.com/file/d/1Z3vM366-NubBgjHK7KFLZNqqi7iZitpQ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/12q-MsgxVbYUklak2hPOmZ5rwXbe4Zr1G?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 2,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 3,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Both A and B add a 'highlighted' node and pass the highlighted flag through walk without breaking existing behavior, so backward compatibility is preserved. Model A is slightly more organized and concise, while Model B contains duplicated/verbose sections that hinder review readiness. Neither adds much error handling, and both couple the feature to the HTML renderer via an extra helper, which is acceptable but beyond the minimal scope. Overall both are correct, with A marginally cleaner."
+        },
+        {
+            "prompt": "Please isolate the change to TokenTree: remove renderer-specific helpers/classes you introduced for highlighted nodes and have walk only propagate an optional highlighted: boolean (defaulting to false) without altering HTML output, documenting this behavior in the TokenTree types for backward compatibility.",
+            "response_time_seconds": 168,
+            "pdf_link": "https://drive.google.com/file/d/1-hyc5vOKA1GMeTGuFL81-bBm_VgzzhMY/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1BnGqBnW7aTYQiH2WEtLYEZicWHSPZFbM?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 2,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models isolate changes to TokenTree and keep HTML output untouched while documenting an optional highlighted flag in the node types. Model A is slightly better: it remains concise, adds a focused doc and a comparison test demonstrating unchanged HTML, and avoids extra noise. Model B also meets the goals but includes an unnecessary copy of the HTML renderer file and fewer supporting docs, which makes the PR a bit noisier. Neither adds runtime coercion for highlighted (not required by the prompt), but both preserve backward compatibility."
+        },
+        {
+            "prompt": "Strengthen add handling for the new node type by validating the highlighted flag (coerce non-booleans to false), gracefully handling empty/nested highlighted tokens and unknown node shapes, and ensuring existing node types’ behavior and control flow remain unchanged.",
+            "response_time_seconds": 194,
+            "pdf_link": "https://drive.google.com/file/d/1S-GQ_XrdrBC2Q8yHFYkaK-pt7WvDtDZU/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1qZfMFlNP3sQmyz3xzE9-p-YrzMxO0slm?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 1,
+                "naming_clarity": 3,
+                "organization_modularity": 2,
+                "interface_design": 3,
+                "error_handling": 1,
+                "documentation": 3,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better: it validates the highlighted flag strictly, recursively normalizes children, and ignores invalid node types—preserving structure and minimizing unintended side effects. Model B coerces the flag and ensures a children array, but it converts unexpected node shapes to strings and pushes them, which can leak 'null'/'123' text into the tree. Both keep existing node-type behavior intact, but A is more defensive and thorough for nested and malformed inputs. Overall, A’s implementation is cleaner and safer to merge."
+        },
+        {
+            "prompt": "Clean up for production readiness: align naming to highlighted consistently, split any multi-purpose logic into single-responsibility helpers, remove redundant comments/debug code, run the formatter/linter, and add/update focused unit tests for add and walk that prove no regressions while covering highlighted paths.",
+            "response_time_seconds": 290,
+            "pdf_link": "https://drive.google.com/file/d/1f_G3fonY9Cn35LtKZbzOWSB7HVAbEH2f/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1tnQYFZPAgyXh9oQ1CJwuXKxQQK_yfcTK?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 3,
+                "organization_modularity": 2,
+                "interface_design": 3,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models clean up the code for production readiness by applying single-responsibility helpers, fixing naming issues, and normalizing the highlighted property. Model A introduces a more modular design, but it lacks full handling for some edge cases and doesn't properly filter invalid children. Model B adds better input validation for nodes and children, including handling invalid node shapes more robustly. However, it could be more concise and focus on relevant functions for clarity. Both models need to fix the walk method's behavior concerning the root node and extra events. While both approaches are valid, Model B is cleaner, though it still requires some adjustments to eliminate unnecessary code duplication and handle certain edge cases more efficiently."
+        },
+        {
+            "prompt": "Can you build the codebase with new features, and provide the full repository with new features and changes and write list of all file paths that were changed in this process updated/added.",
+            "response_time_seconds": 351,
+            "pdf_link": "https://drive.google.com/file/d/1lvEV8jfHNbLV4GAqG5yRPR05qbFuBn-X/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1RnVi-eHXQZm70WwfdmahX9aq7qKJsaB7?usp=drive_link",
+            "issue_type": "other",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is correct for this task. It provides a coherent, build-ready repository update and enumerates the changed/added file paths, while Model A does not deliver a complete repo view. B’s structure and instructions make it immediately actionable; minor redundancies remain but don’t affect correctness."
+        }
+    ]
+}

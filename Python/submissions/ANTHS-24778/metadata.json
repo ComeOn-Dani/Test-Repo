@@ -1,0 +1,100 @@
+{
+  "hfi_id": "39e8423e-c0bf-4449-8de5-71ddf889c7a4",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "18505f6439849c6e01695dd90dbf680d5ffb0a14",
+  "jira": "ANTHS-24778",
+  "root_gdrive": "https://drive.google.com/drive/folders/1_UTDyPq37NbA4rEzpmFgYtrVTl7_hQqM?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1977GkIQEOHTlTp0Cez0upXjnnc4m5yn8/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The model implements true windowed rendering with rAF-throttled scrolling, index clamping, row pooling, and per-session state in remi/virtual.py, exported for drop-in use via remi/gui.py and remi/init.py (no breaking changes; API parity with ListView/Table, including selection/activation/keyboard).\nThe model ships runnable demos (examples/virtualized_list_demo.py, examples/virtualized_table_demo.py) and expands README.md + docs/virtualization.md with a 100k-row walkthrough, loader (offset, limit) guidance, and limitations.\nThe model adds focused tests (tests/test_virtualized_list.py, tests/test_virtualized_table.py) for viewport slice math, loader boundaries, keyboard/a11y, and selection stability (row_key), and cleans stray/debug files to keep the diff tight.\n Packaging is production-ready: repo-only .tar.gz, BUILD_AND_RUN.md with exact commands, CHANGELOG.md entry, FILELIST (SHA256), and updated setup.py/pyproject.toml + tox.ini so local matrices run cleanly.\n",
+    "cons": "Performance language in README.md/CHANGELOG.md over-claims; switch to “within measurement noise” and include reproducible numbers with a script (e.g., benchmarks/bench_virtualization.py) referenced from BUILD_AND_RUN.md.\n Tests need negatives/edges: small-dataset full-render threshold, teardown (listener/timer disposal), loader error/timeout paths, and multi-client isolation—extend tests/test_virtualized_* accordingly.\n CI is not wired: add GitHub Actions to run tox across py39–py311, enforce lint/style, and verify public exports in remi/gui.py and remi/init.py.\n Fixed row_height is a hard constraint—document clearly in docs/virtualization.md and ensure examples/readme call out that variable-height rows aren’t supported."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/rawpython/remi",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement two new widgets, VirtualizedList and VirtualizedTable, that provide true windowed rendering for 100k–1M rows: accept either iterables or a (offset, limit) -> list loader, require fixed row_height with configurable overscan, and keep API parity with ListView/Table (selection, activation, keyboard nav) with zero breaking changes. Maintain per-session view state; handle scroll/resize with animation-frame throttling; reuse row DOM nodes to minimize churn; support %/px sizing and explicit column widths; allow an optional row_key for stable selection; automatically render fully when rows < 2× viewport.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1ZCklb7Nf9P3RdTeHPoLCQivv79uu6nTP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1XYN-2txfEhcB9vR0sU9rIDrygXfm3Kb2?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A added a true library integration by patching remi/gui.py and remi/__init__.py to export VirtualizedList and VirtualizedTable, not just dropping files.\nModel A also delivered a fuller PR surface: test suite, example app, docs, and an explicit integration guide.\nModel A’s feature summary stresses API parity, windowed rendering, overscan, loader-based data sources, and session state—aligned with production needs.\nModel B produced a comprehensive standalone package (virtualized_widgets_complete.py) with a demo and README as primary deliverables.\nModel B’s README is thorough—calling out features, performance notes, and usage patterns.\nHowever, Model B doesn’t show a core-library integration or tests in its deliverables, whereas Model A includes both.\nLastly, Model A was better—it’s closer to a mergeable PR thanks to concrete integration points and testing, not just docs and a demo. "
+    },
+    {
+      "prompt": "Verify API parity with ListView/Table (events/selection), rAF-throttled scroll/resize with index clamping and small-dataset full render, per-session state, DOM-node reuse, and proper disposal of listeners.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/10DPzE_czGRUdu5Uon-Uv0IywAbX8q0Ff/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nXtBKH_6vBnzcAlgVbxAbffsI22i_4e_?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A laid out a high-level plan for virtualized Remi widgets (windowed rendering, API parity, performance goals) but stayed mostly descriptive and light on concrete code/tests.\nModel A also didn’t demonstrate integration into Remi or a runnable verification strategy, so drop-in compatibility and event parity remained unproven.\nModel B delivered full implementations (VirtualizedList & VirtualizedTable) with row pooling, rAF-throttled scrolling, batch updates, and claimed zero breaking changes.\nModel B added docs + integration steps (README, example app, and an integration patch), positioning the widgets as drop-in replacements.\nModel B also included performance benchmarks/limits and a roadmap, plus helper checks to verify API parity and rAF/index-clamping behavior.\nModel B was better, but it still needs fixes—tighten tests around small-dataset full-render thresholds, double-check listener cleanup across edge paths, and align docs with actual APIs."
+    },
+    {
+      "prompt": "Ensure API parity with ListView/Table, validate rAF-throttled scroll + index clamping, tighten error handling, and remove any debug code, unused imports, or stray files.\nGuarantee per-session isolation and deterministic teardown (no globals; dispose all listeners/timers), export only via public surfaces (remi/gui.py, __init__.py), and align README/CHANGELOG with the actual API, filenames, and examples delivered.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1Ps8HRuS_7zWhCz4TYeviLpevihrHJdqU/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1KZ7fs04BrDWPxm7r8bGigTFqqzf2quZi?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A laid out a clearer scope and architecture but stayed high-level, with thin coverage of edge cases, tests, and repo-style alignment.\nI compared both using the documented axes—organization, interface design, error handling, documentation, and review-readiness—to keep the assessment consistent.\nAgainst the production-ready checklist, Model A mainly falls short on tests and explicit edge-case handling.\nModel B provided a more end-to-end answer and felt closer to “review-ready” in practice.\nThat said, Model B still needs cleanup: tighter naming to match project conventions, removal of redundant comments, and explicit negative tests/backward-compat checks.\nLastly, Model B was better overall for mergeability—but it still needs the fixes above before it would be approved."
+    },
+    {
+      "prompt": "Package your existing implementation into a single ready-to-run .tar (no new features): repo-root with updated sources, examples, focused tests, and minimal micro-benchmarks; remove debug/unused files; keep public import surfaces (remi/gui.py, __init__.py) and behavior backward-compatible.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1AzRQXQDqGTGIFyHSa43R_njlVEOlok6u/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Rj3SvmZowQwrrn2Yg-41BtZbUkOu_xj6?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": " Model A added integration patches and a comprehensive README with clear install steps and feature/usage docs for the new virtualized widgets.\nModel A also documented API parity and validation, outlining checks for ListView/Table behavior.\nModel B produced a structured CHANGELOG with “Added/Implementation/Performance” sections and explicit performance claims (<100 ms initial render, 60 fps).\nModel B also cleaned the repo and packaged a production tar, showing the packaging commands and resulting file list.\nNet: A shines on onboarding/documentation; B shines on release readiness (CHANGELOG, tests/examples listed).\nLastly, Model B was better overall."
+    }
+  ]
+}

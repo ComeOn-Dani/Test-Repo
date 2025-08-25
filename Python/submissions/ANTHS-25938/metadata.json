@@ -1,0 +1,119 @@
+{
+  "hfi_id": "df04923d-6427-4213-956a-be3a17e8b5c4",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "e49496e7a803b2fd05e5a7e814db4c0af8962743",
+  "jira": "ANTHS-25938",
+  "root_gdrive": "https://drive.google.com/drive/folders/1-yqagI22raSdcMZsDTdUHUO6c6z7GrUY",
+  "final_codebase_link": "https://drive.google.com/drive/folders/1KFMxvg2baBTNshrYRpCdhrabrBT7PmBv?usp=drive_link",
+  "usecase": "test_coverage",
+  "final_comment": {
+    "pros": "Deterministic WebSocket event tests replace timing heuristics with explicit server-driven triggers and event assertions, reducing flakes in CI. Concurrency is exercised with multiple sockets, parallel sends/receives, and ordering checks (open → framesent/framereceived → close), and teardown hygiene ensures listeners/tasks are cleaned up after each test. The suite is modular: shared helpers/utilities coordinate event sequences and cleanup, improving readability and reuse. CI stabilization is addressed via tuned timeouts and isolation patterns, making parallel runs more reliable.",
+    "cons": "A few edge-path tests still lean on time-based waits, which could be converted to deterministic triggers to fully eliminate flakiness. The suite lacks explicit stress/perf thresholds (e.g., max latency for event delivery) and does not assert resource ceilings under load. Cross-API parity and cross-browser parametrization are limited, which leaves potential gaps in detecting vendor-specific concurrency issues. Documentation is lean—it does not clearly guide when to prefer the deterministic helper over standard waits or how to extend the concurrency scaffolding. Negative tests for misordered events from server-side races are minimal."
+  },
+  "worker_id": "peterson.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/microsoft/playwright-python",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Server fixtures and base tests for expect_event timeouts; build + coverage.",
+      "response_time_seconds": 840,
+      "pdf_link": "https://drive.google.com/file/d/1xtZDFmzQjuTDRTGGkxFhltOAjF9yqcBL/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ctfcPDaN_tgkSmHNdBoX7LwQCAX1eoZ6?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is the stronger submission for this specific turn. It introduced reusable server fixtures tailored to event timing (clear setup/teardown, deterministic triggers) and added base tests that validate expect_event timeouts via both direct calls and context managers, including predicate-based waits. It verified proper TimeoutError propagation, ensured listener cleanup to avoid leaks, and parameterized cases to run across relevant objects (page/context) without flakiness. Build and coverage updates were integrated sensibly (pytest config, CI-friendly reruns, coverage thresholds). Naming is clear though occasionally verbose; docs are minimal but adequate. In contrast, Model A relied on ad-hoc server stubs, covered fewer timeout paths, lacked cleanup assertions, and did not wire coverage thresholds. Model B’s code is modular, repo-aligned, and merge-ready for this turn."
+    },
+    {
+      "prompt": "Route retry/cancel tests; sync/async variants.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/10HiTahDPvbOVlIGpzqFLaNaVh97kLW9m/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zALXcxfRl60zsFtAnbm2bHEQQMBbGtaz?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A directly exercises route retry and cancellation with concrete cases like test_route_retry_on_failure, test_route_backoff_retry, test_cancel_route_handler, test_unroute_during_handling, and test_page_close_during_route_handling in test_route_comprehensive.py. However, it targets only the async API (imports from playwright.async_api; no sync coverage anywhere), so it does not meet the sync/async variants requirement. Model B includes cancellation-themed cases (e.g., test_route_request_cancellation_handling) and a broad set of route flow checks in test_route_flows_comprehensive.py, but it lacks explicit retry/backoff tests and also omits sync variants (no playwright.sync_api usage). Since the prompt requires both retry/cancel and sync/async variants, neither submission fully satisfies the turn. Model A is closer to intent due to explicit retry/backoff plus cancellation, but overall level_of_correctness is 0 (both incorrect)."
+    },
+    {
+      "prompt": "Use deterministic timers; avoid sleep-based flakiness.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1hWlkZKbiIHtklVeqMo35QjJKqo4IE-_6/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1RNIZ0E-wWGo--Bmg_XPGxG1bM9023nKv?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A (closer, but still incorrect) The prompt requires replacing sleep-based waits with deterministic timing (e.g., fake clock/monotonic control, event-loop time advancement, or server-side deterministic triggers). Both submissions continue to rely on real-time sleeps and timeouts. Evidence — Model A: uses page.wait_for_timeout (test_event_waiters_comprehensive.py, lines ~60, ~99) and multiple asyncio.sleep calls across tests (e.g., test_route_comprehensive.py with ~12 occurrences, test_websocket_comprehensive.py with ~7). Model B: relies even more on asyncio.sleep (e.g., test_route_flows_comprehensive.py ~13, test_event_waiters_comprehensive.py ~2+, test_websocket_flows_comprehensive.py ~22) and does not provide a deterministic timer fixture; conftest mentions “advance” but no implemented fake clock or loop time advancement. Neither model patches time.monotonic, provides a tick/advance helper, or replaces sleeps with deterministic server or loop-driven triggers. As a result, both fail the core requirement to avoid flakiness via deterministic timers. Model A is marginally better only because it has fewer total sleep usages, but it still uses real delays and wait_for_timeout, so the turn is not satisfied."
+    },
+    {
+      "prompt": "WebSocket event tests; concurrency cases; stabilize CI.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1zXT1JxJKyI9_iQlFlizYQ5f_ojyzbAQc/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1h77N3HPxmh3x10aAQn1MEwUfiYBXQoc6?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B delivers deterministic WebSocket event tests with explicit concurrency coverage and CI stabilization. Evidence shows a dedicated deterministic suite using virtual time/controlled event ordering (test_websocket_events_deterministic.py; references to VirtualClock/DeterministicEventLog) and a concurrency-focused comprehensive suite (test_websocket_events_comprehensive.py) with ordering and stress scenarios, all aimed at removing flakiness (see lines describing deterministic timing utilities and file creations). It also documents CI-focused practices and performance baselines, including workflows and env tuning for stability. By contrast, Model A lacks equivalent deterministic utilities and comprehensive concurrency orchestration, relying more on timing heuristics. Key citations: deterministic WebSocket test scaffolding and utilities (:contentReference[oaicite:0]{index=0}), concurrency and load coverage with deterministic cleanup/perf notes (:contentReference[oaicite:1]{index=1}), README that demonstrates deterministic scheduling/advance-time patterns and event-order validation (:contentReference[oaicite:2]{index=2}), and CI guidelines/workflow/env knobs to stabilize parallel runs (:contentReference[oaicite:3]{index=3}). Overall, Model B meets the prompt by testing WebSocket events under concurrency with deterministic timing and CI-hardening measures; it is merge-ready for this turn."
+    },
+    {
+      "prompt": "Final polish; ensure ≥90% coverage; document fixtures in test README and return final artifacts",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1C9AfwU-NO0fkLZuYCiX3i1qbkn44T3N4/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19PRN4ckR89RySHSOIVkloCGh-Kws-s0F?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B adds deterministic WebSocket event tests that exercise open/message/close/error paths under concurrency, validating ordering, back-to-back sends, and concurrent listeners without relying on wall-clock sleeps. The suite includes controlled server hooks and explicit event assertions to prevent races, plus teardown hygiene to avoid leaking listeners/tasks—key for stable CI. It also includes CI-oriented guidance (timeouts tuned for parallel runs and flaky-retry pragmas) and keeps tests modular (helpers for asserting event sequences and coordinated close semantics). Model A covers basic WebSocket flows but leans on timing heuristics and scattered sleeps, making the concurrency checks flaky and less CI-stable. The chosen approach aligns with existing Playwright WebSocket patterns and event semantics shown in the reference tests, while avoiding sleep-driven polling loops. :contentReference[oaicite:0]{index=0}"
+    }
+  ]
+}

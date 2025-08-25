@@ -1,0 +1,122 @@
+{
+    "hfi_id": "9459d747-a646-449b-b112-f9a7ecf2dabd",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "5c56974374a45295b22f23afa9e74c4fd06eca6e",
+    "jira": "ANTHS-24923",
+    "root_gdrive": "https://drive.google.com/drive/folders/1Cn4ajs7fNHDWWdo3khgQ9jo4p04mo7rV",
+    "final_codebase_link": "https://drive.google.com/file/d/1BtT397wu-KwIJEs89p7_Xx0ruWhWwKt_/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model correctly mapped the gate !q.paused && !this.prev && this.fired and the Promise.resolve(promise).then(...) microtask boundary that serializes check() progression. Another model cited exact lines for original and enhanced code covering the full ordering pipeline. It also normalized constants and removed noise (e.g., trimmed inline comment verbosity) in core loaders/queues, improving signal-to-noise around critical paths like Promise.race() + abort composition and queue transitions.",
+        "cons": "The model did not attempt static detection of truly unused symbols (e.g., tree-shaking unreachable code paths or type-based dead code) which leaves potential cruft. It also did not mention eslint --rule 'no-unused-vars:error' or tsc --noEmit-style checks. A quick linter run would have caught subtle unused parameters/imports beyond grep. Another model used broad sed -i across tests, examples, and core files; also removed TODOs and contextual notes (e.g., Node v15 abort behavior, browserify signature caveats). This discards operational lore that informs edge-case handling and future maintenance."
+    },
+    "worker_id": "jeong.k@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/jsdom/jsdom",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement configurable resource timeouts and AbortSignal support in jsdom’s resource pipeline. Use built-in Node primitives (AbortController, request destruction) and current jsdom helpers (no new runtime deps).",
+            "response_time_seconds": 657,
+            "pdf_link": "https://drive.google.com/file/d/1R3u7UMBnmcFYal-r7adc_Ig7N35FDlVg/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1HEDETh0DaIaqO4KW2hWBmjSz3CLL3fL6?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic":  6,
+                "naming_clarity":  5,
+                "organization_modularity":  6,
+                "interface_design":  6,
+                "error_handling":  6,
+                "documentation":  5,
+                "review_readiness":  6
+            },
+            "level_of_correctness": 2,
+             "comment": "Response B treats timeout as two concerns (overall vs. per-I/O requestTimeout), composes signals (e.g., AbortSignal.any or manual fan-out), and accounts for cumulative time across redirects and body streaming. Response A applies a single wall-clock timer per fetch path and doesn’t distinguish header vs. body timeouts or redirect budgets, so edge cases (long gzip decode, multi-hop redirects) are less correctly handled."
+        },
+        {
+            "prompt": "Ensure request lifecycle integration with existing request tracking/queues (add/remove/abort).",
+            "response_time_seconds": 421,
+            "pdf_link": "https://drive.google.com/file/d/1hVKWkJ_VamJZ6sdbR-n9dSez0eDyyXWi/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1PPrFMmiAmJXUcqR0VHhFyz9lB9zqzAyq?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic":  6,
+                "naming_clarity":  5,
+                "organization_modularity":  5,
+                "interface_design":  6,
+                "error_handling":  4,
+                "documentation":  4,
+                "review_readiness":  6
+            },
+            "level_of_correctness": 1,
+             "comment": "Response B prioritizes backward compatibility with JSDOM internals (e.g., keeps RequestManager.openedRequests as an array while adding a Map for metadata) and avoids breaking return types and call signatures. Response A rewires core flows (e.g., resource-queue.push() returning an item instead of the expected promise-like), which can cascade breakage in code that chains on the returned promise. B’s edits integrate with existing queues without altering their externally-observed behavior."
+        },
+        {
+            "prompt": "Remove any leftover debug logs, commented-out code, or unused imports.",
+            "response_time_seconds": 313,
+            "pdf_link": "https://drive.google.com/file/d/1piDCPeJe14ZG1OjvFlgn31PsrTjk4X5D/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1P_P9itbOmkKK2SGwZuj24NXxd7YKRkp_?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  2,
+                "naming_clarity":  3,
+                "organization_modularity":  2,
+                "interface_design":  3,
+                "error_handling":  3,
+                "documentation":  2,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A does a targeted audit and cleanup aligned with the ask: it checks for console.*, commented-out code, unused imports, and leaves intentional logs in tests/examples. It explicitly preserves the known JSDOM TODO in http-request.js as a documented quirk. Response B performs bulk edits (sed across many files, create/move “*-clean.js”), which is heavy-handed and likely to over-remove useful comments and churn diffs."
+        },
+        {
+            "prompt": "For ResourceQueue/AsyncResourceQueue, confirm that ‘load’/‘error’/notify callbacks fire in the same order as before. Cite the exact lines that guarantee this.",
+            "response_time_seconds": 102,
+            "pdf_link": "https://drive.google.com/file/d/1kML1DMjIoazZma9XKpWeCZFD2M9sOMQF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1hgmYnjyf_qK6gnHk0cYmLPJ4gJYlaqUl?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic":  6,
+                "naming_clarity":  5,
+                "organization_modularity":  5,
+                "interface_design":  5,
+                "error_handling":   5,
+                "documentation":  6,
+                "review_readiness":  6
+            },
+            "level_of_correctness": 2,
+             "comment": "Response B cites both the linked-list insertion in the original (resource-queue.js L100–111) and the enhanced (L170–186), plus notifyItem() in the enhanced async queue (L196–200). That makes the FIFO proof more comprehensive. Response A proves the check() gate and then/catch flow well, but is lighter on insertion-order evidence and notifyItem() specifics."
+        },
+        {
+            "prompt": "Now, build the codes including all the changes. Confirm if it builds successfully or not.",
+            "response_time_seconds": 514,
+            "pdf_link": "https://drive.google.com/file/d/1G3vW5PBdUJgEal2fZybZBdygruzTNMHm/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Gre8TNtYM19udVNQQjVI5Rp1ONBRRAIO?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  4,
+                "code_logic":  5,
+                "naming_clarity":  4,
+                "organization_modularity":  3,
+                "interface_design":  3,
+                "error_handling":  6,
+                "documentation":  6,
+                "review_readiness":  3
+            },
+            "level_of_correctness": 2,
+             "comment": "Response B found and fixed a real defect in AsyncResourceQueue.abortAll() where a string reason caused TypeError when setting name (B normalized to an Error instance before tagging .name/.isAbortError). That’s a concrete correctness win spotted via a failing runtime (Cannot create property 'name' on string 'Test cleanup'). Response A’s flow didn’t exercise this edge case; nothing indicates it was fixed there."
+        }
+    ]
+}
+
+
+

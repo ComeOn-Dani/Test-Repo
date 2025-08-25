@@ -1,0 +1,123 @@
+{
+    "hfi_id": "b3b4dd29-0de8-43b9-ad68-32fb1cba44ac",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "2a7a35737743c1e2653c4b4f13e65d811e93d2e0",
+    "jira": "ANTHS-24771",
+    "root_gdrive": "https://drive.google.com/drive/folders/1xnqUbLznDN9MS2b8HbjzDSoSfd7PK86O",
+    "final_codebase_link": "https://drive.google.com/file/d/1Q5Vmdw9mOKrf2SGwR1KIG6U5mCH_ef0L/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "It stays tight to the brief: ships a focused awaitDestruction that integrates with Glimmer’s API without inventing extras and has minimal surface area which makes easier to review/merge and lower risk of regressions. Another model is extremely thorough: multiple implementations, usage examples, integration tests, docs, types, even packaging.",
+        "cons": "It doesn’t explore alternative designs or debugging hooks that might help maintainers. Another one goes well beyond the ask, which increases risk and review burden. It also could be potential double-work/duplication and maintenance cost (multiple variants, extra APIs)."
+    },
+    "worker_id":"jeong.k@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/emberjs/ember.js",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement awaitDestruction(obj: object): Promise<void> in the @ember/destroyable package to let callers optionally await completion of all (possibly async) destructors registered on obj and any associated destroyable children.",
+            "response_time_seconds": 452,
+            "pdf_link": "https://drive.google.com/file/d/1DlUqIlWDHl9mQv1rCGwosUpW5Jkq_z-C/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1A9GhLAi6YXlz1yhpTnZ9Flh1YjviODqq?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  1,
+                "code_logic":  1,
+                "naming_clarity":  2,
+                "organization_modularity":  2,
+                "interface_design":  2,
+                "error_handling":  1,
+                "documentation":  6,
+                "review_readiness":  1
+            },
+            "level_of_correctness": -1,
+            "comment": "Response A wraps registerDestructor, tracks actual returned Promises, and waits while response B guesses “async” via source inspection, and risks double-invocation and races. Also, A layers on top of @glimmer/destroyable with WeakMaps, but B mutates user objects with Symbols, re-tracks children in parallel, and ships stand-alone packages not wired to the monorepo."
+        },
+        {
+            "prompt": "Do not create a new package or mutate destroyables. Use module-local WeakMaps keyed by the destroyable",
+            "response_time_seconds": 553,
+            "pdf_link": "https://drive.google.com/file/d/1r52LTVZl4iwcqI6vfHkVZpflV_1vzlv0/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1DKDx5OUSEu6E4wVb3RBJXLb_WpmmtTwV?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  2,
+                "naming_clarity":  1,
+                "organization_modularity":  2,
+                "interface_design":  1,
+                "error_handling":  3,
+                "documentation":  3,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A keeps the API surface minimal and integrates by wrapping registerDestructor. Response B splits into two parallel designs (registerAsyncDestructor + awaitDestruction and trackDestructorPromise + awaitDestructionAlt), which feels scattered and adds cognitive load. Also, A’s approach is closer to existing usage patterns and avoids extra polling logic to “start” async work. "
+        },
+        {
+            "prompt": "Please refine your current solution without adding or renaming any exports you already introduced",
+            "response_time_seconds": 219,
+            "pdf_link": "https://drive.google.com/file/d/1r6tbPjZipR5qRynnErgbw3ojhfijnIEc/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Hu2Vqeb6gBGmOmI9ST7R32xLaipCZj74?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  1,
+                "naming_clarity":  3,
+                "organization_modularity":  2,
+                "interface_design":  3,
+                "error_handling":  1,
+                "documentation":  2,
+                "review_readiness":  2
+            },
+            "level_of_correctness": -1,
+            "comment": "Response A addresses more edge cases (precise per-destructor tracking, stronger validation, explicit timeouts) while keeping exports unchanged. Also, A maps each destructor to its promise via DESTRUCTOR_METADATA, so unregisterDestructor can clean precisely. However, response B relies on a global ASYNC_DESTRUCTOR_COUNT; decrementing on unregister can be inaccurate, and there’s no per-destructor mapping."
+        },
+        {
+            "prompt": "Please strengthen unregisterDestructor to guarantee destructor-specific cleanup when the original function was registered via a wrapper.",
+            "response_time_seconds": 192,
+            "pdf_link": "https://drive.google.com/file/d/135s3dBT046K9SjgB6ZmjogOjZxJeFttX/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1A6f4gR_UfLQZ4LlU85POdTE4UJsrHBF5?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  5,
+                "code_logic":  2,
+                "naming_clarity":  5,
+                "organization_modularity":  5,
+                "interface_design":  4,
+                "error_handling":  2,
+                "documentation":  3,
+                "review_readiness":  5
+            },
+            "level_of_correctness": 2,
+             "comment": "Both satisfy the requirement, but response B’s minimal, focused mapping is closer to “do exactly what was asked.” Response A’s bidirectional mapping is extra surface area the prompt didn’t require.  Also, response B’s WRAPPER_MAPPING is straightforward and easy to scan and it keeps the delta tight and localized."
+        },
+        {
+            "prompt": "Now, build the codes including all the changes. Confirm if it builds successfully or not.",
+            "response_time_seconds": 457,
+            "pdf_link": "https://drive.google.com/file/d/1lbQACKrn_5kr4mHYldBv5UY-7vEC1ZUv/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1L6B_avuoBB7vxlzAV7NFNWVFeF4QAxt8?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  1,
+                "code_logic":  2,
+                "naming_clarity":  5,
+                "organization_modularity":  1,
+                "interface_design":  2,
+                "error_handling":  2,
+                "documentation":  1,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A built a full project, fixed TS issues, implemented a realistic destroyable mock, and ran end-to-end runtime tests proving awaitDestruction resolves while response B only compiled a buildable variant and validated mostly presence/negative paths. Both implement the same core mapping + cleanup logic, but A demonstrates correctness with success-path runtime tests (parent/child, mixed sync/async) and fixes uncovered defects."
+        }
+        
+    ]
+}
+
+
+

@@ -1,0 +1,119 @@
+{
+    "hfi_id": "c404892a-4fd8-4cdf-9aee-db53be828cfd",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "384e6be06a2f6684e57936ec8bed07002bdbb88b",
+    "jira": "ANTHS-24143",
+    "worker_id": "tibebu.w@turing.com",
+    "root_gdrive": "https://drive.google.com/open?id=1dqZwnl81xm7fomzzNgExkvT1_Ytbv7A2&usp=drive_copy",
+    "final_codebase_link": "https://drive.google.com/open?id=1w9nyOKIWDC5fFOejfb14H4GkZWH_L_MB&usp=drive_copy",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Introduces a clear JSONType alias and precise type annotations across public methods, with expanded docstrings that detail parameters and exceptions for improved clarity",
+        "cons": "The interaction adds verbosity that can clutter the module, and some methods still omit consistent class‐level type hints or rely on lengthy inline unions."
+    },
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/BeanieODM/beanie",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Add EncryptedJSONField in beanie/odm/custom_types/encrypted_json.py that encrypts a JSON value with AES GCM using a required key from an environment variable or class attribute stores a single base64 string of nonce plus ciphertext plus tag and decrypts it on read with no other behavior or options added.",
+            "issue_type": "",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/open?id=1fRl8FGXEgFGaoDmoeQVzrw2OsyUUnAga&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=10MDFTTVPpl7ktrBiiRNiz6rE7b7hw-nh&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B provide an encrypted JSON field with AES GCM, but they differ in structure and reuse. Response A combines encryption, decryption, validation, and serialization in one class with Pydantic hooks, which works but mixes concerns. Response B cleanly separates the core AES logic into EncryptedJSONFieldBase, uses standalone validator and serializer functions, and then layers on Pydantic support and a type alias, making each piece easier to understand and test. Because Response B keeps encryption, validation, and Pydantic schema clearly decoupled, Response B is preferred."
+        },
+        {
+            "prompt": "Replace magic strings and numbers (env var name nonce length error text) with clear module level constants.",
+            "issue_type": "",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/open?id=1dNDMvomZro-b9rtdDzgiar45EBhw9gNo&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1HHd58JkL8Ht4ufXmZOPJ0iliLSC8GuY_&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B move the hard-coded values for the environment variable name, key size, nonce length, and tag size into module-level constants, but they differ in scope and consistency. Response A defines constants like AES_KEY_SIZE_BYTES, GCM_NONCE_SIZE_BYTES, and GCM_TAG_SIZE_BYTES and updates the error messages to use them, which cleans up the magic numbers but leaves the JSON schema strings in place. In contrast, Response B standardizes on shorter constant names (ENCRYPTION_KEY_LENGTH, NONCE_LENGTH, TAG_LENGTH), combines them into MIN_ENCRYPTED_LENGTH, and even pulls the JSON schema type and format into JSON_SCHEMA_TYPE and JSON_SCHEMA_FORMAT. While B slightly expands beyond the prompt by adding schema constants, its naming consistency and complete coverage of all literals-including schema keys-make it the stronger, more maintainable solution."
+        },
+        {
+            "prompt": "In beanie/odm/custom_types/encrypted_json.py, extract the canonical JSON serialization logic into a single private helper function (e.g., _serialize_json_canonically). This helper should be used by both encrypt and decrypt to ensure consistent bytes. Keep the helper in the same file and do not move it elsewhere. The rest of the behavior must remain unchanged.",
+            "issue_type": "",
+            "response_time_seconds": 640,
+            "pdf_link": "https://drive.google.com/open?id=11no8BOS1iJusfEZCv--TpFw101KYySgm&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1u2NknTSgAYPB42OjQg6tGaqGTVe92cLa&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 2,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B extract the canonical JSON serialization logic into a single _serialize_json_canonically helper and integrate it with AES-GCM encryption, but they differ in scope and verbosity. Response A complements the serializer with a dedicated _deserialize_json helper for symmetry, enriches Unicode support via ensure_ascii=False, and embeds full docstrings and Pydantic v1/v2 adapters in one place—resulting in a self-contained, highly documented class. In contrast, Response B stays leaner by relying on the same serialization helper and inlining a simple json.loads for deserialization, trimming helper functions to the minimum required by the prompt. While Response A excels in clarity and completeness, Response B offers a more streamlined refactoring that keeps the file concise and focused."
+        },
+        {
+            "prompt": ".In beanie/odm/custom_types/encrypted_json.py, remove any debug print statements, commented-out code, and overly verbose inline comments to keep the module clean and concise. Apply these changes only within this file. Do not alter functionality",
+            "issue_type": "",
+            "response_time_seconds": 500,
+            "pdf_link": "https://drive.google.com/open?id=1zIIan6V6nPYJnWqO53vEwPOAnLk2E53X&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1cxdRee8HmTbSVnlXTzZ3QRdD7PBjgYLt&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B simply reprint the entire encrypted_json.py module—with full docstrings, constants, and helper functions—but neither actually removes debug print statements, commented out code, or overly verbose inline comments as requested. In effect, both responses leave the file unchanged, failing to streamline or clean up any existing noise. Response A and B mirror each other functionally and structurally, offering no practical difference in how they handle the prompt’s goal of conciseness. Neither provides the targeted refactoring for a cleaner module."
+        },
+        {
+            "prompt": "Add precise type annotations to public methods and helpers and expand the docstring with brief parameter and exception notes. send the whole updated codebase as a tarball as well.",
+            "issue_type": "",
+            "response_time_seconds": 700,
+            "pdf_link": "https://drive.google.com/open?id=1VSjvUDjyTNJV9eyvAH7QcKkgMrb4YE8g&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1ViNCZbpFsE4TxvSjzw7vR7kZ3_ejad4c&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 3,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 2,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B add type annotations and richer docstrings to the encrypted JSON helper module but take different emphases: Response A introduces a JSONType alias and annotates every public method—including cls as Type[EncryptedJSONFieldBase]—while providing detailed Args, Returns, and Raises sections for each function. In contrast, Response B repeats the full Union signatures inline and offers slightly leaner docstrings with broader exception notes, but it omits type hints on the cls parameter and relies on built-in type unions rather than a named alias. While B’s approach is serviceable, A’s use of a dedicated type alias and more precise annotations and exception listings better fulfills the prompt’s call for precise type annotations and expanded docstrings."
+        }
+    ]
+}

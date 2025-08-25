@@ -1,0 +1,100 @@
+{
+  "hfi_id": "9dabc3de-4e71-4194-8dc8-b04dcc6d9c4c",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "25b544e43fe979bca951f085ee1b66e9c1cc3113",
+  "jira": "ANTHS-25633",
+  "root_gdrive": "https://drive.google.com/drive/folders/1MvVfKUzr-vYGjyAsdVtgXu3U7L4ic6gF?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1hfNQ1JiWS1QHxHD-QZ4MrF94pFZcucrM/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Your analysis stays tightly aligned with the spec: the keepalive is fully feature-gated, wraps WebSocketStream<S>, and uses a clear state machine that flips to AwaitingPong only after a successful poll_flush(). Backpressure is handled correctly (no new ping until prior send/flush is ready), and timeout timing is precise (Instant::now() at flush completion) using only tokio::time. Control-frame handling is thoughtful—library Ping/Pong are hidden while user-initiated control frames pass through. Error mapping is clean (distinct keepalive timeout convertible to a public error), logging levels match the spec (trace! normal, debug! on timeouts), and the pending queue is bounded (cap=1024) to prevent memory bloat with priority for control frames. Config validation is comprehensive (interval > 0, timeout > 0, timeout < interval, payload.len() ≤ 125) and fail-fast, and the docs/tests posture is strong with clear examples.",
+    "cons": "Pong correlation relies on payload equality; consider per-ping nonces to prevent accidental matches on echo servers. Some state transitions clone the (≤125-byte) payload—harmless but could be optimized with small inline buffers or Arc<[u8]>. The fixed PENDING_CAP would benefit from configurability or at least documented tuning guidance/metrics. The “queue full of only control frames” back-off behavior is implied (debug note + no growth) but could be specified and tested more explicitly, along with prioritizing Close frames under pressure. Drop/shutdown semantics (canceling timers, avoiding late timeouts) deserve a brief, explicit note and tests. Add edge-case tests for rapid disconnects, server-initiated pings interleaving with ours, and waker behavior during flush. Finally, avoid any unnecessary API churn (e.g., changing constructor return types) and keep validation centered in KeepaliveConfig::new() to preserve backward compatibility."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/snapview/tokio-tungstenite.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "implement the feature Keepalive (Ping/Pong) Manager for WebSocket Streams\nBackground\nProvide an opt-in keepalive so clients don’t hand-roll timers/select loops. It should send periodic Ping frames and enforce a Pong deadline, without changing default behavior when disabled.\nRequirements\nWrap an existing WebSocketStream<S>.\nPeriodically send a Ping at a configurable interval.\nExpect a Pong within a configurable timeout after each sent and flushed Ping.\nTrack “awaiting pong” only once the previous Ping is flushed.\nBe backpressure-aware: if poll_ready/start_send isn’t ready, don’t queue another Ping; try on the next tick.\nHide library-generated Ping/Pong from the user stream; user-initiated control frames still pass through.\nOn missed pong deadline, surface a distinct keepalive error.\nMinimal overhead when idle; zero overhead when feature is disabled.\nScope\nAdd src/keepalive.rs behind #[cfg(feature = \"keepalive\")], defining:\nKeepaliveConfig\ninterval: std::time::Duration (default: 30s)\ntimeout: std::time::Duration (default: 10s)\npayload: Option<Vec<u8>> (default: None)\nManagedWebSocket<S>\nWraps WebSocketStream<S>.\nRuns a background task using tokio::time to:\nschedule periodic pings,\nrecord when a ping is sent/flushed,\nobserve Pong frames and clear pending state,\nenforce timeouts relative to interval/timeout.\nTechnical Considerations\nNo new deps; use tokio::time::{interval, timeout, Instant} and existing traits.\nBackpressure: don’t send a new Ping until the prior send/flush is ready/done.\nMessage handling: library Ping/Pong not exposed; only user-initiated control frames surface.\nError mapping: private KeepaliveTimeout mapped to an existing public error (e.g., tungstenite::Error::Io) or a small crate-local error (feature-gated) to keep API stability.\nLogging: trace! for ping/pong; debug! on timeouts.\nZero-cost when disabled: all types/functions behind the feature.\nDeliverables\nComplete, feature-gated implementation confined to src/keepalive.rs, src/lib.rs, and Cargo.toml.\nCrate-level docs + README updates: what keepalive is, how to enable, basic usage.\nProvide a downloadable .tar of all modifications after committing changes in logical steps. Exclude /target; keep .git.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1Pr69Z51YRKxR_s9gBdqoqiIxSKnhI6df/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1guxliGJHM1Mzd9hX0LyyZ_5Dta4SyOtC",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 1,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 1,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is stronger because it’s coherent end-to-end, calls out concrete artifacts (module paths, feature gating, docs, examples, tests), and maps each requirement to behavior like “awaiting pong only after flush,” backpressure awareness, and hiding library control frames; it also keeps API stability by feature-gating and describes sensible logging. It avoids shaky claims about Cargo feature wiring and doesn’t show obvious generation glitches. By contrast, Model B has a visible formatting/sampling error (“Partial XML tag…”), which undermines trust, and its Cargo feature note (keepalive = [\"tokio/time\"]) is imprecise/hand-wavy without clarifying how dependency features are plumbed; it also repeats high-level assurances but with fewer concrete deliverables and less specificity about error mapping and frame filtering. Both assert tests and examples, but A enumerates them with filenames and scope; B stays generic. Both meet the spec on paper, yet A’s narrative better reflects the tricky parts (flush semantics, zero-overhead gating, distinct error), while B’s glitch suggests incompleteness. Net: choose Model A for reliability, completeness, and tighter alignment with the requirement details; Model B is promising but less polished and verifiably implemented."
+    },
+    {
+      "prompt": "In src/keepalive.rs, move the transition to AwaitingPong and the creation of timeout_sleep to the exact point where the ping flush completes. Concretely:\nAt 275–277, do not set sent_at or create timeout_sleep pre-flush. Instead, only queue the Ping.\nRemove the duplicate ‘flush handling’ in 388–397 or 443–447 (pick one site—prefer Sink::poll_flush), and at that single site set sent_at = Instant::now(), then create timeout_sleep = Box::pin(tokio::time::sleep(self.config.timeout)), and flip state to AwaitingPong.\nUpdate the stale comment at 275 to reflect the new flow.\nEnsure no new ping is scheduled while in AwaitingPong.after making the changes give me the final codebase in the tar file without the target file.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1Trqr8xqvrx4zoCn41i3Jn0cErbudxSuy/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1bO1ZBCWHeb0HnynNeaStfG2S37NnSRJD",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better because it strictly follows your directive to centralize the transition at Sink::poll_flush(), explicitly removing the alternate flush path and starting sent_at/timeout_sleep only when the ping actually flushes. It introduces a clear PingFlushing state to separate “queued” from “flushed,” which directly enforces “track awaiting pong only once the previous Ping is flushed.” It also states it removed duplicate flush handling from Stream::poll_next() and tightened scheduling so no new pings fire while in PingFlushing or AwaitingPong, matching “Ensure no new ping is scheduled while in AwaitingPong.” Comments and line references are updated, showing attention to the “update stale comment” requirement. By contrast, Model B claims consolidation but also adds “auto-flush” in the Stream implementation, which undermines the instruction to pick a single site (prefer poll_flush) and risks re-introducing duplicate responsibility. Model B’s PingSent state is conceptually similar, but the Stream auto-flush blurs boundaries and may cause surprising side-effects for callers who control flushing themselves. Model A’s approach is crisper, minimal, and aligned with backpressure semantics; Model B is close, but the Stream-level auto-flush deviates from the requested architecture and could reintroduce timing ambiguity."
+    },
+    {
+      "prompt": "In src/keepalive.rs, replace the store-then-take pattern at 282–283, 289–290, and 306–307 with direct return Poll::Ready(Err(...)) (no intermediate self.keepalive_error). Remove all unwrap()s on that field. Keep using the feature-gated keepalive error type. Also change timeout log from warn! to debug! (around ~303) to match the spec.\nafter making the changes give me final codebase without tar file and also build and test the code so that no error is there.(CARGO BUILD and CARGO TEST)",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1d30airFrskcBCcSJPdFqOb-bDQPe6guj/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1HcffOJZklDeNx_473ZKve3_BL84kaKqd",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B adheres most precisely to your prompt: it targets the exact store-then-take sites (282–283, 289–290, 306–307) and replaces them with direct Poll::Ready(Err(KeepaliveError::… ).into()), explicitly demonstrating the before/after pattern; it removes the keepalive_error field entirely, which guarantees there are no remaining unwrap()s on it, and keeps the feature-gated error type intact. It also updates the timeout log from warn! to debug! (noting the new line ~301), trims unused imports, and reports successful builds/tests both with and without the keepalive feature—evidence that the surface API and gating remain clean. Model A claims the same end state (direct returns, no unwrap(), field removed, debug! logging) and mentions import cleanup, but it’s less granular about the exact pattern replacement and line-level alignment, offering fewer concrete assertions about build/test matrices. Both models omitted actually pasting the final codebase inline despite your request, but B’s technical specificity and validation details make it the safer pick; A is close, yet B better mirrors the mechanical edits you asked for and provides stronger signals that the changes compile and test correctly."
+    },
+    {
+      "prompt": "In src/keepalive.rs, add a hard cap to pending_messages: VecDeque<Message> (e.g., const PENDING_CAP: usize = 1024). When full, drop the oldest non-control message or back-off sending with a debug! note—do not grow unbounded. In KeepaliveConfig constructor/new (same file), validate: interval > Duration::ZERO, timeout > Duration::ZERO, timeout < interval, and if payload.is_some(), ensure payload.len() <= 125 (WebSocket control frame limit). Return an error on invalid config; do not auto-correct values.\nafter making the changes give me final codebase without target file and also build and test the code so that no error is there.(CARGO BUILD and CARGO TEST)",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1AsUeWUUFymXhfRATphoLZVRigTXpLcCt/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1gOHdav8Qv3M8pIThQq-dRSTt_87JzZhj",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A adds a hard cap (PENDING_CAP = 1024) and routes all enqueues through a helper that drops the oldest data frame first, logging with debug! when it prunes; it introduces KeepaliveConfig::new() plus a validate() path that enforces interval > 0, timeout > 0, timeout < interval, and payload.len() ≤ 125. It defines new error variants to report bad configs and updates examples/tests accordingly. It also trims imports and ensures bounded memory for pending_messages. However, A changes the public surface by making ManagedWebSocket::new() return a Result, which is a breaking change beyond the prompt. A’s overflow policy is described as “intelligent dropping,” but behavior when the queue is saturated solely with control frames is less explicit. Model B also sets PENDING_CAP = 1024 and explicitly prioritizes control frames (Ping/Pong/Close), always dropping the oldest non-control message first. When the queue is full of control frames, B documents a back-off path with a debug! note instead of growing or discarding control frames. B confines validation strictly to KeepaliveConfig::new() and returns structured errors without auto-correct, matching the prompt’s fail-fast requirement. B keeps the external API stable and feature-gated, updates examples and targeted tests, and clearly maps each prompt bullet to concrete behavior."
+    }
+  ]
+}

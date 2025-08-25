@@ -1,0 +1,119 @@
+{
+    "hfi_id": "facbb0af-eb19-4501-9250-4cf92b653e50",
+    "task_type": "rework",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "fe8484d4057cf8ce8664ecf8f80278b8ca1b36a4",
+    "jira": "ANTHS-24934",
+    "root_gdrive": "https://drive.google.com/drive/folders/1w0dqUqf-D4q4maT_SUPBssjuWgRVrjEf?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/19lDaiv4ttvKrEcabuUeNxYtpfn2-7EhC/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Robust Duck-Typing: The model implements thorough duck-typing checks (_isSparseMatrix, _isNumericArray) instead of unsafe instanceof checks, making the code more flexible and maintainable. Detailed Error Handling: Validation errors are descriptive and actionable (e.g., distinguishing between invalid sparse matrices and non-numeric vectors), improving debugging. Modular Validation Logic: Input validation is cleanly separated into helper methods (_validateSparseMatrix, _validateVector), enhancing readability and testability. Safe Dispatching: The generic dot() method safely routes operations (matrix-vector vs. matrix-matrix) with clear error messages for mismatched inputs.",
+        "cons": "Redundant Checks: Some validation logic (e.g., dim() method existence) is repeated across helpers, which could be consolidated. Verbose Error Messages: While detailed, some error strings are lengthy and could benefit from structured logging (e.g., JSON-formatted errors)."
+    },
+    "worker_id": "caio.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/sloisel/numeric",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the sparse matrix implementation into separate classes `SparseStorage` (for CSR format) and `SparseOperations` (for algorithms) in `sparse2.js`: Keep all existing methods but move their implementations to the appropriate class. Add basic dimension validation to `dotV` and `dotM` operations. Document the storage format in class headers using JSDoc.",
+            "response_time_seconds": 3630,
+            "pdf_link": "https://drive.google.com/file/d/1KsjWfkxZxd0cc965pdpXJPN5P80sjK_e/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/182HEqIe7WtwRWscor36M5R-DZVFVaMHF?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its cleaner architecture and better error handling. The key advantages are: Proper implementation of the facade pattern for backward compatibility. More descriptive dimension validation error messages. Clearer separation between storage and operations. Better handling of the dot() operation dispatch. Model A's inheritance approach is less clean than Model B's delegation pattern."
+        },
+      {
+            "prompt": "In sparse2.js refactored, the scatter() function pre-allocates empty arrays for all columns (p[k] = []; v[k] = []) even when many columns may remain empty. This wastes memory for sparse matrices with many zero columns. Rewrite this to: Initialize p and v as empty arrays. Dynamically create column arrays only when needed (i.e., when j[k] is encountered). Maintain the same output structure while reducing memory overhead.",
+            "response_time_seconds": 800,
+            "pdf_link": "https://drive.google.com/file/d/15I79kUYctvkuHpoehX4-Jy22bRyGfQ9S/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1YjK9XnlRk6-vrf4Gy-Z0WBYPSUWNrf5_?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 4,
+                "interface_design": 5,
+                "error_handling": 3,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its more efficient memory handling in the scatter function while maintaining identical output structure. The key difference is that Model B avoids the unnecessary pre-allocation step completely, instead using undefined checks to dynamically create arrays only when needed. This makes Model B's implementation both more memory-efficient and cleaner in terms of code organization. Model A's approach of pre-allocating with undefined, then converting is less elegant and doesn't provide any functional advantage."
+        },
+      {
+            "prompt": "The LU() method in sparse2.js lacks pivoting (line if (i === j) { ret[i] /= vj[k]; break; }), risking division by zero or instability. Improve it by: Adding partial pivoting (swap rows to maximize the pivot element). Including a permutation matrix P in the return object (return {L, U, P}). Documenting the stability guarantees.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1c7-sM4DDyHYCUvZLhnfo_KK45bm_G6Va/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1kM-ZkObLpC8_hrU-PI04JGFSKu6wuLZC?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for its numerical stability improvements. The key advantages are: More efficient permutation handling (vector vs full matrix). Clearer documentation of stability guarantees. Better singular matrix detection. Dense matrix pivoting reduces sparse operation edge cases. Model A's approach is theoretically sound, but Model B's implementation is more practical for real-world use with imperfect data."
+        },
+      {
+            "prompt": "The LU() method in sparse2.js refactored converts the sparse matrix to a dense format (workMatrix), defeating the purpose of sparse storage. Refactor this to: Operate directly on sparse arrays (p and v) for all steps except pivoting. Use partial pivoting with sparse-aware row swaps (update only non-zero entries). Precompute row norms to accelerate pivot selection without full densification.",
+            "response_time_seconds": 840,
+            "pdf_link": "https://drive.google.com/file/d/1b-L1OT6KAFENlcO_E_oePi99ED5wx80E/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Xxb7zRSygoSH3SbDacgqiJ_WocXKEzBX?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly superior for sparse matrix operations. Its key advantages are: Proper sparse-aware row operations via dedicated helpers (_sparseRowUpdate, _sparseRowSwap). More efficient pivot selection using precomputed row norms. Better separation of concerns through modular helper methods. More thorough handling of numerical edge cases. Cleaner organization that maintains sparsity throughout"
+        },
+      {
+            "prompt": "The dot() method in sparse2.js refactored does unsafe type checks (z instanceof numeric.SparseStorage). Improve this by: Adding proper duck-typing checks for sparse matrices. Validating vector/matrix inputs with numeric.isArray(). Throwing descriptive errors for invalid inputs before processing.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1Z2uUBZrUMC_e0cfcMqDFUdY1SI3M176V/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1DWKJ7AHBwcxsVCmLHjE64U00qoX3F6x3?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 3,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred due to its superior input validation system. While both implement the core sparse matrix operations correctly, Model B goes further with: More robust duck-typing checks (_isSparseMatrix). Detailed validation error messages. Clear separation of validation logic. Better handling of edge cases. More descriptive error messages for API users. The only category where Model A scores better is code logic because its LU decomposition implementation is slightly more thorough in numerical stability checks, but this is outweighed by Model B's overall better design for real-world usage."
+        }
+    ]
+}

@@ -1,0 +1,119 @@
+{
+  "hfi_id": "de66a8a5-be74-46f5-be21-905ae1813c46",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "25b544e43fe979bca951f085ee1b66e9c1cc3113",
+  "jira": "ANTHS-25275",
+  "root_gdrive": "https://drive.google.com/drive/folders/1csG_NR8gSnqvoGSPSiufFb7XO5xczppi?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1FTf-PnOWL0-tgCJ9pvIHPdMelHmPm-c3/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The analysis is well-structured and covers all aspects of the implementation, from requirement compliance to performance and security.\nIt clearly maps features to requirements, confirming that all mandatory functions, structures, and behavior are implemented and working as intended.\nHighlights unique enhancements (e.g., URI normalization) that go beyond the initial scope but add significant real-world value.\nGives code-level examples for strengths, such as normalize_uri_key() and is_terminated() checks, showing concrete understanding.\nAddresses thread safety and memory safety in detail, noting the absence of unsafe code and proper use of Arc<RwLock<>>.\nCommends logging strategy, mentioning appropriate log levels and minimal overhead in hot paths.\nNotes excellent documentation, including examples and README updates, showing that the feature is developer-friendly.\nIdentifies performance strengths (efficient locking, O(1) lookups, lazy cleanup) and also offers specific optimization ideas.\nIncludes security considerations, such as preventing bypass of limits and avoiding sensitive data exposure.\nOffers minor but practical suggestions (e.g., adding #[must_use], improving graceful shutdown), keeping the review within scope.",
+    "cons": "While it suggests robust health checking and metrics, the analysis does not critically evaluate whether their absence impacts production readiness.\nPerformance optimization suggestions are valid but not backed by benchmarks or profiling data, making them theoretical.\nAlthough connection pre-warming is mentioned, the analysis doesn’t assess if it’s necessary for the current usage patterns.\nThe review assumes comprehensive test coverage without explicitly checking for missing edge cases (e.g., high-concurrency stress tests, cleanup under load).\nSome improvement ideas (metrics, warming) would expand scope, but the analysis doesn’t separate them clearly from “must-fix” issues.\nWhile graceful shutdown is suggested, the current Drop-based cleanup is not analyzed for possible resource leaks in abnormal shutdown scenarios.\nObservability recommendations are not evaluated against existing tooling, so it’s unclear if they would overlap with other monitoring systems."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/snapview/tokio-tungstenite.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "implement the  Feature Connection Pooling for Reusable WebSocket Clients in mind all the points mentioned below\n\nBackground:\nCurrently, every WebSocket client request creates a fresh connection, which wastes resources and adds latency for repeated or bursty requests. Implement a connection pooling mechanism that allows reusing existing connections to the same URI, reducing overhead and improving performance. The implementation must be optional via a feature flag so it does not impact users who don’t enable pooling.\nRequirements:\nImplement a pool manager (WebSocketPool) that stores and reuses connections for identical URIs. The pool must check for an available open connection before creating a new one, return connections back to the pool after use, and automatically clean up idle connections after a configurable timeout (TTL). Use tokio::sync::RwLock to ensure safe concurrent async access. The pool must support configuration for maximum pool size, TTL, and cleanup interval. All code should be behind a pooling Cargo feature, leaving default behavior unchanged when disabled.\nScope:\nAdd a new src/client_pool.rs module (wrapped in #[cfg(feature = \"pooling\")]) defining:\nWebSocketPool struct holding RwLock<HashMap<String, Vec<ConnectionEntry>>> to group connections by URI.\nConnectionEntry struct containing a connection and last_used timestamp.\nConstructor WebSocketPool::new() accepting config options (TTL, pool size, cleanup interval).\nImplement:\nget_connection(uri: &str) → returns an open pooled connection for that URI or None if unavailable.\nreturn_connection(uri: &str, conn) → updates last_used and returns connection to the pool.\nBackground cleanup task that periodically evicts idle connections exceeding TTL.\nUpdate src/lib.rs to conditionally expose WebSocketPool when the pooling feature is enabled.\nAdd pooling feature to Cargo.toml.\nTechnical Considerations:\nAll pooling logic must be hidden behind #[cfg(feature = \"pooling\")]. Cleanup must be non-blocking and run on a background Tokio task. Connection grouping must use HashMap<URI, Vec<ConnectionEntry>> with minimal locking overhead, and timestamps should be monotonic (std::time::Instant). TTL enforcement must be precise, removing only connections idle beyond the configured duration. Ensure that when pooling is disabled, the crate compiles and behaves exactly as before, with no additional symbols or code paths..\nA complete, feature-gated implementation confined to src/client_pool.rs, src/lib.rs, and Cargo.toml, with relevant crate-level docs and README updates describing the pooling feature, how to enable it, and how to use it. Provide a downloadable .tar archive of all modifications (excluding /target, keeping .git), committing changes in logical, traceable steps.",
+      "response_time_seconds": 1800,
+      "pdf_link": "https://drive.google.com/file/d/1t0JB4PsxF2bzBAUkYck6gq_bmn-bv0bq/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1MPjexNLLdBJ7Shyvt821mdjN09ntC4BX",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A delivered a feature-complete but over-engineered WebSocket pooling system. It included the core requirements from the prompt — connection grouping by URI, TTL cleanup, and pool size configuration — but went beyond scope with extra helper methods like create_connection and “get_or_create” variants, adding unnecessary complexity and possible maintenance overhead. It also lacked the required #[cfg(feature = \"pooling\")] at the module level, meaning it didn’t fully respect the feature-gating requirement. Its connection metadata was minimal, omitting handshake response storage, and public fields reduced encapsulation. Model B, on the other hand, stayed closely aligned to the prompt’s boundaries, implementing just get_connection, return_connection, and simple stats/clear methods. It applied feature gating at the module level, used private fields for safety, stored handshake responses for reusability, and added a global connection limit — all while keeping the code lean and efficient. While Model A had broader test coverage and more utility functions, Model B’s architecture was cleaner, more maintainable, and avoided out-of-scope expansions. In the context of your prompt — which emphasized scope discipline, feature-gating, and minimal locking overhead — Model B better met the requirements without adding features you didn’t ask for."
+    },
+    {
+      "prompt": "now the issue is  Pooling symbols are not fully gated; crate should compile unchanged when pooling is off.\nWhere to change: Cargo.toml, src/lib.rs, src/client_pool.rs.\nWhat to change:\nin Cargo.toml, define pooling feature (disabled by default).\nIn src/lib.rs, wrap the mod client_pool; and any pub use re-exports with #[cfg(feature = \"pooling\")].\nIn src/client_pool.rs, add #![cfg(feature = \"pooling\")] at the top and ensure all public types/functions in this file are inside the gate.\nConfirm no pooling types are compiled or exported when the feature is disabled.\nafter making the changes give me the complete codebase  without the target file.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/10kwr2RRBxzZJwQjO3a-ec-osMaqJ1d2R/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1WMCLXKuGANVVDFpeAKxE9jb5YwxDi4qy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better because it sticks exactly to your prompt’s scope of fixing the pooling feature gating and clearly explains where and what changes were made to Cargo.toml, src/lib.rs, and src/client_pool.rs without adding unrelated deliverables. It focuses on ensuring the crate compiles unchanged when pooling is off, fully gating symbols, and preserving default behavior, while validating both enabled and disabled builds. Model B, while technically correct, drifts into extra examples, scripts, and documentation that were not requested, making it broader than necessary. Overall, Model A delivers a concise, prompt-aligned implementation summary, whereas Model B adds scope creep."
+    },
+    {
+      "prompt": "Issue: Identical URIs may map to different buckets due to formatting differences.\nWhere to change: src/client_pool.rs inside WebSocketPool::get_connection and WebSocketPool::return_connection.\nWhat to change:\nIntroduce a small internal helper (private) to canonicalize the URI key (trim, normalize scheme/host case, preserve path/query) and call it in both methods before accessing the HashMap.\nEnsure the same normalized key is used for insert, lookup, and eviction.\nDo not add new public APIs; keep normalization internal. make the changes and return the final codebase without the target file.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1bdWWUC9psQGXF5LqHb1rj44epc1RVqdK/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1_9XM917mIUtcPA5NKHmQOH0SWzahRCVh",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better because it follows your prompt exactly, focusing on adding a private normalization helper in src/client_pool.rs and using it inside get_connection() and return_connection() without expanding scope or altering public APIs. It normalizes scheme/host to lowercase, trims whitespace, and preserves path/query exactly as requested, keeping behavior fully internal. Model B, while correct in fixing the issue, introduces extra behavior not specified in the prompt, such as removing default ports, which changes normalization semantics beyond your request. B also adds more peripheral detail, like emphasizing user-friendliness and efficiency, rather than sticking strictly to the defined change. A stays precise, scoped, and prompt-aligned, ensuring no unintended behavior changes, while B risks over-normalization and subtle functional differences."
+    },
+    {
+      "prompt": " now the issue is  Stale/closed connections can be returned; last_used not consistently refreshed; buckets can exceed max size.\nWhere to change: src/client_pool.rs in get_connection and return_connection.\nWhat to change:\nIn get_connection, before returning a stream, verify it’s still open/usable; if not, drop it and continue searching within the same bucket.\nIn return_connection, always set entry.last_used = Instant::now() before reinserting.\nEnforce max_pool_size per URI: if the bucket is at capacity, drop the returned connection instead of pushing.\nKeep the API the same; modify only internal logic. make the changes and give me the final codebase without the target directory.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1PZ6X--rYlTNI97FjV-ZqKMU4FSjyQbW9/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1JM4Vp5LZ3d6mB0-_bOjxEmo-49EbgTKh",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better because it follows your prompt exactly, making only internal logic changes in get_connection and return_connection to check connection liveness using a simple is_terminated() stream-state check, refresh last_used consistently, and enforce max_pool_size by dropping excess connections. It keeps the API unchanged, uses minimal logic, and avoids introducing new mechanisms. Model B, while also addressing the issues, adds an is_connection_usable() method with catch_unwind and extra logging, which is heavier and outside the requested scope. Both fix stale connection returns and bucket size enforcement, but Model A’s approach is simpler, more deterministic, and strictly aligned with the original requirements, while Model B risks scope creep and added complexity."
+    },
+    {
+      "prompt": "now everything looks fine stag and commit all the changes and give me the final codebase as a tar file with no target directory.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1OUMAkWBhiMDrP20NkwmbTs61vGjYwRDF/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1laOL_ffJtFCY379zVAUc_guFKNghnuWl",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better because it sticks tightly to your prompt: “stage, commit, and provide final tar without target,” and focuses its summary on exactly those actions. It clearly reports a single, scoped commit with a concise message and confirms a clean working tree, which matches your acceptance criteria. It avoids filler and keeps the emphasis on the requested deliverable rather than marketing the feature. Model B, while similar, adds broader “production-ready” claims and generic author info that weren’t asked for. A’s wording makes verification simpler (one commit, clear message, clean tree), reducing ambiguity about what actually changed. B’s extra framing (guides, scripts, enterprise language) risks scope drift from a pure “stage & commit” task. A also reads more like a precise handoff note you’d expect in a PR description. Both mention an archive, but A’s description remains tighter and more audit-friendly. In short, Model A is more prompt-faithful, minimal, and operationally verifiable. Model B is not incorrect, just less disciplined and more promotional than needed."
+    }
+  ]
+}

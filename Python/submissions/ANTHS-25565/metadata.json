@@ -1,0 +1,81 @@
+{
+    "hfi_id": "52e21f68-fd56-4d06-bce0-2e57ac173869",
+    "language": "python",
+    "task_type": "new",
+    "interface": "pr_writer_v2",
+    "worker_id":"prince.s@turing.com",
+    "build_creator": "default",
+    "jira": "ANTHS-25565",
+    "root_gdrive": "https://drive.google.com/drive/folders/1zDQhGSrKxsU-DHUbihBMVP2JFc2FeCZN?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/15BrgHvH-ASmbyJZmUQR3ygQxvhdq0YKN/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+      "pros": "It implements a robust conflict tracking system using _auto_correction_conflicts that prevents both auto-correction and normalization from mutating data when conflicts are detected, ensuring complete consistency between the corrections log and document state",
+      "cons": "The conflict detection logic is verbose and scattered across multiple methods requiring careful coordination between auto-correction and normalization phases; the implementation could be fragile if the validation pipeline changes"
+    },
+    "starting_commit_hash": "7878e60204a4b05d566e5b9a9db0c6bcc9062fe9",
+    "repo": {
+      "repo_link": "https://github.com/pyeve/cerberus",
+      "codebase_category": "large",
+      "repo_type": "library"
+    },
+    "prompts": [
+      {
+        "prompt": "Implement a schema-driven auto-correction feature in Cerberus that, when enabled, preprocesses input data according to the schema rules (e.g., trims string whitespace, coerces types, fills missing values with defaults). Users should be able to enable this via a flag or parameter when creating a Validator. Corrections must be performed before validation, and the corrected data should be available to the caller. Invalid or ambiguous corrections (such as failed coercion) should be reported clearly. Give a single zip file with all the code changes and unchanged files too",
+        "response_time_seconds": 180,
+        "pdf_link": "https://drive.google.com/file/d/171do3kZ9PnzbE7Qw906JP7hrmQwMK4XX/view?usp=drive_link",
+        "output_files_link": "https://drive.google.com/drive/folders/1j3chLv0bZBAj6aLeegzANmmpC9GoBg6b?usp=drive_link",
+        "issue_type": "",
+        "choices": {
+          "interaction_rating": 7,
+          "code_logic": 7,
+          "naming_clarity": 7,
+          "organization_modularity": 7,
+          "interface_design": 7,
+          "error_handling": 7,
+          "documentation": 7,
+          "review_readiness": 7
+        },
+        "level_of_correctness": 2,
+        "comment": "Model B only coerces when a coerce rule exists, trims only for type: string, and applies defaults only when default is present. This avoids ambiguous changes and fits Cerberus’ semantics. Model A coerces based on type instead of respecting explicit coerce rules, which can lead to invalid/ambiguous changes and diverges from Cerberus’ design."
+      },
+      {
+        "prompt": "Add explicit reporting of ambiguous corrections: whenever a potential correction is skipped due to unclear schema intent (e.g., no explicit coerce rule or conflicting type information), record a structured, per-field entry (e.g., type='skipped_ambiguous' with a clear reason) alongside existing failure logs, and expose this corrections log to the caller. Give a single zip file with all the code changes and unchanged files too",
+        "response_time_seconds": 180,
+        "pdf_link": "https://drive.google.com/file/d/1FEI9z9WRtsBsFAnMHMOOz4o_70Ti30Mk/view?usp=drive_link",
+        "output_files_link": "https://drive.google.com/drive/folders/1pcVubKEwQxZ5zH3ueTiet_aFWQZw8IEj?usp=drive_link",
+        "issue_type": "",
+        "choices": {
+          "interaction_rating": 0,
+          "code_logic": 0,
+          "naming_clarity": 0,
+          "organization_modularity": 0,
+          "interface_design": 0,
+          "error_handling": 0,
+          "documentation": 0,
+          "review_readiness": 0
+        },
+        "level_of_correctness": 2,
+        "comment": "Model-A is better because it applies corrections strictly before validation, records a structured per-field corrections log with clear reasons for skipped/ambiguous cases, conservatively corrects only when the schema explicitly allows it (e.g., coerce, type: string), avoids double-coercion, and includes thorough tests for ambiguity scenarios; Model-B is worse because its ambiguity handling is inconsistent (it can log a “skipped_ambiguous” yet still apply a default in conflicts), its corrections log lacks a dedicated reason field (folding messages into a generic error), and its example script appears partially broken."
+      },
+      {
+        "prompt": "efine the auto-correction so that in any ambiguous or conflicting case (e.g., readonly with default, type specified without a coerce rule, strings with whitespace but no explicit string type) the data is not mutated; instead, record a per-field corrections entry of type 'skipped_ambiguous' with a dedicated 'reason' explaining why it was skipped.  Give a single zip file with all the code changes and unchanged files too",
+        "response_time_seconds": 180,
+        "pdf_link": "https://drive.google.com/file/d/1ZDAl4yAVEw_VkcrDq17AeXAX6LWJxWUm/view?usp=drive_link",
+        "output_files_link": "https://drive.google.com/drive/folders/1KqwMfF8bMwYN0mygUVzFCyYAixwXjH-d?usp=drive_linkk",
+        "issue_type": "",
+        "choices": {
+          "interaction_rating": 7,
+          "code_logic": 7,
+          "naming_clarity": 7,
+          "organization_modularity": 7,
+          "interface_design": 7,
+          "error_handling": 7,
+          "documentation": 7,
+          "review_readiness": 7
+        },
+        "level_of_correctness": 2,
+        "comment": "Model-B is better because it implements a strict no-mutation policy for ambiguous cases by tracking conflicts in _auto_correction_conflicts and preventing both auto-correction and normalization from mutating data when conflicts are detected. Model-A is worse because it lacks the conflict tracking mechanism to prevent normalization from applying defaults after auto-correction has already logged them as skipped, potentially leading to inconsistent behavior where a field is marked as skipped_ambiguous but still gets mutated during normalization."
+      }
+    ]
+}

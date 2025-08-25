@@ -1,0 +1,100 @@
+{
+    "hfi_id": "f8f7ba1e-4867-4614-854b-657e790bf4da",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "9ea3e70c9b622450ca2e6e40549d73bdc7c33aff",
+    "jira": "ANTHS-25746",
+    "root_gdrive": "https://drive.google.com/drive/folders/1_5Uayu0qCLaNdVd_X69Lkfvz7EuDjzhG?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1NSnpl27iLYI5mI7wDYOwr-ILajQSCS2O/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model provides a working download with BOM which helps Excel.\nIt separates concerns with a CSV export utility and simple toolbar wiring.\nIt filters out select and actions columns and handles quoting and newlines.\nIt adds basic error handling and early exits for empty datasets.",
+        "cons": "The model ties value extraction to accessorKey only and ignores accessorFn paths.\nIt leaves minor responsibilities in the toolbar that could live in a composable.\nIt uses console.warn side effects rather than a typed assertion or early return in a few places.\nIt embeds title mapping inside the function and recreates it on every export."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/dianprata/nuxt-shadcn-dashboard",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "In components/tasks/components/DataTableToolbar.vue, add an Export CSV button that collects table.getSortedRowModel().rows, maps only getAllLeafColumns() that are visible and have data accessors, builds a CSV string with safe quoting for headers and cell values, and then downloads it via Blob and URL.createObjectURL. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1p0vwnJadbtJPgMSIYC0PW8tPYTSwogqw/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1QSG8JYXCRTr9lJNwZoSx8jijyl_JRra3?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better because it provides a working CSV export that uses Blob and URL.createObjectURL with a UTF-8 BOM, filters getAllLeafColumns to visible accessors, excludes select and actions, and reads cells via row.getValue(accessorKey). However, it backfills the label, causing hidden field leaks, uses inconsistent escaping without CRLF normalization, and fails to limit export to accessorKey columns or confirm that id equals accessorKey before row.getValue. In contrast, Model A attaches the button but fails to trigger a download and applies brittle header and column filtering."
+        },
+        {
+            "prompt": "In DataTableToolbar.vue, remove the conditional logic that appends label when it is not a visible accessor column so the export strictly includes only visible leaf columns with accessors.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/1DPmHGqoUCba--Crlv1fO-OVEE9AgyDyY/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1h9E3z3d4BiUjLR3kuAljCkrupAnkp-YG?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it completely removes the label backfill path and exports only the currently visible leaf accessor columns, which exactly matches the requirement and prevents hidden data from leaking into the CSV. Model B makes a similar change, but its edits are slightly less thorough in aligning every documentation section and commit narrative with the new behavior."
+        },
+        {
+            "prompt": "In lib/csv-export.ts, reuse the same escape function for both headers and cell values and normalize CRLF to LF before quoting to avoid Excel line break issues.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1Eop5dYt_fior6whtp211KSqPH4Y1wrow/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1AnGTWxfyXD7KKU2XA38chlvvHcJf93hR?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it correctly recognizes that the escape function is already reused for headers and cells and limits the change to adding CRLF-to-LF normalization inside escapeCsvField, with an accurate fix-type commit and no unnecessary churn. Model B also adds normalization and simplifies the header and cell mapping calls but labels the behavior change as a refactor and introduces needless edits that do not advance the spec."
+        },
+        {
+            "prompt": "Narrow the column filter to columns with columnDef.accessorKey only and use row.getValue(column.id) once you confirm id equals accessorKey for those columns so selection and actions can never leak into the export.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1JYSB2Ovb8BnfreEP8yVm7iQ-syyTilrl/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1O8DWWEoYsBiuFR45RBNUDIefM-LqVm_m?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models correctly restrict export to visible accessor columns and read values via row.getValue(column.id) after confirming id equals accessorKey, so selection and actions cannot leak. Model A is slightly stronger because it builds and uses a validColumns list for both headers and data, while Model B only warns on mismatches but still iterates the original columns array, which is a bit less defensive."
+        }
+    ]
+}

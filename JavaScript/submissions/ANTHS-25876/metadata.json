@@ -1,0 +1,119 @@
+{
+    "hfi_id": "a0bde353-66f4-43b4-b3bc-920aa7b4e857",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "9ea3e70c9b622450ca2e6e40549d73bdc7c33aff",
+    "jira": "ANTHS-25876",
+    "root_gdrive": "https://drive.google.com/drive/folders/1X7XBL6KlbGczLrXGpv09ofKbz_lmNuoL?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1HfEtyz_JPdfffymWS5Zr1krcI5nG6Rah/view?usp=drive_link",
+    "usecase": "test_coverage",
+    "final_comment": {
+        "pros": "The model uses shallow mounts with global stubs and deterministic fixtures.\nIt covers rendering, dialog flows, mobile behavior, menu actions, and navigation.\nIt keeps component source mostly untouched and isolates behavior through stubs.\nIt provides a clearer vitest config with plugin vue and alias resolution.",
+        "cons": "The model tests setup contains broad mocks that may hide real integration issues.\nIt coverage configuration still excludes wide patterns rather than a precise include.\nIt nextTick is mocked globally which can make async behavior less faithful.\nIt leaves mixed mocking patterns for Nuxt imports and the sidebar composable."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/dianprata/nuxt-shadcn-dashboard",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Set up Vitest and write unit tests for SidebarNavHeader.vue and SidebarNavFooter.vue that cover rendering dialog flows mobile behavior menu actions and navigation using shallow mounts global stubs and deterministic fixtures. Make consistent Git commits with clear messages and provide the complete updated project files including the dot git directory in a zip or tar archive not gz.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1IYs8exWgtN6Fx7g1047yRwhDjHHixR6S/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1r-yctvdQ4TS3L2Kngb6mXGL98O1eB-9j?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": 5,
+                "documentation": 1,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 0,
+            "comment": "Model B is better because it actually delivers the requested shallow tests with global stubs and deterministic fixtures. However, it leaves duplicate test configs and setup files and switches the environment to happy dom, which risks conflicting mocks and flaky discovery. Model A, on the other hand, crashes at config load due to invalid non-string path options that break pathe normalization. Both models fail to run green out of the box, with Model A dying during config resolution and Model B stopping at transform time because awaits are used inside non-async tests."
+        },
+        {
+            "prompt": "Fix the error 'await can only be used inside an async function' by removing await import from non-async scopes: convert any test that uses vi.mocked(await import('~/components/ui/sidebar')) into an async test and perform the import inside it, or move it into a beforeEach(async) block using const sidebar = await vi.importMock<typeof import('~/components/ui/sidebar')>('~/components/ui/sidebar'); then call sidebar.useSidebar.mockReturnValue(...) and keep all assertions and selectors unchanged.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1wnGgqDr6rQ42uE68CcMUs9IO9jVhVnGu/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1bH38HOxNZcTDC8kvXg97rgd8uu5W5azz?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": 2,
+                "documentation": 1,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 0,
+            "comment": "Model A is better because it consistently moves the async import into a beforeEach async block, stores the module reference, and replaces every vi.mocked await import usage without altering assertions or selectors. Both models miss the true blocker which is the missing import of ref from vue in the two components, but Model A’s edits are smaller, clearer, and safer to land."
+        },
+        {
+            "prompt": "The tests failed because both SidebarNavHeader.vue and SidebarNavFooter.vue use Vue’s ref API without importing it, causing ReferenceError: ref is not defined during setup and breaking all related tests. Fix this by adding import { ref } from 'vue' at the top of each component so the setup functions can run and the tests can execute properly.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1mZ9yh87zLextxr0oLCCK6cOCkinlNeOl/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1FkGMMFtgswLLQca517Oe-bPMJ0eLdAQX?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 0,
+            "comment": "Both models add the missing ref import, but neither fixes the broader test failures that stem from unmocked navigation, sidebar state not being triggered, incorrect dropdown side selection, and an unguarded empty teams case. Between them, Model B is preferable because it keeps the change tightly scoped without adding transient artifacts, while Model A adds noise unrelated to the requested fix."
+        },
+        {
+            "prompt": "Fix the test errors by mocking navigateTo in SidebarNavFooter.spec.ts so handleLogout runs without throwing, updating the Settings link test to ensure setOpenMobileMock(false) is called after navigation, adjusting dropdown assertions so data-side is 'bottom' on mobile and 'right' on desktop, and adding a fallback in SidebarNavHeader.vue to avoid accessing activeTeam.logo when the teams array is empty, then run the tests in your terminal to confirm the issues are resolved.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/11cHNeSJ-_6siFdQ60lxddZg55Sk97BPX/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1tf0v-NcJFFVz6-bqScmDAqMb1sRAFi-i?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better because it consolidates the navigateTo mock in tests/setup.ts, safely adds null-tolerant fallbacks in SidebarNavHeader.vue, and aligns dropdown assertions with the isMobile ? 'bottom' : 'right' logic, whereas Model A leaves navigateTo undefined in the component context and uses brittle assertions that never fire because they do not click the inner NuxtLink."
+        },
+        {
+            "prompt": "Unify to a single vitest.config.ts and a single tests/setup.ts, keep jsdom as the environment to match Nuxt browser APIs, and remove the duplicate configs and setup created.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/13AYGLpKqHFnk58LXb2cSiyhDBpV4sS1t/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1D8AQddKCNpEnnGr1azg0Qf0WK6JCtGUD?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models switch the environment to jsdom and keep a single vitest.config.ts and tests setup file. However, Model A is better because it also removes the duplicate tests tsconfig, expands the setup with browser API mocks, tightens include and exclude patterns, and adds a defensive define for import.meta.vitest, which increases reliability. Model B is correct but less thorough and briefly introduces a verify script that is not part of the requested consolidation."
+        }
+    ]
+}

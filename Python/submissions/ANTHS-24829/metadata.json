@@ -1,0 +1,119 @@
+{
+  "hfi_id": "2c7b60fc-3d2d-4db2-b73f-7861d9a26d56",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "eb136a3d17c805fd386cc0ad18316b8ca48cd9d4",
+  "jira": "ANTHS-24829",
+  "root_gdrive": "https://drive.google.com/drive/folders/1xNGBCvcZ1TTVfbIahGUZeuttxfUKR6XH?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1sNAQ3B1FgK5qes9d1fFyZS89UmXYzFVo/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "Model A consistently aligns deliverables and verification with prompt requirements, maintains scope discipline, meets the ≥35% line-count reduction target, includes commit SHA references with git show outputs, preserves .git history, produces MANIFEST.txt, and delivers .tar archives with original structure and no omissions. Model B meets basic requirements, produces commit-tied counts, delivers MANIFEST.txt and .tar archives, and can be verbose for clarity.",
+    "cons": "Model A misses the unified diff requirement in early prompts, is not always explicit about hidden files in MANIFEST.txt, omits some literal outputs in verification docs, lacks archive integrity metrics, does not always assert “no code/dependency changes,” and sometimes includes excess narrative. Model B is less thorough than Model A, omits some deliverable checks, is less explicit on SHA-based reproducibility, mixes unrelated noise into verification, and occasionally risks behavior changes in refactor prompts."
+  },
+  "worker_id": "mohammed.a3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/borgbackup/borg",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor src/borg/cache.py to modularize and isolate cache responsibilities without altering any external behavior or public APIs by extracting lock management (including stale-lock prevention and the periodic refresh currently triggered via .info) into a new borg/cache_lock.py module with a small, pure-function API and a context-managed refresher, and moving all files-cache read/write/compression and TTL pruning into borg/files_cache.py exposing a testable FilesCache class with no direct repository access; keep SecurityManager and CacheConfig in cache.py but reduce method length to ≤60 LOC with cyclomatic complexity ≤10, routing all locking and files-cache logic through the new modules; deduplicate repeated msgpack and index-write code paths into helpers in src/borg/helpers/ if used in more than one place; ensure behavior/performance parity and passing of all existing tests, forbidding new runtime dependencies and avoiding any extra blocking IO on hot paths beyond existing cache writes; success is measured by (a) a ≥35% reduction in cache.py logic-line count, (b) added unit/functional tests in tests/ covering lock refresh timing under simulated long gaps, integrity-checked files-cache operations, and unchanged behavior in rechunk/disabled modes, and (c) zero change in outputs for borg create, borg list, and borg prune on a small fixture repo; deliverables include the updated/refactored code, the new modules, the new tests, a short migration note in docs/ explaining the internal-only split with no user-facing changes, and a reproducible scripts/run_cache_regression.sh script to run a before/after command matrix and diff JSON-able outputs to prove parity.\n",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1G44OeC3OJ51TSJjvQfFIsh3uzbqc8PzH/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1TvnaWvii2YYzf5vJyfFz1vpUuZp41Xid?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 2,
+        "organization_modularity": 0,
+        "interface_design": 1,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better as it fully adhered to the prompt’s refactor scope, splitting lock management and files-cache handling into dedicated modules, deduplicating helper code, and preserving all interfaces and behaviors. It also met the LOC reduction target and maintained test coverage parity. Model B attempted partial modularization but left lock management logic inline, did not consolidate repeated msgpack/index code, and risked altering call patterns."
+    },
+    {
+      "prompt": "You missed the before/after logic-line proof for src/borg/cache.py (≥35% reduction) and verification of all required deliverables. Create docs/cache_refactor_linecount.md with: (1) exact before/after logic-line counts, (2) commands used with commit hashes, (3) a 1-row percentage drop table, and (4) a checklist confirming borg/cache_lock.py, borg/files_cache.py, new tests, and scripts/run_cache_regression.sh exist. Include in final .tar without changing code, dependencies, or producing .tar.gz.\n",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1J-ymEPjoE8y-mOufPDCA4Ek36vjx2oyT/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1exUVpgxIv7kcKzv5ddqYxzNnqzrcj1JR?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 5,
+        "organization_modularity": 1,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is better as it supplies a fuller verification doc (counts, table, checklist, and verification commands) and packages a .tar correctly. Model B is simpler but omits key verification details."
+    },
+    {
+      "prompt": "You have not included actual git show commands with commit hashes for the before and after logic-line counts of src/borg/cache.py, and the real outputs of these commands are missing. The verification table showing before count, after count, reduction, and percentage is not based on captured outputs tied to commit SHAs. The proof in docs/cache_refactor_linecount.md is not fully self-contained, as it relies on external references instead of embedding all evidence inline. This updated file must be included in the final .tar while keeping all existing code, tests, and dependencies unchanged.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1_Qe8ErXEWu0SUBQ_fOXnx8gSgC9sfVpM/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1vrHsdPT0f6QWAkOUNb9lh8ayn0x5dFvU?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is better as it delivers a concise, self-contained verification with before/after counts, commit SHAs, and focused proof elements. Model B, while detailed, is excessively verbose and includes unrelated repo setup and file listings, making verification harder to review."
+    },
+    {
+      "prompt": "You missed tying the before/after logic‑line proof and deliverable checks to specific commit SHAs with real git show outputs in docs/cache_refactor_linecount.md; the verification must be fully reproducible from the preserved git history in the delivered archive—deliver the complete project codebase as a single .tar (not .tar.gz) with original structure, no omissions, no code/dependency changes, and a root‑level MANIFEST.txt listing all included paths.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1RUuDMuqM9fX8xvM1FC0_LNa4yEK0CS24/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/16PRaooUtGkcl7ghlchXSqWIyeVVqg1XI?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is better because it delivers a concise, focused verification document with actual before/after counts, commit SHAs, and proof elements directly aligned to the requirement. Model B, while more detailed and including verification plus a deliverable checklist, is overly verbose, mixes unrelated setup/repo listing information, and buries the required evidence, making it less review-friendly."
+    },
+    {
+      "prompt": "You missed tying before/after line-count proof and deliverable checklist to actual commit SHAs with git show outputs in docs/cache_refactor_linecount.md; return a single .tar (not .tar.gz) with complete codebase, original structure, and no omissions.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1r0q7Dshpv5mzvigO1y56C4ww4-MfpS_B/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/13xIoiP3niGaEJiwhqJdfNnHcjvj6WPVX?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 0,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 0,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is stronger: delivers commit-linked proof with `git show` outputs, logic-line counts, deliverable checks, MANIFEST.txt, preserved `.git` history, and full `.tar` with no omissions. Missing explicit MANIFEST.txt confirmation of hidden files/`.git/**`, archive integrity metrics, and is slightly verbose. Model B is correct but less complete and less explicit about SHA-based proof."
+    }
+  ]
+}

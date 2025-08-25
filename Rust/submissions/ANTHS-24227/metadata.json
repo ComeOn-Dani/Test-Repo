@@ -1,0 +1,82 @@
+{
+  "hfi_id": "00ceb756-32f4-422b-9260-904cdd002764",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "89f691731d803e2c0b909f128d9119ec1b94ffa4",
+  "jira": "ANTHS-24227",
+  "root_gdrive": "https://drive.google.com/drive/folders/1BULw930nBuC-6oH_sQU4B5PSS2EdbInk?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1aV6HObAIJ_1j65IEJhysg52WRDqafG9F/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Implementation delivers a broader analytical scope by leveraging Miri’s hook system to capture ExecutionState metrics, aggregate StepStatistics, and trace control-flow edges between MIR basic blocks. It extends plugin-facing APIs with granular inspection points, grouping hooks by analytical purpose (e.g., flow graph construction, heap/stack allocation statistics via AllocId, recursion depth tracking using call stack introspection). The model also improves plugin ergonomics with predictable hook signatures and provides robust error management, including severity-tiered Result handling, runtime plugin auto-disable via feature gating, and deadlock prevention through non-blocking synchronization primitives (try_lock() from std::sync::Mutex).",
+    "cons": "While technically capable, the execution narrative lacks chronological alignment with Miri’s evaluation pipeline (from MIR loading → step dispatch → termination), which reduces traceability when mapping hooks to specific interp_step phases. The verbose explanations also occasionally duplicate detail, which can obscure the core compiler-facing achievements."
+  },
+  "worker_id": "onuh.d@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/rust-lang/miri",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add an interactive REPL debugger to Miri, allowing step-through execution variable inspection, and memory dumps. Hook into the interpreter loop to yield control between instructions. Make changes to these routes alone: - src/bin/miri.rs - src/debug_shell (/mod.rs, /context.rs, /repl.rs, /command.rs.)",
+      "response_time_seconds": 1140,
+      "pdf_link": "https://drive.google.com/file/d/1LUS85rP6tZ4VS7gBkwgrm1tc2y0iDGDk/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1QQurJPD5RnlWN_mroqZKeM6DrkRJ_ztu?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A demonstrates strong component-to-feature mapping, showing clear integration points between workspace crates and the runtime interpreter. It includes a straightforward usage section and emphasizes integration focus for developers extending Miri’s Machine trait. However, it omits command-level granularity (e.g., cargo miri run, cargo miri test options), lacks architectural diagrams showing the relationship between the ecx evaluation context, memory model, and hook layers, and does not reference rustc internal APIs. Model B excelled here."
+    },
+    {
+      "prompt": "Enable runtime loading of external UB detection plugins from a directory, with lifecycle management and crash-safe handling. Files to modify/create alone: src/bin/miri.rs – Add --plugin-dir <path> CLI argument. - src/plugins/mod.rs – Export loader, registry, and hooks. src/plugins/loader.rs – Load .so / .dll / .dylib via libloading, call on_plugin_load, handle failures gracefully. - src/plugins/registry.rs – Store plugins in Vec<Arc<dyn UBPlugin>>, handle reference counting. - src/plugins/hooks.rs – Define hook interface for UB-prone operations.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1xsTMVeQitmEXP3gJ_WKqO9i1c852ZICS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1oZKXLL3iwAgebpnv1h7EOi3VtCPrJtaM?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 6,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 5,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B outperforms Model A due to its deeper compiler integration awareness, stronger emphasis on safety (tracking UB through InterpResult error variants, ensuring memory invariants in MemoryKind::Heap), performance profiling (hook timing and allocation counters), and process transparency."
+    },
+    {
+      "prompt": "Inject plugin callbacks into critical execution points, passing execution state (address, type layout, provenance, etc.) to all active plugins, while catching and isolating plugin errors. Files to modify only: src/miri/interpreter/ (likely step.rs, memory.rs, machine.rs).",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1Ahs_nOJP30mb5KYXzTRVudf9bGvXJEY0/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1DG02x09QfKSCW5E7FK8aG7be77dZ8Fli?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 3,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is technically superior because it implements runtime metrics collection tied to specific interpreter hooks (before_step, after_step, find_mir_or_eval_fn), groups instrumentation by analysis category (CFG, memory, recursion), prioritizes plugin usability via consistent API contracts and isolation boundaries, strengthens error handling with graded severity, runtime deactivation, and deadlock-safe locking."
+    }
+  ]
+}
+

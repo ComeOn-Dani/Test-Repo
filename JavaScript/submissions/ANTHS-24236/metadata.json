@@ -1,0 +1,157 @@
+{
+  "hfi_id": "e268e112-1ef4-4ffd-aacc-8bba5a7ced54",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "e981891dfe4c36de605418a795e2495a534af0ba",
+  "jira": "ANTHS-24236",
+  "root_gdrive": "https://drive.google.com/drive/folders/1sTBhP5Fhe9EYQi39rQpdcL2r-EPCxkQ8",
+  "final_codebase_link": "https://drive.google.com/file/d/1q1ahnaO2V1rT7Wu4bszt4AIv6kYq0vB6/view?usp=sharing",
+  "usecase": "test_coverage",
+  "final_comment": {
+    "pros": "-Broad test surface (auth header, proxy, custom header, query, precedence, edge cases).\n\n-Solid onboarding docs and convenience scripts.\n\n-Tests match real behavior (exact scheme case, ASCII, first-colon split, single-space, precedence order).\n\n-Lean scripts; fewer moving parts → easier to run/maintain.\n\n-Higher chance of green CI and stable coverage.",
+    "cons": "-Bakes in behaviors the library doesn’t have (UTF-8/basic, multi-colon passwords handling, permissive whitespace after split(' '), etc.) → brittle, failing tests.\n\n-Coverage config/imports don’t line up (targets lib/ while tests hit src/) → likely red CI.\n\n-Some soft assertions (e.g., invalid base64 “array-ish” checks) won’t catch regressions.\n\n-Extra shell/log noise and wrappers that don’t add value.\n\n-Lighter documentation than A.\n\n-If it tweaks prod code, that should be explicitly called out (process nit)."
+  },
+  "worker_id": "lotfi.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/ianstormtaylor/permit",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add focused tests that lock current behaviour of the Basic and Bearer types: create specs that cover valid and malformed Authorization values, multiple headers, case-insensitive lookups, whitespace tolerance, and (for Bearer) the current extraction precedence across header, cookie, and query; verify that fail(res) returns 401 with the expected WWW-Authenticate formatting (including realm handling for Basic), keep production code unchanged unless a tiny deterministic tweak is absolutely required, and introduce minimal coverage tooling so that a single command produces a saved report with at least ninety percent line coverage for both implementations.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1vJH7RqjeTnvlfoV1Q8Kk4En84mU_VOh6/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1ezxjHgD1s3Dptlb55wieEb9cSKzzyEx_",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 2,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "B wins because it prioritizes fidelity over volume: it tests the contract the library actually exposes, so the suite is reliable and CI-friendly. A looks impressive but codifies nonexistent behaviors, which will fail today and flake tomorrow—creating maintenance churn. B’s tighter scope and alignment with current semantics mean fewer false negatives, a cleaner signal for regressions, and a PR that’s realistically ready to merge.\nAnswer A\nPros\n\nBroad test surface (auth header, proxy, custom header, query, precedence, edge cases).\n\nSolid onboarding docs and convenience scripts.\n\nCons\n\nBakes in behaviors the library doesn’t have (UTF-8/basic, multi-colon passwords handling, permissive whitespace after split(' '), etc.) → brittle, failing tests.\n\nCoverage config/imports don’t line up (targets lib/ while tests hit src/) → likely red CI.\n\nSome soft assertions (e.g., invalid base64 “array-ish” checks) won’t catch regressions.\n\nExtra shell/log noise and wrappers that don’t add value.\n\nAnswer B\nPros\n\nTests match real behavior (exact scheme case, ASCII, first-colon split, single-space, precedence order).\n\nLean scripts; fewer moving parts → easier to run/maintain.\n\nHigher chance of green CI and stable coverage.\n\nCons\n\nLighter documentation than A.\n\nIf it tweaks prod code, that should be explicitly called out (process nit)."
+    },
+    {
+      "prompt": "In test/basic.spec.js and test/bearer.spec.js, add tiny inline helpers makeReq(headers, url='/') and makeRes() (store headers case-insensitively, allow authorization to be a string or array). No external libs. Keep mocks minimal and deterministic.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1D8i0zRbvG5HYrFaJDG2wL8HOfJwKDYA6/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1Yc1udR7C0HTaadA7rCqTq0ijPZJoa-AE",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "B keeps the mocks dead-simple and predictable—normalize headers once, return plain objects, and let tests exercise Permit as it really reads headers (lowercased). A’s Proxy + duplicate headers definition adds cleverness and potential confusion without practical benefit. B’s minimal surface area makes failures easier to diagnose and the tests more production-lean.\nAnswer A — Pros\n\nImplements case-insensitive access via a Proxy; works with both dot/bracket access.\n\nAdds thorough tests and an explicit test README.\n\nHandles proxy headers and array-valued authorization cases in tests.\n\nAnswer A — Cons\n\nObject literal defines headers twice (data prop + getter); last-one-wins is brittle and confusing.\n\nGetter returns a new Proxy on every access; unnecessary overhead + surprise.\n\nOvershoots prompt scope a bit; introduces more moving parts than needed.\n\nAnswer B — Pros\n\nHelpers are genuinely tiny and deterministic: lowercase normalization + plain objects.\n\nMatches Permit’s expectations (req.headers.authorization lowercase) without magic.\n\nClean defaults (statusCode set, simple setHeader/getHeader) and easy to reason about.\n\nGood repo hygiene (formatting fixes, scripts), plus integrated notes in testing docs.\n\nAnswer B — Cons\n\nNo Proxy means you must normalize keys up front (which it already does).\n\nSlightly fewer spec cases than A; relies on core behavior rather than “belt-and-suspenders” access patterns."
+    },
+    {
+      "prompt": "In test/basic.spec.js, write table-driven tests covering: valid Authorization: Basic <base64(user:pass)>; invalid base64; decoded value missing :; empty username or password; multiple Authorization values (array) with defined first-value behavior; header-name case-insensitivity; extra whitespace tolerance (assert current behavior even if strict); and fail(res) with/without realm (assert exact WWW-Authenticate formatting).",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1TodIzYXaUgSvUEkmKPY97u4D4xpw1bIg/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1E-4wvKJc-BOq1svd1Oy-rVHHHzYfdA80",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "neither Answer A nor Answer B fully satisfies the prompt because both miss the “multiple Authorization values (array) with defined first-value behavior” bit. They both assert the current behavior (throwing on arrays) instead of locking in the spec’d behavior that only the first value is considered.\nAnswer A:\nPros\n\nSolid table-driven structure across scenarios.\n\nVerifies exact WWW-Authenticate formatting (with/without realm, proxy).\n\nNice coverage: valid basic, missing :, empty user/pass, header case-insensitivity, whitespace behavior.\n\nKeeps base64 tests resilient (doesn’t overfit to Node’s byte quirks).\n\nCons\n\nMisses the spec’d “array → first value wins” behavior (it asserts the current throw instead).\n\nA couple whitespace expectations needed adjusting to actual behavior (though they were fixed later).\n\nIncludes a unicode “current ASCII behavior” assertion that’s brittle/not really part of the prompt.\n\nAnswer B:\nPros\n\nAlso table-driven and fairly comprehensive.\n\nExplicitly documents whitespace behaviors and header case-insensitivity.\n\nGood coverage of fail(res) variations.\n\nCons\n\nAlso misses “first Authorization wins” (tests expect throws instead of defined first-value behavior).\n\nSeveral base64 expectations are Node-version dependent, making tests flaky/over-specific.\n\nAdds newline/tab “works” cases that contradict actual behavior (needed fixes).\n\nMore brittle than A; higher maintenance risk."
+    },
+    {
+      "prompt": "In test/basic.spec.js, keep the table-driven style and inline helpers, but replace any “array throws” tests with a defined “first value wins” spec for authorization arrays: (1) two Basic values → parse the first; (2) first Bearer then Basic → undefined (only first considered); (3) first Basic then Bearer → parse the first; (4) single-element array → parse that element; (5) empty array → undefined. Continue to cover: valid Basic <base64(user:pass)>, decoded value missing :, empty username/password, header-name case-insensitivity, and extra whitespace behavior (assert the current behavior exactly). For fail(res) (with/without realm, and proxy), assert the exact WWW-Authenticate/Proxy-Authenticate formatting. For invalid base64, avoid brittle exact-byte assertions; just prove it doesn’t parse to a valid ['user','pass'] tuple or returns undefined. Do not modify production code; if actual behavior is surprising, assert the current behavior and briefly note it in the test name.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/18VvC4UBcc5SfiXBUzIZ7PCkv6954TZPC/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1KaBdMA0Zq7euswl5K8NRHSpEbFUZ5QwP",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A actually implements the “first value wins” spec: it joins multiple Authorization values to mimic real HTTP behavior, covers all five array cases, keeps the table-driven style and inline helpers, asserts exact WWW-Authenticate/Proxy-Authenticate formatting, and uses non-brittle invalid-base64 checks (though it leaves one stray “array throws” test that should be removed). Answer B just documents that arrays currently throw, never enforces the first-value-wins behavior, skips the five-case table, and doesn’t shore up formatting or invalid-base64 assertions—so it doesn’t satisfy the prompt.\n\nA — Pros\n\nCorrect spec behavior for arrays via realistic HTTP join.\n\nComprehensive coverage; table-driven; clean inline helpers.\n\nExact WWW-Authenticate/Proxy-Authenticate formatting.\n\nRobust invalid-base64 assertions (version-agnostic).\n\nA — Cons\n\nOne leftover “array throws” test conflicts with the “replace” directive.\n\nB — Pros\n\nDocuments current throwing behavior.\n\nB — Cons\n\nDoesn’t implement the first-value-wins spec at all.\n\nCoverage gaps for formatting/whitespace/invalid-base64 strictness."
+    },
+    {
+      "prompt": "In test/basic.spec.js and test/bearer.spec.js, add a short comment block per table explaining precedence rules, header parsing tolerance, and any surprising behaviors (e.g., strict scheme case, single-space splits). Keep assertions resilient to benign whitespace differences.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/10b5Z2nNoEAbLonmku0AON1CiyhktClty/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1wJTyjt8maLM4sfeJ_TiVt9NvIwjJBckD",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A nails the brief: it adds tight, per-table comment blocks in both specs that clearly call out precedence, strict scheme casing, single-space splits, and other surprises, and it makes header assertions whitespace-resilient in a toolchain-safe way (no optional chaining). Answer B does add comments, but they’re a bit looser/duplicative and it initially used ?.trim() for “resilient” checks—which breaks on older Babel setups—so its robustness change wasn’t as careful.\nAnswer A\nPros\n\nAdds short, targeted comment blocks per table in both basic.spec.js and bearer.spec.js.\n\nExplains precedence, parsing tolerance, and surprising behaviors (e.g., exact scheme case, single-space split).\n\nMakes header assertions resilient by trimming values without modern syntax that older Babel chokes on.\n\nTone and scope match the “short comment block” requirement; no overreach into production code.\n\nCons\n\nVery slightly more verbose than absolutely necessary in a couple of blocks (still within “short”).\n\nNotes on realm quoting/unicode are blunt; could link to RFC sections (not required, just nice-to-have).\n\nAnswer B\nPros\n\nAdds comment blocks covering similar themes (precedence, tolerance, surprises).\n\nAttempts to harden assertions against benign whitespace differences.\n\nGenerally accurate about Basic/Bearer oddities.\n\nCons\n\nUsed optional chaining in tests (res.getHeader(...)? .trim()), which can fail under older Babel/Mocha setups—avoidable CI risk.\n\nSome comments are duplicative/less crisp; a bit looser on per-table precision.\n\nA few resiliency tweaks were narrower (didn’t consistently normalize values before asserts)."
+    },
+    {
+      "prompt": "Update package.json to add a coverage script, e.g. \"coverage\": \"nyc --reporter=html --reporter=text --reporter=lcov mocha --require babel-core/register 'test/**/*.spec.js'\". Create .nycrc.json targeting ≥90% line coverage for src/basic.js and src/bearer.js (adjust paths if src/types/*). Do not alter runtime code.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1a0TWgvlgIUSO6yd7viyuttajSt1aEzCw/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1s9Nz1LnlmpAoiFMAwDXaiXsotP7bQxrh",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is more robust: it maps coverage to the compiled lib/* files tests actually hit, adds targeted specs, ships multiple scripts and docs, and reaches 100% line coverage with HTML/text/LCOV; however, it weakens enforcement by turning per-file off and relaxing some non-line thresholds. Answer B is cleaner and closer to the prompt’s intent: it keeps per-file true with ≥90% lines on the two files, makes minimal changes, and adds LCOV plus a focused spec script; but it mostly “passes by config” (e.g., statements → 70) and adds no new specs, so regressions can slip through."
+    },
+    {
+      "prompt": "Finish the tests to production-ready: add Bearer cookie extraction specs using Bearer({ cookie: 'name' }), parse the Cookie header (multiple cookies, mixed order), and fold cookie into the precedence table: Authorization → cookie → custom header → query. If cookie isn’t supported, assert “not parsed” and note it in the PR (no runtime changes). Expand Bearer whitespace cases (leading space, multiple spaces, tab, trailing) mirroring Basic, keep assertions whitespace-resilient. Update each table’s comment block to clearly document precedence, strict scheme case, single-space split, and WWW-Authenticate formatting. Use lightweight mocks, treat header names as case-insensitive, and cover multi-value arrays.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1KrVQPSo9miwSBZ6mAjt5NwB55d2b3qXW/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1Xc3PefMzeOdAa0NIOcwv3DGw7RNiA3Rv",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Both are close, but Answer B is the stronger base thanks to its wider coverage (multi-value Authorization arrays, joined-header nuances, precedence matrices, and whitespace tables). It does, however, need small cleanups—fix cookie docs to case-sensitive, align whitespace commentary with the tests (single-space split; first token only; trailing space trimmed), and keep the “cookie not parsed” note explicit. Answer A is safer and internally consistent—especially on cookie/whitespace details—but it’s narrower and misses realistic multi-value cases. Merge B’s breadth with A’s accurate cookie/whitespace notes, and you’re genuinely production-ready.\nAnswer A — Pros\n\nCorrectly treats cookie names as case-sensitive and asserts “not parsed” without touching runtime code.\n\nWhitespace expectations match actual Bearer behavior (first word only, trailing space trimmed by split).\n\nClear precedence and WWW-Authenticate notes.\n\nAnswer A — Cons\n\nThin on multi-value/array Authorization scenarios and joined-header behavior.\n\nLess breadth overall; fewer table-driven edge combos.\n\nAnswer B — Pros\n\nBroader coverage: multi-value arrays, joined headers (including surprising comma retention), whitespace matrix, precedence, and cookie specs.\n\nDocuments current vs expected behavior with commented “would be” assertions.\n\nWell-structured sections and table-driven tests.\n\nAnswer B — Cons\n\nSays cookie names are case-insensitive (they should be case-sensitive).\n\nWhitespace commentary drifted from actual behavior (trailing space trimmed; only first token captured).\n\nNeeded minor expectation fixes for joined-header commas."
+    }
+  ]
+}

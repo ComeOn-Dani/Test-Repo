@@ -1,0 +1,100 @@
+{
+  "hfi_id": "d775318b-929a-403c-94fe-e441b100adc3",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "4aa7b163425648926454564aa4116ed6f20f9fee",
+  "jira": "ANTHS-24650",
+  "root_gdrive": "https://drive.google.com/drive/folders/1p8bY465xzUaQfJAQRZsv8Dr9BLucX29s?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1FXr-bWpVkL3iKb0M7dM_I13T2gkEscpU/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The implementation successfully introduced a configurable HEADER_TABLE_SIZE option into the h2 library, exposing it via a new public Builder method and integrating it with the internal Settings frame representation. Model A generally demonstrated strong code logic and naming clarity, particularly in creating the entry point in `src/client.rs` and implementing the core processing logic to apply received HEADER_TABLE_SIZE values to the HPACK decoder. The addition of a mock setter in the testing infrastructure was correctly implemented, improving testability and enabling targeted integration tests. Across prompts, method signatures and delegation patterns were clear, and where implemented correctly, error handling was thoughtful. Documentation quality was high for the initial feature exposure, making the API approachable for end users.",
+    "cons": "Some prompts were implemented incorrectly or incompletely—particularly in activating the `set_header_table_size` method in `src/frame/settings.rs`, which impacted correctness. Error handling and documentation were inconsistent, with multiple prompts showing `-1` ratings in these areas. Certain internal methods lacked robust safeguards against invalid inputs or edge cases, and the organization/modularity in the testing prompt received a negative score, suggesting room for structural improvement. While core functionality was achieved, several tasks showed partial or missing protocol-level integration details, which could affect maintainability and reliability."
+  },
+  "worker_id": "sodha.d@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/hyperium/h2.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "This turn focuses on exposing the new configuration option to users. We will add a new public method header_table_size(&mut self, size: u32) -> &mut Self to the Builder struct in src/client.rs. This method will allow users to specify the desired header table size. Internally, it will delegate the setting of this value to the self.settings structure. This step establishes the primary entry point for users to interact with this new feature. Please return the updated project files in a .zip archive named: h2.zip, excluding any build artifacts or target directories.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1HXZYGVKBxPsaI7g0ZDIqVfBAW2VdVfYM/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xB5h324uUvIZrzYNhj14vrNr2_Fn0puq?usp=drive_link",
+      "issue_type": "setup",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": 3,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A observations: Model A, for this prompt, successfully added the new public method header_table_size(&mut self, size: u32) -> &mut Self to the Builder struct in src/client.rs. This method correctly allowed users to specify the desired header table size and internally delegated the setting of this value to the self.settings structure, establishing the primary entry point for users to interact with this new feature.Model B observations: Model B is expected to have successfully added the new public method header_table_size to the Builder struct in src/client.rs, allowing users to specify the header table size and delegating the setting to the self.settings structure.Model A vs Model B: Model A is much better given this prompt. Model B demonstrates stronger performance in Code Logic, Naming Clarity, Documentation, and Review Readiness. Interaction Rating, Organization/Modularity, and Error Handling are similar for both models, with a slight preference for Model B. Model A's Interface Design is slightly better. Despite Model A being much better overall for achieving the primary goal, the detailed choices ratings suggest Model B had stronger foundational code quality aspects."
+    },
+    {
+      "prompt": "This turn ensures the internal Settings frame structure can correctly store the user-specified value. We will activate the set_header_table_size method within src/frame/settings.rs by uncommenting and making it active. This method is responsible for setting the header_table_size field within the Settings frame, which is the protocol-level representation of HTTP/2 settings. This ensures that the configured value is properly tracked and ready to be included in outgoing SETTINGS frames. Please return the updated project files in a .zip archive named: h2.zip, excluding any build artifacts or target directories.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1GvbxQq2B61SNOoIqEahI9INCDL8Ruq61/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/16yffzrgx6kmapQaJvCMwTa7T4URnXy-9?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 4,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A observations: Model A, for this prompt, aimed to activate the set_header_table_size method within src/frame/settings.rs to ensure the internal Settings frame structure could correctly store the user-specified value. However, Model A's implementation was incorrect or incomplete, failing to properly activate and make the method functional for setting the header_table_size field.Model B observations: Model B is expected to have successfully activated the set_header_table_size method within src/frame/settings.rs by uncommenting and making it active. This would ensure the method correctly sets the header_table_size field within the Settings frame, allowing the configured value to be properly tracked and included in outgoing SETTINGS frames.Model A vs Model B: Both are incorrect given this prompt. Model A's performance across Interaction Rating, Code Logic, Naming Clarity, Organization/Modularity, Interface Design, Error Handling, and Documentation suggests areas where it either struggled or was slightly outperformed by Model B in terms of implementation quality, leading to the incorrect outcome."
+    },
+    {
+      "prompt": "This turn focuses on how the h2 stack processes the HEADER_TABLE_SIZE setting received from the peer. We will implement internal logic to apply received HEADER_TABLE_SIZE by adding set_recv_header_table_size to src/codec/mod.rs and src/codec/framed_read.rs. These methods will then be utilized by updating src/proto/settings.rs to call them. This ensures that when a peer's HEADER_TABLE_SIZE setting is received, it's correctly propagated to the local HPACK decoder, enabling proper processing of incoming header blocks based on the peer's announced capabilities. Please return the updated project files in a .zip archive named: h2.zip, excluding any build artifacts or target directories.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1A9EIKJcqu7R0VIiQcWTcSEt1GsBc2LO2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1n13TDfmqA2o3bqQ1gcVfI63Z6XXyNKOR?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 3,
+        "organization_modularity": 4,
+        "interface_design": 3,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A observations: Model A, for this prompt, successfully implemented the internal logic to apply the received HEADER_TABLE_SIZE by adding set_recv_header_table_size to both src/codec/mod.rs and src/codec/framed_read.rs. It then correctly updated src/proto/settings.rs to call these new methods, ensuring that when a peer's HEADER_TABLE_SIZE setting is received, it is properly propagated to the local HPACK decoder for correct processing of incoming header blocks.Model B observations: Model B is expected to have successfully implemented internal logic to apply received HEADER_TABLE_SIZE by adding set_recv_header_table_size to src/codec/mod.rs and src/codec/framed_read.rs, and utilizing them by updating src/proto/settings.rs. This would ensure correct propagation to the local HPACK decoder.Model A vs Model B: Model A is better given this prompt. Model A demonstrates similar performance to Model B in Interaction Rating, Code Logic, Naming Clarity, Organization/Modularity, Interface Design, and Review Readiness. Both models were incorrect in Error Handling and Documentation. Model A's overall stronger performance in correctly implementing the core processing logic for received settings makes it the preferred model for this task."
+    },
+    {
+      "prompt": "This turn prepares the testing infrastructure for the new feature. We will update tests/h2-support/src/frames.rs by adding a header_table_size mock setter to the Mock<frame::Settings> struct. This utility method will simplify the creation of mock HTTP/2 SETTINGS frames with a specific HEADER_TABLE_SIZE value in tests. This provides a convenient way to simulate a client sending a particular header table size or a server receiving one, making it easier to write comprehensive integration tests. Please return the updated project files in a .zip archive named: h2.zip, excluding any build artifacts or target directories.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/10Bxl8oW2bvLUBoHm5N5zodjIOP51zuZ2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1YKte0JqwjbiNsoCaQUyxGKdgS9J_nZ2V?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 5,
+        "organization_modularity": -1,
+        "interface_design": 3,
+        "error_handling": 4,
+        "documentation": -1,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A observations: Model A, for this prompt, successfully prepared the testing infrastructure for the new feature by updating tests/h2-support/src/frames.rs. It correctly added a header_table_size mock setter to the Mock<frame::Settings> struct. This utility method simplifies the creation of mock HTTP/2 SETTINGS frames with a specific HEADER_TABLE_SIZE value, providing a convenient way to simulate client or server behavior in tests.Model B observations: Model B is expected to have successfully updated tests/h2-support/src/frames.rs by adding a header_table_size mock setter to the Mock<frame::Settings> struct. This utility method would simplify the creation of mock HTTP/2 SETTINGS frames with a specific HEADER_TABLE_SIZE value in tests, facilitating comprehensive integration tests.Model A vs Model B: Model A is much better given this prompt. Model A demonstrates similar performance to Model B in Interaction Rating, Code Logic, Interface Design, Error Handling, and Review Readiness. Model A's Naming Clarity is stronger. Both models were incorrect in Organization/Modularity and Documentation. Model A's strong performance in correctly implementing the test utility, which is crucial for the new feature's validation, makes it the preferred model for this task."
+    }
+  ]
+}

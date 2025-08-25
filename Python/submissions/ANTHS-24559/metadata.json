@@ -1,0 +1,119 @@
+{
+    "hfi_id": "62d1d05e-18f0-4053-8f49-eae245362494",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "e94eb849ad549b3cb2484e17a4c770c7c15d802c",
+    "jira": "ANTHS-24559",
+    "root_gdrive": "https://drive.google.com/drive/folders/1paR3oIeRfWfv__nzamBZ0BVXQciaNp8d?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1_Fo-h0VFq0JUyRNyO7qTIfVUlNpkP5Lq&usp=drive_copy",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "Comprehensive Configuration Sources: The implementation provides multiple ways to configure titles (CLI, environment variables, pyproject.toml, built-in defaults) with clear priority resolution, offering flexibility for different use cases.\n\nRobust Security & Safety: Uses safe YAML parsing to prevent code execution, comprehensive input validation, and graceful error handling with proper fallback to defaults, ensuring production stability.\n\nIntelligent Key Normalization: Handles various input formats (case-insensitive, spaces/underscores interchangeable, whitespace trimming) while maintaining backward compatibility with expected internal formats.\n\nZero Breaking Changes: The public interface remains unchanged, ensuring seamless integration without disrupting existing functionality or dependent modules.\n\nProduction-Ready Quality: Includes comprehensive testing, type hints, clear documentation, concise error messages with source identification, and follows established coding patterns.\n\nFeature Completeness: Supports all 11 valid changelog sections, handles both simple string inputs and complex YAML mappings, and integrates throughout the entire changelog generation pipeline.",
+        "cons": "Added Complexity: Introduces new configuration logic, file dependencies, and parsing mechanisms that increase the overall system complexity and potential maintenance burden.\n\nLimited Validation Scope: While it validates against known section names, it doesn't validate title content quality or check for potential formatting issues that might break downstream rendering.\n\nDependency on External Libraries: Requires PyYAML and TOML parsing libraries, adding external dependencies that could introduce version compatibility issues.\n\nNo Runtime Configuration: Once the application starts, title configuration is static - there's no way to modify titles dynamically during execution without restarting.\n\nError Recovery Limitations: While it gracefully falls back to defaults, there's no mechanism to partially recover from errors (e.g., using some valid entries from a partially malformed configuration).\n\nDocumentation Overhead: The feature adds configuration options that users need to learn and maintain, potentially complicating the user experience for those who don't need custom titles."
+    },
+    "worker_id": "mohammed.m3@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/ansible-community/antsibull-build",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Extend --changelog-title in antsibull_build/cli/antsibull_build.py to accept a string or YAML mapping, resolving in order: CLI > env ANTSBULL_CHANGELOG_TITLES > [tool.antsibull.changelog_titles] in pyproject.toml > built-in defaults in antsibull_build/changelog.py. Implement safe YAML parsing in new antsibull_build/utils/title_config.py (no object constructors), normalize keys to lowercase, trim whitespace, and gracefully fall back on parse/validation errors. Update antsibull_build/changelog.py to use the resolved titles.",
+            "response_time_seconds": 550,
+            "pdf_link": "https://drive.google.com/file/d/1WQ11yPY3LUAS7Wlvdmaoqk8HJm6ckFBW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/15qucrODGx_8m1yJep0LNfl5hMiBq72Zs?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B delivered a correct and production-ready implementation of the multi-source resolution for the --changelog-title flag, following the CLI > env > pyproject.toml > defaults precedence. It cleanly separated YAML parsing into a utility, normalized keys, handled errors gracefully, and integrated with the changelog rendering logic. The code was modular and well-structured, naming was consistent, and error handling was robust. Documentation was clear and adequate. Model A's approach was incomplete, missing parts of the precedence chain and fallback handling. Its parsing logic was less safe, and it did not fully separate concerns between CLI parsing and changelog rendering. The result was less maintainable and risked incorrect behavior when some sources were invalid."
+        },
+        {
+            "prompt": "In antsibull_build/utils/title_config.py, when YAML or pyproject.toml parsing fails, log a concise warning with the source name (CLI, env var, pyproject) and reason. Ensure the log level is warning, not error, to preserve graceful fallback. Do not alter the fallback logic.",
+            "response_time_seconds": 500,
+            "pdf_link": "https://drive.google.com/file/d/1ytPCv7m1uHHViyzbugx-gOLhU8Twj1Gx/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Tuj6RA3SadSzOg6pKGzXs4yZfEwHcUlw?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B's implementation fully met the prompt requirements by using warning-level logging for all parse failures, clearly including the source name (CLI, environment variable, pyproject) and the reason. The fallback logic remained intact, ensuring defaults were applied gracefully. Code was modular, well-named, and the error handling was thorough. Documentation was adequate, though additional inline context could improve readability. Model A, while functional, lacked some clarity in error source identification and had less consistent formatting, making it less review-ready."
+        },
+        {
+            "prompt": "Give me the output for the previous prompt and also Refine _normalize to strip all leading/trailing whitespace from keys and values, collapse multiple spaces inside keys, and reject keys not in DEFAULT_TITLES. Add unit tests to confirm invalid keys are ignored with a warning",
+            "response_time_seconds": 450,
+            "pdf_link": "https://drive.google.com/file/d/1e5P6zSUpi04e15CXKUXq-iWqzu9vcYQt/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ha6KggTgczjMjsY4Bt1YYrClr94uGgF9?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B fully met the normalization requirements by stripping whitespace from keys and values, collapsing multiple spaces, and rejecting keys not in DEFAULT_TITLES. It issued clear warning-level logs for invalid keys and included unit tests that covered valid, invalid, and whitespace-heavy cases. The code was well-structured, with precise naming and strong error handling. Model A, while functional, missed parts of the key validation, lacked some unit test scenarios for invalid inputs, and had less consistent logging, making it less review-ready."
+        },
+        {
+            "prompt": "In antsibull_build/utils/title_config.py, shorten overly verbose function names where clarity is not lost (e.g., _safe_yaml_to_mapping → _safe_yaml_map). Keep docstrings updated accordingly and ensure no public interface changes to other modules.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1KUs6H3QQHjjm3QFG-bW26I-Mf4cOtn6E/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1aBsMP9pPck5mNUl9I_uWckUlAf_-6mc6?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B effectively shortened verbose function names while preserving clarity and ensuring no public interface changes. It updated all internal references and docstrings consistently, keeping the codebase clean and review-ready. Error handling and structure were maintained, and naming was concise and descriptive. Model A, while functional, missed renaming one internal reference, leading to inconsistency, and did not update all related docstrings, which could confuse future maintainers."
+        },
+        {
+            "prompt": "Add a minimal usage example as a comment above resolve_changelog_titles showing CLI, env var, and pyproject usage. Keep the example short and directly relevant to title overrides; avoid adding or modifying documentation files outside the scope of this feature. Output a .tar file (not .gz) of the updated codebase, including a manifest.json listing only added or modified files with relative paths. Confirm the code is production-ready.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1-nYo3a0SMkwmh3zyBmwfK6AJNmMndyu7/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1dQnPUbMSsZT9AOUbYcg9UuE2TJn8_M6_?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B provided a concise and relevant usage example directly above the resolve_changelog_titles function, covering CLI, environment variable, and pyproject usage. It stayed within scope, avoided unrelated documentation changes, and maintained proper syntax and formatting. The .tar output and manifest.json were accurate, and the code remained production-ready. Model A's version, while functional, had less clarity in the example, minor formatting inconsistencies, and packaging that did not fully align with the prompt requirements, making it less review-ready."
+        }
+    ]
+}

@@ -1,0 +1,119 @@
+{
+  "hfi_id": "0c9e38b0-8fdd-49f4-96a9-d3081aa84b0a",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "b8c074a23e6465484b3d5cde6c81cb3e39b9cf46",
+  "jira": "ANTHS-25786",
+  "root_gdrive": "https://drive.google.com/drive/folders/1RfuXucI1xOKa04l3v6dZPWrDTDIpcpZ7",
+  "final_codebase_link": "https://drive.google.com/file/d/1Bc1Si5r1Didtjj2-MizvVqKBieDHUrZZ/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Exactly the five required files; no extras, Preserves Serverless hooks/messages; stable surface, Deterministic plan with strict validation and externals handling, Very lean webpack.config.js; minimal branching, Planner centralizes loaders/plugins/devtool/experiments neatly, Tests cover planner paths with clear toggles",
+        "cons": "webpack.config.js still shows more wiring/conditionals than ideal, Slightly heavier imports in config vs. relying solely on the plan, Tests could assert even more edge toggles (copy/analyzer/esbuild) depth, Violates the brief by adding new files/config surfaces, Implicit API/config drift via src/config.js, Extra files increase review and release risk for this task’s constraints"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/AnomalyInnovations/serverless-bundle",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor serverless-bundle across five files. Create src/core/bundle-plan.js with buildBundlePlan(servicePath, runtime, userOptions, env) to generate a deterministic plan covering mode, devtool, resolve, loaders, plugins, externals, optimization, experiments, and copy patterns. Add src/core/validate.js with validateOrThrow(userOptions, servicePath) for strict option and path validation. Update src/webpack.config.js to consume the plan and remove branching logic. Refactor index.js to call the validator and planner while preserving Serverless lifecycle hooks and messages. Add tests/bundle-plan.test.js to verify externals handling, resolve configuration, loaders/plugins, esbuild/analyzer toggles, devtool, and copy patterns. No API changes, no new deps; output only these five files.",
+      "response_time_seconds": 590,
+      "pdf_link": "https://drive.google.com/file/d/1XSIAd7ee2Sxy4ok9Yv_E-Mk9sxDtFXvA/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1bu6Go7rBAB7Na_UNWQF5sNPoIjvzzn_a?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 5,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B makes webpack.config.js cleaner by pushing logic into a planner, but adds disallowed config files and breaks the brief’s constraints. Model A keeps all logic within the required files, preserves hooks, and respects the “no new deps, no API changes” rule, making it the safer and compliant choice despite being less tidy."
+    },
+	{
+      "prompt": "Harden validation, schema, and errors: Extend src/core/validate.js to use a canonical option schema (types, enums, defaults, path existence) and normalize userOptions; add precise error codes/messages and servicePath resolution guards; ensure index.js maps thrown validation errors to Serverless-friendly messages without changing hooks; add tests/validate.test.js for all invalid/edge cases and normalization results. Output only: src/core/validate.js, src/index.js, tests/validate.test.js",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/13YF_49lQI7epL9Q8OzTrmliCKeiMA1J2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1j_gwR3ku_yKLM24znXUqdDmDp_rR_-cn?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A offers clearer, granular validators with path checks and user-friendly error handling, staying within the allowed files, while Model B is elegant but skips path validation, adds an extra config file, and lacks mapped errors. Neither adds tests, but A is more compliant and production-ready."
+    },
+	{
+      "prompt": "Determinism & cross-platform fidelity: Update src/core/bundle-plan.js to guarantee stable key ordering, normalized slashes, consistent glob/copy resolution, and OS-agnostic externals (node, aws-sdk, optional deps); add snapshot tests that compare plans across Windows/Linux/macOS path shapes; expand tests/bundle-plan.test.js with fixtures covering esbuild/analyzer/devtool/experiments/copy permutations. Output only: src/core/bundle-plan.js, tests/bundle-plan.test.js",
+      "response_time_seconds": 460,
+      "pdf_link": "https://drive.google.com/file/d/1X_5zdw5oWlCT9_VeiPxZXDh_OMMCLdZS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/14yWJ2WT0rlhP2tSfdbTU-jKjsw4rmhXy?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 2,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A tests more OS cases and externals but lacks the required snapshot comparisons, while Model B uses a snapshot harness to lock plan shapes, ordering, and flags, though with narrower OS coverage. Since the prompt prioritizes snapshot-based verification, Model B better fulfills the requirement and is the stronger choice."
+    },
+	{
+      "prompt": "Config surface and backward compatibility: Refactor src/webpack.config.js to accept a fully materialized plan object (no branching), ensure devtool mapping matches runtimes (node14/16/18+) and preserves legacy behavior; keep index.js lifecycle messages identical while logging a concise “effective plan” at debug level; add tests ensuring legacy env toggles and CLI flags still yield identical outputs. Output only: src/webpack.config.js, src/index.js, tests/bundle-plan.test.js",
+      "response_time_seconds": 470,
+      "pdf_link": "https://drive.google.com/file/d/1uv65GteNiJic47LOo4Be-OPrs2Ak0M_j/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19n7m8cijhOrG_IkgPv6gsN5C4Y5lOX6Z?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B makes webpack.config.js clean and data-driven but breaks constraints with a new config file and missing legacy logs, while Model A preserves existing lifecycle behavior within the allowed files, though with more helper logic. Neither adds plan logging or CLI/env toggle tests, but A is safer and more compliant for a drop-in upgrade."
+    },
+	{
+      "prompt": "Build realism and failure modes: Add integration-style tests that simulate missing loaders, unreadable copy sources, misconfigured externals, and analyzer/esbuild disabled paths; assert graceful failures and actionable messages; verify tree-shaking/optimization toggles don’t change API; introduce fixtures under tests/fixtures/** for minimal services. Output only: tests/bundle-plan.test.js, tests/fixtures/**",
+      "response_time_seconds": 470,
+      "pdf_link": "https://drive.google.com/file/d/1JtBLaMPy6rs1-oIJFKf6PDhV_hOL9SCb/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zDioS1DUen0SSfA7NaKZFznZ3xxtHwme?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A runs full end-to-end fixtures that catch real toolchain errors, validate clear messages, and ensure toggles don’t alter the public API, making it slower but thorough and aligned with the brief. Model B is faster with mocks but misses integration and API drift checks and adds out-of-scope helpers. Overall, A is the stronger, compliant choice."
+    }
+  ]
+}

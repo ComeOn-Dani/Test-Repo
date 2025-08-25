@@ -1,0 +1,119 @@
+{
+    "hfi_id": "a3c0da94-5b70-460c-ad48-1236c91015bb",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "64cf31cf05a7532ccba17771370cb2814d1c337a",
+    "jira": "ANTHS-25573",
+    "root_gdrive": "https://drive.google.com/drive/folders/1nE-lxlk-t5YwhIoOTujimXaWmgKTQvGG?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1D0WvNE0C7HrRExCuuWNNZmbUy0Fow_nT/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model significantly improved error messages in detect() and reinitialize(), explicitly stating the need for Legacy OEM and providing clear solutions. Included direct links to documentation, enhancing developer understanding and reducing support overhead. Formatted error messages with structured details (error codes, current vs. required OEM modes, and suggested fixes), improving debugging efficiency.",
+        "cons": "The error messages, while detailed, could be more concise for quick scanning in logs. The documentation links, while helpful, assume the user has internet access; offline-friendly alternatives (e.g., inline code comments) could be added."
+    },
+    "worker_id": "caio.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/naptha/tesseract.js",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement a worker state machine in `createWorker.js` that tracks: CREATED, LOADING, READY, BUSY, TERMINATING, TERMINATED. Modify all operations to validate the current state before execution. Add state transition methods with proper locking to prevent race conditions. Ensure existing functionality remains unchanged while adding the new state checks.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1KD69G7P9UOce4OaF-H3vzokZM5GCUa1r/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1G3SMsHn2RLDYmjHCSwYYpD5c4Ck6gqKg?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 4,
+                "error_handling": 5,
+                "documentation": 3,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred overall due to its explicit operation-state validation and cleaner error handling. However, Model A has better encapsulation in its state machine class. Both implementations correctly handle state transitions, but Model B's approach is more maintainable for complex operation-state relationships."
+        },
+      {
+            "prompt": "In transitionState(), the spin-lock using while (stateLock) with setTimeout creates potential CPU churn. The synchronous validateOperation() also has a bare spin-lock. Rewrite the state transition logic in createWorker.js to use proper async/await synchronization primitives instead of spin-locks. Replace while (stateLock) with a queuing mechanism using Promise and resolve/reject callbacks. Ensure the solution: 1. Maintains strict state transition order 2. Prevents CPU churn during contention 3. Keeps the existing VALID_TRANSITIONS validation 4. Adds timeout safety for deadlock scenarios.",
+            "response_time_seconds": 780,
+            "pdf_link": "https://drive.google.com/file/d/1s_smOIN-KihSZXjwZlEKhUpSYjLUrnle/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1BwZ_iJ5oph9KB8_KhalsmccwnSMSfZA8?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 4,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly better in handling async state transitions, scoring particularly high in error handling and interface design. Its implementation of Promise.race for timeouts and dual sync/async state access methods makes it more robust for production use. While both models eliminate spin-locks, Model B's systematic approach to deadlock prevention through configurable timeouts and careful promise chaining demonstrates superior engineering for distributed systems."
+        },
+      {
+            "prompt": "The synchronous getStateSync() may return outdated values during pending transitions, violating the state machine's integrity. Modify getStateSync() in createWorker.js to either: Throw an error if called during a pending transition (with guidance to use getStateAsync).",
+            "response_time_seconds": 780,
+            "pdf_link": "https://drive.google.com/file/d/1Dq3kaJwuElahCTtVd-2DZHp-27rjWAbi/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Ma00pPCu8ltT5Wdpvu2NzbOG60ZcgQDW?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 3,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly preferred for production use due to its more robust transition tracking using a counter instead of a boolean flag, and its richer error reporting that includes pending operation counts. However, Model A remains a strong alternative with slightly cleaner state management implementation. The key differentiator is Model B's enhanced debugging capabilities through detailed error reporting, making it better for operational troubleshooting."
+        },
+      {
+            "prompt": "In createWorker.js, the terminate() function: 1. Doesn't cleanup promises map 2. Leaves dangling event listeners 3. Doesn't verify TERMINATED state completion. Propose fixes that: 1. Add cleanupResources() function 2. Use finalizationRegistry for backup cleanup 3. Add post-termination state verification",
+            "response_time_seconds": 780,
+            "pdf_link": "https://drive.google.com/file/d/1RFGnI-XpA-LEw5FhJXv-9qq1SfMt2q6D/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10AyX-c4QurH-LBRCC8KD6Q--XFYDDznL?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly superior for worker termination handling. Its comprehensive cleanup system with explicit verification and better organized resource management makes it the preferred choice. Model B's use of FinalizationRegistry as a backup and its termination verification system make it more production-ready."
+        },
+      {
+            "prompt": "Improve error messages in detect() and reinitialize() (in `createWorker.js`) to explicitly state that Legacy OEM is required. Include a link to documentation or suggest OEM.TESSERACT_ONLY in the error message.",
+            "response_time_seconds": 780,
+            "pdf_link": "https://drive.google.com/file/d/1voKNC133T7049gChDupJSmmnh5-_JcCb/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1UMX6K3s5nQvD-gJdzVsxQPTBk23k4PD8?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 4,
+                "organization_modularity": 3,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B slightly outperforms in error messaging by providing: 1. Clear distinction between current and required OEM modes 2. Direct links to relevant documentation 3. Multiple solution options formatted as code snippets 4. Structured error objects with machine-readable codes. While both implementations work correctly, Model B's user-focused error handling makes it the better choice for production use, especially when developers need to understand and resolve OEM compatibility issues quickly."
+        }
+    ]
+}
