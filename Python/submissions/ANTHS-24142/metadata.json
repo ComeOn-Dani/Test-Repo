@@ -1,0 +1,119 @@
+{
+    "hfi_id": "b9617845-aa05-4c07-9c5c-aaa85db6026b",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "384e6be06a2f6684e57936ec8bed07002bdbb88b",
+    "jira": "ANTHS-24142",
+    "worker_id": "tibebu.w@turing.com",
+    "root_gdrive": "https://drive.google.com/drive/folders/1fAa4Z7VMg4o9RIoXX2j1MhBqvTFNySNV?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1xgCrqpk46qyIVktq5z5hONnu9zfrRXVP&usp=drive_copy",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The interaction robustly validates declared dependencies and reports missing files and cycles with clear, actionable errors, falls back to alphabetical ordering when no DEPENDS_ON is declared, and encapsulates sorting logic in reusable static helpers.",
+        "cons": "Introduces additional complexity and a minor performance overhead from building and traversing the dependency graph, which may be unnecessary for simple, linear migration workflows."
+    },
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/BeanieODM/beanie",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "In beanie/migrations/runner.py allow each migration module to optionally declare a list variable referencing other migration filenames. Build a dependency graph from all discovered migrations, topologically sort to get execution order, and raise ValueError if a listed dependency file is missing or if a dependency cycle is detected. If no migration declares DEPENDS_ON, keep the current filename ordering exactly as it is today. Do not change the public API or the MigrationNode class. Add a one-line comment example near the discovery logic showing the DEPENDS_ON format",
+            "issue_type": "",
+            "response_time_seconds": 620,
+            "pdf_link": "https://drive.google.com/open?id=1NDAZ1ZAfbvRXnvQhdY0GwE_HVE_MVLgL&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1mRsJxtsOYpg-QZQ_eRmS_Rjq4htVFnbu&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling":5,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B build the dependency graph and perform topological sorting when a DEPENDS_ON list is present and fall back to filename order when it’s not, but they differ in how they surface the new feature. Response A embeds the sort logic inside MigrationNode with a private _topological_sort method and omits the example comment, while Response B uses a standalone topological_sort helper, and validates missing dependencies in the discovery loop. Because Response B cleanly separates concerns, handles all edge checks, and adds the illustrative comment exactly where requested, Response B is preferred."
+        },
+        {
+            "prompt": "Extract the dependency graph build and topological sort into a private helper function to keep runner logic concise.",
+            "issue_type": "",
+            "response_time_seconds": 700,
+            "pdf_link": "https://drive.google.com/open?id=1sJtohEQR8MtS-ty7r3k7rg2IOvBv56Fl&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1u2B8E4t8NncR1Vganp56kncOQhmBm10t&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B pull the sorting logic out of the main build flow into a helper, but they differ in placement and reuse. Response A adds a private classmethod _topological_sort inside MigrationNode, keeping it scoped to the class but still coupling it to the runner code. Response B defines a standalone topological_sort function at the module level, which makes the runner class leaner and lets other parts reuse the helper if needed. Because Response B more cleanly separates concerns and keeps the core class focused, Response B is preferred."
+        },
+        {
+            "prompt": "Add clear error messages for missing dependency and cycle cases, using small constant templates to avoid inline string duplication.",
+            "issue_type": "",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/open?id=1KxojOeW9rCSKANgq6H_zzSz5UTzJ0-rZ&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1KxojOeW9rCSKANgq6H_zzSz5UTzJ0-rZ&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 7,
+                "documentation": 5,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B introduce clear error messages for missing dependency and cycle detection in Beanie migrations but take different testing and structuring approaches. Response A embeds error templates as module‐level constants and verifies them via synchronous, print‐based tests in a single script, focusing on manual inspection of formatted strings and straightforward temporary file setups. In contrast, Response B leverages private error constants imported from the runner module and uses asynchronous, pytest-style test functions with mocks for database handlers, demonstrating a more integrated testing strategy and clearer separation of constant definitions from test logic. While A is simple and immediately understandable for small projects, B presents a more scalable, production-oriented design with async test harnesses, explicit assertions, and organized mock setups that facilitate maintainability and real-world integration."
+        },
+        {
+            "prompt": "Insert a brief docstring above the new helper explaining expected inputs (list of migration modules) and outputs (ordered list) without expanding public API.",
+            "issue_type": "",
+            "response_time_seconds": 500,
+            "pdf_link": "https://drive.google.com/open?id=1UVGV9uo2nwgJ6KjXx2mJKixqsy5kVawo&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1OWHqkrQ5HXRIXm35d4pjB8xDhQmikfDD&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B insert the requested docstring above the new helper to describe expected inputs and outputs, but they differ in presentation and conciseness. Response A delivers a narrative markdown file with dedicated sections alongside code style examples for each helper function, making it thorough but somewhat verbose. In contrast, Response B embeds the actual docstring in a code snippet at the top of each helper, then follows with succinct bullet points and a usage flow diagram, offering a lean, snippet-first documentation style that directly aligns with the prompt and facilitates quick comprehension during code reviews. While A excels in detailed exposition, B provides a more streamlined, actionable reference ideal for developers seeking an at a glance guide without expanding the public API."
+        },
+        {
+            "prompt": "Remove any temporary debug prints or commented exploratory code added during implementation. send the whole updated codebase as a tarball as well.",
+            "issue_type": "",
+            "response_time_seconds": 620,
+            "pdf_link": "https://drive.google.com/open?id=1ZX5VXuIT7rtYX9d-TXSHyXv512sDr5vW&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=19ZrOfKgFYlzFRaNP5WghQ5OQcgwL6Mlw&usp=drive_copy",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 3,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 3,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 2,
+            "comment": "Both Response A and B fully satisfy the prompt by containing no print statements or commented out debugging code each file only retains a benign # TODO this is slow comment, which is not exploratory or temporary debugging. Neither implementation includes any leftover debug prints or stray commented experiments, so in terms of removing debug artifacts, they are functionally identical and equally compliant."
+        }
+    ]
+}

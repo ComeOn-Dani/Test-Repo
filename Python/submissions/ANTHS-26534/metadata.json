@@ -1,0 +1,100 @@
+{
+  "hfi_id": "39a5147a-ef16-4b46-bf40-57c33a258018",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "d1a456dd365603bbcb4b5b4ec2c29e6096b82f59",
+  "jira": "ANTHS-26534",
+  "root_gdrive": "https://drive.google.com/drive/folders/1X7zwI48q47-g_teYUsEszEoe_3bIUf7s?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1YdHMkhQpgVicFnvGx_X6aENRcbndX8NC/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model implemented an opt in, versioned on disk grammar cache for both LALR and Earley, adding cache, cache_dir, and cache_key options in lark.py, introducing cache serialization and validation in cache.py, and using atomic temp file then rename with simple cross platform locking in lock.py.\n\nModel enforced strict no op defaults so with cache set to false there is zero disk I O, identical parse trees, and no cache files; this is verified with focused tests in test_cache_noop.py and concise user notes in cache.md and README.rst.\n\nModel normalized the cache key over resolved grammar, parser and lexer options, start rules, and Lark and Python minor versions in cache_key.py, with tests in test_cache_key.py to prevent accidental collisions.\n\nModel hardened error paths by degrading cleanly to no cache on corruption, permission errors, read only directories, and stale locks, with atomicity and recovery covered by tests in test_cache_atomic.py and test_cache_corruption.py.\n\nModel packaged a clean tar that contains only repo files and includes BUILD_AND_RUN.md, SUMMARY.md, and CHANGES.md; the suite passes as extracted and strict no op behavior is documented and demonstrated.",
+    "cons": "Model should narrow remaining broad except blocks in cache.py and lock.py to specific exceptions such as OSError, IOError, and JSONDecodeError to avoid masking unrelated failures.\n\nModel should document platform specifics for locking and cache_dir selection in README.rst, including Windows and POSIX differences and fallbacks when the directory is missing or unwritable.\n\nModel should add a small benchmark script bench_cache.py and summarize results in SUMMARY.md to validate speedups for Earley and large LALR grammars.\n\nModel should define an explicit migration policy for future cache format versions and add upgrade tests in test_cache_versioning.py and test_cache_upgrade.py.\n\nModel should do a final style pass to remove redundant comments, ensure names match Lark conventions, and list all modified files in CHANGES.md including lark.py, cache.py, lock.py, cache_key.py, cache.md, README.rst, test_cache_noop.py, test_cache_key.py, test_cache_atomic.py, and test_cache_corruption.py."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/lark-parser/lark",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": " Implement an optional persistent grammar cache in Lark to speed cold starts for large grammars. Add constructor options cache bool or str default false, cache dir optional str, and cache key optional str. When enabled, serialize and load lalr and earley parser artifacts keyed by a stable hash of version and resolved grammar, using atomic writes, simple locking, and versioned invalidation. Defaults must be a strict no op, the second run should be noticeably faster for large grammars, and disabling the cache must yield identical parse trees and no cache files.\n",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1B7KYAFn0RzD9O3qUSXgyFn8YgphhCKTk/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1t7yksKmGd1wIhpqWiT1gEeWeomIXV65a?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A implemented a full persistent grammar cache: added cache, cache_dir, cache_key options, extended support from LALR-only to include Earley, and wired in atomic writes, simple locking, and versioned invalidation. It also claimed strict no-op defaults when disabled and delivered tests and docs as artifacts.\nModel B focused on end-to-end demos and documentation, creating examples and a comprehensive CACHE_README, and added portability tweaks like optional fcntl handling. However, its Earley “speedup” was negligible and multiple cache tests showed failures in the transcript.\nThe better model is Model A for mergeability and production readiness, though it still needs verification of test pass rates and integration against upstream style. Model B’s docs and examples are strong, but the weak Earley gains and failing tests keep it from review-ready.\n"
+    },
+    {
+      "prompt": "Keep the feature and API exactly as implemented and do a production-readiness cleanup only. Enforce strict no-op when cache is false with zero disk touches; align naming and logging to project style; make the cache key canonical over resolved grammar, parser and lexer options, start rules, and Lark and Python minor; version the format and use atomic temp-file then replace with simple cross-platform locking, degrading gracefully on read-only or missing dirs.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1L9gJ5dA4-AyLAcBJ28izMKLm4SLI8c5e/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1U86HAO2XEdpW1fUz43nQ_tluKqQbnpaN?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A delivered a production-readiness cleanup that is explicit and comprehensive: strict no-op when cache is disabled, canonical cache key, versioned format, atomic temp-file writes, cross-platform file locking with timeouts, and graceful degradation on any failure. It also aligns naming and logging with Lark style and ships focused tests and a changes summary.\n\nModel B covered the core idea but, compared to A, was weaker on error handling, documentation, and review-readiness according to the rubric tallies, indicating thinner guarantees and test articulation in the later pages.\n\nThe better model is Model A overall. It pairs clear repo-style alignment and safety mechanisms with concrete tests and artifacts, making it closer to merge-ready out of the box, while Model B would still need hardening around errors, docs, and review-readiness before approval."
+    },
+    {
+      "prompt": "Enforce strict no-op when cache is false with zero disk touches, normalize and document the cache key, version the on disk format, use atomic temp file then replace with simple cross platform locking, and degrade cleanly to no cache on corruption, permission errors, or read only directories. Align naming and logging with project style, remove redundant comments or files, and limit docs to concise user facing notes.\n",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/14mu6hOEYMYt4dJoTEvFnn3LiQaZYOKCF/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Cpdt0_XWmNKfceMxF81-LP0RJkRVUZOQ?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A focused on production hardening and end-to-end completeness: strict no-op default when cache is disabled, canonical cache keys, a versioned cache format, atomic writes with cross-platform file locking, and graceful degradation. It also shipped targeted tests that exercise key behaviors like zero disk I/O when disabled, key generation, locking, atomicity, and versioning, plus a concise change log of what was implemented.\nModel B emphasized demos and documentation over robustness: it included timing demos for Earley/LALR caching and generated a README that explains usage and options, but it did not surface the same depth of negative paths, safety features, or verification.\nThe better model is Model A; it is closer to review-ready because it addresses reliability, compatibility, and tests, though it could still add broader backward-compat tests and tighten any remaining style nits to fully match repo conventions.\n"
+    },
+    {
+      "prompt": "Package the current implementation exactly as is into a single tar containing only repo files. Include BUILD_AND_RUN.md and run the full test suite; on extraction tests must pass and defaults are a strict no-op with byte-for-byte identical outputs when the feature is disabled. Exclude venvs and artifacts, and deliver the tar plus concise SUMMARY.md and CHANGES.md.\n",
+      "response_time_seconds": 1080,
+      "pdf_link": "https://drive.google.com/file/d/1w6VbN6oy_OWjQJpNFTkJX7U9Gde-Ds8C/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1JxU-RpL7-rPitcf7IHVdeXmX8iELSgP3?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A implemented a production-ready grammar cache with strict no-op when disabled, a deterministic canonical cache key and versioned format, plus atomic writes with cross-platform file locking, timeouts and stale-lock cleanup; it also shipped concrete artifacts and tests.\nModel B delivered a leaner design that keeps atomic rename but explicitly removes file locking as “not needed,” and while it includes docs and tests, that simplification can allow concurrent-writer races unless clearly constrained.\nThe better model is Model A for robustness and mergeability under real-world contention; Model B could close the gap by restoring minimal locking or documenting single-writer assumptions and adding explicit negative and backward-compat tests. \n"
+    }
+  ]
+}

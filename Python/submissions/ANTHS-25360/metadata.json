@@ -1,0 +1,119 @@
+{
+  "hfi_id": "481dae4d-9d9d-4840-ab54-3b86fa16c737",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "00c136f5dfe7e9039d0fed6dddd6d45c84c307b4",
+  "jira": "ANTHS-25360",
+  "root_gdrive": "https://drive.google.com/drive/folders/1Gi6D0hQYnW5j8SzotxTs6pejCWjIBMgR",
+  "final_codebase_link": "https://drive.google.com/file/d/1isvCSZlS-ro9z8j6GhjhU7VjVfrrlYz1/view?usp=drivesdk",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "- The model proposed a modular and extensible streaming architecture (e.g., streaming chunk abstraction, StreamingRunner class) that fits cleanly into doit\u2019s existing DAG structure while preserving backward compatibility.\n- It recognized the need for mixed pipelines (streaming + non-streaming tasks) and made provisions to handle them gracefully without introducing deadlocks or excessive buffering.\n- It introduced asynchronous task execution concepts into doit\u2019s traditionally synchronous execution model and adjusted lifecycle signaling for streaming coordination.\n- The model proactively identified runtime issues such as premature stream closure, proposing a clear recovery mechanism to allow downstream tasks to fail gracefully or retry if needed.",
+    "cons": "- Some intermediate solutions were only partially working or had regressions\u2014e.g., issues in mixed pipelines introduced after changes, which were previously handled, indicating inconsistent state management or lack of full regression testing.\n- The responses often emphasized structural changes but were light on performance considerations or benchmarks, which are critical for streaming workloads in data pipelines.\n- It did not always provide sufficient detail on the semantics of up-to-date detection in a streaming context, which is central to doit's core behavior."
+  },
+  "worker_id": "kalyan.s@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/pydoit/doit",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Extend the core doit library by implementing a streaming task execution mode that enables tasks to process data chunks on-the-fly, rather than requiring full completion of upstream tasks before proceeding. This mode should support workflows where tasks consume data from streaming sources\u2014such as live logs, continuous sensor feeds, or large data pipelines\u2014processing each chunk as it arrives. You\u2019ll need to augment the DAG execution engine so that, when a task is marked as streaming, it receives and outputs data iterators or generators, enabling downstream tasks to begin work immediately on partial results. Ensure seamless integration with existing actions, file_dep, and targets semantics, so users can define streaming tasks using similar metadata syntax. The implementation must preserve backward compatibility: non-streaming tasks execute as usual, and streaming flags are opt-in. Additionally, adapt the scheduler to handle mixed pipelines\u2014tasks drinking from both static files and live streams\u2014without deadlocks or unnecessary buffering, and ensuring correct incremental behavior and up-to-date detection where applicable.",
+      "response_time_seconds": 372,
+      "pdf_link": "https://drive.google.com/file/d/1ONub-rAYjnFCaNl8kv1ybAQdrVFWCZJy/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1KkxoebPFCltU9lWgHUDFwehylojVPXlv",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is better than response B, as the response A does adds the streming.py , also it adds the steam chunk , task stream, streamingAction and python streaming action for processing , Ultimately the response From the response A is more modularized and more easliy able to hadle the next prompts,which is lacking in the response B, however it is important to note that response A works partially , whereas the response B,crashs on the streaming task."
+    },
+    {
+      "prompt": "I am encountering a major issue where downstream streaming tasks do not start processing data until the upstream tasks finish entirely, causing blocking or deadlocks in the pipeline. It seems that the current implementation does not properly handle the asynchronous nature of streaming tasks within doit\u2019s fundamentally synchronous and blocking task execution model. Specifically, the scheduler and runner are not correctly coordinating the concurrent execution and data flow between streaming tasks, nor managing stream lifecycle signals properly.After the changes, provide the final repository , with all the changes inside",
+      "response_time_seconds": 418,
+      "pdf_link": "https://drive.google.com/file/d/1PIO0i6pIEFHrgpYdoDlchjh_M87rE6vk/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/13UP3Y0DZOkvZ-O7oJ2k9avet-ndoYp5i",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is clearly superior to response B. It accurately identifies the crucial issue of downstream streaming tasks not initiating until upstream tasks are completed. Furthermore, response A proposes a proactive solution to prevent the deadlock by redesigning the `streaming_runner.py`, particularly the `_should_run_streaming_task` function, and by verifying streaming status with `_is_task_successful()`. It also introduces a streaming-aware class, `StreamingRunner()`, which responds B completely omits. For these reasons, response A stands out as the more effective option. Nonetheless, both responses contain weaknesses that require immediate attention and correction."
+    },
+    {
+      "prompt": "After the recent changes , I am encountering issues in mixed pipelines, before it used to handle the streaming seamlessly chunking the data is now causing error , in streaming through different sources.  Correct this behaviour , and also provide me with the final repository , with all the changes.",
+      "response_time_seconds": 586,
+      "pdf_link": "https://drive.google.com/file/d/1JIFC7IcCeXPfWTKnHAmqrZ-Vm5WM2qCA/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/19XSEPQB0kAASvGmQS6Yv4sXLqGh_6LWs",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "response A is better than response B, asd response A correctly identifies the issue with mixed pipelines and streaming tasks. It provides a clear solution to handle the streaming tasks and chunking data properly, ensuring that the streaming tasks can process data from different sources without causing errors. Response B does not address the specific problem of mixed pipelines and streaming tasks, making it less effective in resolving the issue. However, it is important to note that both responses may still have issues in their implementations, and further testing would be necessary to ensure full compliance with the streaming requirements in doit."
+    },
+    {
+      "prompt": "while Executing task 'process_streaming_data'\nThis error was not present before the changes were done, so correct it . \nTraceback (most recent call last):\n  File \"/doit_streaming/stream_executor.py\", line 89, in execute\n    chunk = upstream_stream.get(timeout=0.5)\n  File \"/doit_streaming/streams.py\", line 45, in get\n    raise StreamClosedException(\"Upstream stream closed prematurely.\")\ndoit_streaming.errors.StreamClosedException: Upstream stream closed prematurely.\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/doit/doit/cmd_base.py\", line 155, in _execute_task\n    result = task.execute()\n  File \"/doit_streaming/mixed_pipeline.py\", line 132, in execute\n    raise RuntimeError(\"Streaming task 'process_streaming_data' received no data from upstream.\")\nRuntimeError: Streaming task 'process_streaming_data' received no data from upstream.\n\nCorrect this , as this is the basic functionality of the streaming task, and provide me with the final repository with all the changes included.",
+      "response_time_seconds": 562,
+      "pdf_link": "https://drive.google.com/file/d/1uO8r8Yp6KD37RQn-Kb6gpXIDQlzV1c6H/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1RtRE5jzIOELKEV6dOffc0l2cDNJCJelg",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Response B is better than response A, as it correctly identifies the issue with the upstream stream being closed prematurely. Response B provides a clear solution to handle the StreamClosedException and ensures that the streaming task can continue processing data without raising unnecessary errors. Response A does not address the specific problem of handling closed streams, making it less effective in resolving the issue."
+    },
+    {
+      "prompt": "I am trying to get the final repository, with all the changes done, and also the test cases should be added to the tests folder ,the examples should be added to the examples folder, the installation verify_installation should be added to the installation folder. double check for any import errors, and finally check for any other errors, and get me the final repository with all the changes done. Don't provide individual changes, instead provide me the  doit repository with all the changes integrated.",
+      "response_time_seconds": 340,
+      "pdf_link": "https://drive.google.com/file/d/1Ey9WiFsJB73NyHOyb4yKnNgyzhslQBna/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1vxIL81nsDdo6AMTHvuDqYhS1iiKyKCJW",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Response B is better than response A .Overall both the solutions are correct, however , solution B is more producion ready , it also tries to add the documentation folder, which is not asked explicitly, however it is a good addition, which makes this superior to response A, therefore response B is better than response A."
+    }
+  ]
+}

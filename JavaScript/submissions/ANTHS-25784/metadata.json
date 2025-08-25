@@ -1,0 +1,119 @@
+{
+  "hfi_id": "ba3c02b0-f4ae-4b49-87e6-1f0c4dfd857e",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "8062e23fb478c449f815ec6dae05f08fa78f6a42",
+  "jira": "ANTHS-25784",
+  "root_gdrive": "https://drive.google.com/drive/folders/1JcuB6EzmtsK40YbvnXoRQjwX-NFVFsI2",
+  "final_codebase_link": "https://drive.google.com/file/d/1wg0JQnPrQOg26pG0PM2-hHMLhPZ2rChf/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Implements factory correctly; parseJSON delegates and re-exports the factory, Enforces byte limit and maps malformed JSON to 400 with the required body, Keeps /testpost echo behavior and public surface unchanged, Strong listener lifecycle management (removeListener, 'close'), solid cleanup(), Precise Content-Type regex for application/json and application/*+json, Integration tests explicitly cover 415, 413, invalid JSON 400, and happy-path echo",
+        "cons": "No explicit listener detachment or 'close' handling → potential memory leaks, Content-type check is looser (string includes + partial regex), less robust than B, Integration tests don’t thoroughly assert 415 and 413 branches, Slightly more verbose code path; a tiny bit heavier to read at first glance, Could include a short in-file comment block documenting option semantics"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/sea-d401d1-javascript/express_middleware",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Introduce a configurable JSON body-parser factory and migrate the folder to use it without changing public routes. Create yueyueqin/lib/createJsonParser.js exporting createJsonParser(options) that streams request data with byte counting, enforces a limit (default 1mb), optionally requires application/json or application/*+json when requireType is true, cleanly handles empty body (strict:false → req.body = {}, strict:true → 400), maps malformed JSON to 400 with {'error':'invalid json'}, unsupported media type to 415, and over-limit to 413 with {'error':'payload too large'}, and ensures cleanup of listeners on finish/error. Update yueyueqin/lib/parseJSON.js to delegate to the factory by default (module.exports = createJsonParser()) and also re-export the named factory (module.exports.createJsonParser = createJsonParser), removing any in-file parsing logic. Amend yueyueqin/test/test_server.js to import { createJsonParser } from ../lib/parseJSON and instantiate it with { limit: 1024 * 1024, requireType: true } while keeping the /testpost endpoint and echo behavior unchanged. Extend yueyueqin/test/unit_test.js to cover valid JSON streaming into req.body, 400 on malformed JSON, 200 + {} on empty body with strict:false and 400 on empty body with strict:true, and verify listeners are detached after response. Extend yueyueqin/test/integration_test.js to preserve existing happy-path assertions and add concrete cases for 415 when Content-Type: text/plain under requireType:true and 413 when payload exceeds the configured limit; also verify that a valid application/json payload still returns 200 with the echoed body and that invalid JSON returns 400 {'error':'invalid json'}. No other files are touched, no dependencies are added, and behavior for valid inputs must remain identical to the current implementation; the change is accepted when all new and existing tests in this folder pass and the server continues to echo valid JSON at /testpost exactly as before.",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/file/d/1lI2taOCa4lVO5gkkQWHqf0E0893R707k/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1tsKRPk65RRyj3qLQA3DwMb7QynG5E_Ct?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 7,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models add a JSON body-parser, but Model B is stronger with full Content-Type checks, proper 413/415/400 handling, listener cleanup, and thorough tests, while Model A covers basics but skips cleanup and key edge-case assertions. Overall, B is safer and closer to spec."
+    },
+	{
+      "prompt": "Harden media-type parsing and charset handling in yueyueqin/lib/createJsonParser.js to accept application/json and application/*+json with parameters (e.g., ;charset=utf-8) and reject others, treat an explicit non-utf-8 charset as 415 unless allowNonUtf8:true, and always set error responses with Content-Type: application/json; charset=utf-8; extend tests to cover charset parameters, BOM-prefixed JSON, and non-utf-8 rejection while keeping /testpost behavior identical.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1ApvPg8V7IpaJSxUtbMhtLYnHL8A6325V/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/18l99mC0uZKwi6MxQVZhV4G9jd8fetjkI?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models work, but Model B is stronger with a robust content-type regex that handles real-world headers, centralized listener cleanup to avoid leaks, and solid tests, while Model A’s parsing is narrower and less resilient. Overall, B is the safer base for production media-type handling."
+    },
+	{
+      "prompt": "Enforce limits proactively using both Content-Length preflight and streaming byte count; if Content-Length > limit, short-circuit with 413 without reading the body, else stream with running counter and abort early on overflow using req.destroy(); add integration tests for content-length overflow, streaming overflow, and mixed chunk sizes, asserting listener cleanup and no partial writes.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1EjYDWL7TTGPsejmWDp1gHYxeIdmcwfpu/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1uhS56NVtPqEAq5PD1qGJMEqjCyzk6kMU?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models enforce byte limits and 413 errors, but Model B is sturdier with per-listener cleanup and full 413 integration tests, reducing leak risk on aborts. Model A works but uses removeAllListeners and misses 'close' handling, leaving gaps. Neither adds Content-Length checks or mixed-chunk tests, yet B is the safer, more production-ready choice."
+    },
+	{
+      "prompt": "Strengthen lifecycle and abort safety by handling 'aborted', 'close', and server timeout events; ensure a single response path guarded by a sent flag, centralized cleanup() detaches all listeners, and parser is idempotent across multiple requests; add tests that simulate client abort mid-stream, server timeout, double-callback protection, and verify no memory leaks via repeated runs.",
+      "response_time_seconds": 390,
+      "pdf_link": "https://drive.google.com/file/d/1Lo43ZR00XIeS-TBcPDSGZb06cmCRAtav/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1i8mhz1hHzPVAm14JRJxmhX_-4sXLgLt6?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 7,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is stronger with a clear single terminal path, scoped cleanup including 'close' and 'aborted', and tests proving idempotency under aborts and timeouts, while Model A handles basics but lacks abort handling, guard flags, and thorough lifecycle tests. Overall, B is more production-ready and robust."
+    },
+	{
+      "prompt": "Make errors extensible and observable by adding an optional onError(err, req, res) hook and onMetrics({ bytes, duration, code }) callback without changing defaults; ensure default behavior remains the current 400/413/415 JSON bodies; add unit/integration tests proving hooks fire exactly once, cannot double-send, and never alter happy-path 200 echo at /testpost.",
+      "response_time_seconds": 550,
+      "pdf_link": "https://drive.google.com/file/d/17oTv7Js9D3Cmp6qkZaRYPP6dCl_Jjs-m/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1uoyCJQKatOV4aekLnUCkuTZwomB9ddba?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 7,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B cleanly integrates observability with start-time tracking, byte counts, single onError invocation, and guaranteed onMetrics in all cases, backed by thorough tests. Model A exposes hooks but risks duplicate writes, misses metrics in some paths, and has weaker test coverage. Overall, B is safer and more production-ready."
+    }
+  ]
+}

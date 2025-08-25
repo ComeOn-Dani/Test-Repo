@@ -1,0 +1,119 @@
+{
+    "hfi_id": "76b47195-f148-46fd-8c51-a69126876831",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "712aa449042e5f9cc66277eeb68fa18b5a0c7d57",
+    "jira": "ANTHS-25134",
+    "root_gdrive": "https://drive.google.com/drive/folders/1Terfhir56vGOdQp_bm0OJN5955oMX6DQ?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1xWlrUqgavrPpkuZp1Mja3OAtDbTBuudo/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Clear, correct logic with modular helper functions, strong error handling (safe file writes, preserved permissions/ownership) while keeping the API and file format unchanged, solid tests confirm symlink and mtime update behavior.",
+        "cons": "Names and comments could be clearer and more consistent; some tests use heavy mocking and complex setup, which might miss edge cases."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/ranger/ranger",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor ranger/container/bookmarks.py to keep behavior and file format unchanged, adding typed helpers like normalize_key(), is_persistable_key(), _load_dict_from_path(), _dump_dict_to_path(), and _stat_mtime(). Use pathlib.Path internally where safe, centralize ALLOWED_KEYS and load_pattern, preserve alias handling for →, and keep fm.notify(‘Bookmarks error: …’) messages.",
+            "response_time_seconds": 174,
+            "pdf_link": "https://drive.google.com/file/d/1WaEo_TkkeCN7MhEka0Pd7hm2HVhyg5FB/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/12CIwCJHPRTz8dTlcWQVCveWLnHAODIN-?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 6,
+                "review_readiness": 7  
+            },
+            "level_of_correctness": 1,           
+            "comment": "Model B is better. It implements the actual refactor with typed helpers (normalize_key, is_persistable_key, _load_dict_from_path, _dump_dict_to_path, _stat_mtime), uses pathlib.Path safely, centralizes ALLOWED_KEYS/load_pattern, preserves backtick→quote aliasing and fm.notify(Bookmarks error: ...), and keeps file format/behavior intact. Minor caveats: the regex/permission handling could be edge-case sensitive, but overall it meets the brief.Model A is worse. It focuses on hacking the tests (mock modules, disabling validation) rather than refactoring bookmarks.py. It doesn’t deliver the requested helpers, pathlib usage, or centralized constants, and risks masking real bugs by overriding _validate in tests."
+        },
+        {
+            "prompt": "Update the code so that the regex is stored as a class attribute load_pattern (not a module constant). Use the same original regex from ranger. Make sure _dump_dict_to_path does not crash if the file does not exist, and use os.replace for atomic writes.",
+            "response_time_seconds": 135,
+            "pdf_link": "https://drive.google.com/file/d/1oaDGmvtGHITVLwXeF6qydHGOgWA7J3gb/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/10Ed7SwYldMrmhh-OmQfukpku5AtbxfQT?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 6,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better. It implemented the same core fixes (class attribute regex, os.replace, safe file handling) but also built a more complete test harness with mocks, covering new file creation, permission preservation, and error notifications. This gives stronger assurance that the refactor works correctly and matches the task description.Model A correctly moved load_pattern into the class and switched to os.replace, but its test approach was simplistic and missed mocking issues. It validated structural changes but less thoroughly. Safe handling for non-existent files was added, but its verification wasn’t as robust as B."
+        },
+        {
+            "prompt": "When saving, preserve file permissions and ownership safely, and handle symlinks exactly as in the original logic. Ensure last_mtime is only updated after a successful write.",
+            "response_time_seconds": 242,
+            "pdf_link": "https://drive.google.com/file/d/1ITN_M3BGqziWNrmMQCUCVpYgJ8boLJn1/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ML_sfhylRrpYb8yfsjpchqQpcXPdnI-r?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 0,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 0,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better. It targeted tests cover permissions/ownership, symlink resolution, and last_mtime updating only after successful writes. It validates atomic os.replace behavior and parity with original semantics, making the fix demonstrably correct. In simple terms: A checks everything and proves it works.Model B explains the flow and adds basic tests, but verification is lighter—especially around last_mtime timing and ownership preservation. It’s mostly descriptive with fewer airtight checks. In simple terms: B is reasonable, but less rigorous and convincing than A."
+        },
+        {
+            "prompt": "In helper functions and getters, treat fsobject.FileSystemObject correctly by using .path or .original_path. Keep all helper functions typed and modular, but do not change the public API or the on-disk format.",
+            "response_time_seconds": 305,
+            "pdf_link": "https://drive.google.com/file/d/1LAKZrPIyWworPPNimPutXSLB00I_K-sj/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1qbaO9gH8GChwaZT3o551y3xWh2kX4uqt?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": -1,
+                "error_handling": 1,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is best. It tests getters and helpers with real directories, confirms .path for validation/updates and .original_path for persistence, and shows file format/API remain unchanged. Clear typed helpers and broad coverage (save/load, mixed types, update_path, enter, _validate) make it robust.Model B covers key ideas and adds helpers, but some checks sidestep getters by reading the internal dict, so it doesn’t fully verify getter behavior. Relies on /tmp and a non-existent path for assertions, which weakens correctness. Overall adequate, but less rigorous and convincing than A."
+        },
+        {
+            "prompt": "Add two small typed helpers: get_bookmark_path(value) -> str (use .path for FileSystemObject, else the string) and get_original_path(value) -> str (use .original_path).Use these helpers in _validate, update_path, _dump_dict_to_path, enter, and getters.Don’t change the public API or file format; keep fm.notify(Bookmarks error: ...) as-is.",
+            "response_time_seconds": 204,
+            "pdf_link": "https://drive.google.com/file/d/1Q5qf1ENQZ3eKn4nLo3TBTW_Lg1rbAxh5/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1kg5DpiGVUF82YZHuwg137YYyD1dUT5uv?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 5,
+                "organization_modularity": 7,
+                "interface_design": 5,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is best. It implements and uses the helpers across the right spots, adds stronger tests (mixed types, direct _dump_dict_to_path), and fixes the shadowing bug that broke saves. Preserves API/on-disk format and demonstrates robustness with realistic file setup.Model A covers the two typed helpers and uses them in _validate, update_path, and saving, with passing tests. But, it doesn’t exercise enter/getter paths and misses a real bug in _dump_dict_to_path (variable shadowing). Overall sound but less thorough on edge cases"
+        }
+    ]
+}

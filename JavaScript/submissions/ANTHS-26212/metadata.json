@@ -1,0 +1,100 @@
+{
+    "hfi_id": "93603258-9937-4b4f-aa4e-65dfd858ffcb",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "ddcb32358d48c5cefd5c2131f0f91a8b61b6551a",
+    "jira": "ANTHS-26212",
+    "root_gdrive": "https://drive.google.com/drive/folders/1CjghWM1JTOWd5wgGlTN2u0JXsqzeK1qA?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1OiUdcnvoEOLLsGWDxZUpI6l2P2f6N-lB/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The model uses Accept header negotiation for JSON versus SSE and streams progress via Redis pub or sub in near real time.\nIt generates a stable UUID job ID on enqueue and checks job ownership before streaming or returning status.\nIt runs a dedicated worker with graceful drain under PM2 and proper signal handling.\nIt tracks global and per user concurrency and persists compact progress fields in Redis.\nIt provides Docker Compose and environment plumbing for Redis and integrates queue scheduling.",
+        "cons": "The model uses KEYS in Lua cleanup which can block Redis under load.\nIt starts orphan cleanup in both the worker and the API which can duplicate work.\nIt lacks a dedicated job owner index which forces scans of all user sets."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/graham-walker/youtube-dl-react-viewer",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Extend the synchronous downloader into a Redis backed job system using BullMQ with a dedicated worker process. Expose only two endpoints. POST /downloads enqueues a job and returns a stable jobId. GET /downloads/:id performs content negotiation. If Accept is text slash event stream open a Server Sent Events stream that emits state transitions and progress ticks parsed from yt dlp stderr. If Accept is application slash json return the latest status snapshot from Redis. Enforce global and per user concurrency with simple guards, apply exponential back off with jitter, persist compact job state fields percent speed eta outputPath and error, scope streams to the job owner, and run the worker under PM2 with graceful drain on shutdown. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 660,
+            "pdf_link": "https://drive.google.com/file/d/1zLSqeBEqzUJACCr1iGWgtqZCij4Ko9wM/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/12J4qVZ_KPdbkyk5qIbOzTlnsdSvNGM5j?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A aligns better with the spec by using Accept-based negotiation, a stable UUID jobId, Redis pub or sub for real-time SSE, owner scoping, and a dedicated PM2 worker, while Model B breaks the contract by requiring a Mongo jobId on POST and relies on polling rather than streaming for progress. However, Model A introduces scope creep with extra endpoints and has a probable typo in index.js plus a non-standard BullMQ backoff shape, while Model B implements a proper jittered backoff and a BullMQ limiter. However, Model A has issues with weak argument validation that accepts unknown yt-dlp flags, unnecessary test files that bloat the project scope, and concurrency control split between enqueue and worker boundaries that risks race conditions and orphaned reservations."
+        },
+        {
+            "prompt": "Harden argument handling by enforcing the existing yt dlp allow list in the worker and rejecting unknown flags, and log a clear validation error in POST /downloads.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/16HdldUVrc-sTpXKFDjVlhLdwPuoue8iq/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1kWVcQT5852hdh8YuBCugQ_62bRyhGHb6?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": -1,
+                "error_handling": 1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it enforces the allow list at both the API and worker layers, persists sanitized arguments in the job payload, and emits a clear 400 with details, so it better satisfies the requirement to reject unknown flags and log a validation error in POST /downloads. Model B also validates and rejects, but it leaves unsanitized arguments in queued jobs, and its allow list includes riskier or inaccurate flags, which weakens the hardening."
+        },
+        {
+            "prompt": "Remove the files that are not necessary and were never requested as part of the implementation, since they only add redundant or test-related artifacts that expand the project scope without value, including test-argument-validation.js, test-args-minimal.js, and test-arguments-simple.js.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1nSB9oVZh8gCWbRDgt-y7TOuLApwEcQfn/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1u3M6iYo38vczj_6bL-GdrauoiYgaYDMO?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": -1,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it precisely removes only the requested artifacts, updates package scripts, deletes the unused import, edits the integration test to keep numbering coherent, and checks for stray references which preserves a consistent build state. Model B performs the core deletions and script cleanup but skips a reference check and uses a replace that could insert an undefined token which is slightly less robust."
+        },
+        {
+            "prompt": "Streamline concurrency control so the guard runs only at the worker boundary using an atomic acquire to prevent race conditions, and ensure slot reservation cannot be orphaned on crashes.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1HsusZv1w38KJO-AWGFzKJqzNETOLCfWY/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/15VuohmpNrH3Yv7LwpYD2OmUu30ZEip60?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models move the guard to the worker boundary and use an atomic acquire, but Model A’s TTL based approach expires the entire global and user sets and gives each job a fixed non refreshing TTL, which can drop live reservations during long downloads and misreport capacity. Model B is better because it uses per job heartbeats with shutdown cleanup to prevent orphaned reservations and keeps membership durable for the full job lifetime, though it should avoid KEYS and duplicate cleanup runners."
+        }
+    ]
+}

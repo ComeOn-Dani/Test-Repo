@@ -1,0 +1,100 @@
+{
+  "hfi_id": "24426bc8-d200-4269-8c27-80db79f4df6c",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "25b544e43fe979bca951f085ee1b66e9c1cc3113",
+  "jira": "ANTHS-25636",
+  "root_gdrive": "https://drive.google.com/drive/folders/12Vv4PnJhw3HT5gCLNNs-4lcoQTnsuSzp?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1c8iXPGDqaSBsBaiV6I4fvoGqYXME-Oc5/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The analysis does a solid job of breaking down the implementation into its core components and explaining them with technical clarity. It highlights how the HandshakeInfo struct is designed as a fully-owned, self-contained snapshot (with Clone and no lifetimes), which is a crucial Rust detail ensuring metadata can safely cross async boundaries. It correctly explains the use of OnceLock inside HandshakeInfoHolder to provide thread-safe, one-time initialization semantics without the overhead of Mutex, and how InfoCapturingCallback leverages Arc to intercept and store handshake data without duplicating the handshake logic. The review points out that the execute_handshake_once() helper reduces duplication and integrates smoothly with existing accept_* APIs, aligning with idiomatic Rust modularity. It also praises memory safety aspects, noting that headers and URI are cloned once, subprotocols are extracted cleanly, and no unsafe code is introduced. The section on testing accurately identifies that real TCP connections and async/await are exercised, which increases confidence in correctness compared to mocked-only tests. Finally, the review gives forward-looking recommendations such as adding benchmarks, header filtering, and expanding test coverage, demonstrating strong awareness of production engineering practices.",
+    "cons": "On the downside, the analysis underplays some of the technical tradeoffs. For instance, it notes the full HeaderMap clone but doesn’t quantify or analyze the cost in terms of allocations and potential performance regressions under high connection churn, leaving an important systems-level concern unexplored. The reliance on Arc::try_unwrap() with a silent fallback to default values is flagged but not criticized enough—this could obscure bugs by returning incomplete metadata without alerting the developer, making debugging harder. The testing critique acknowledges missing coverage but could go deeper into concurrency-specific scenarios (e.g., simultaneous handshakes under load, subprotocol negotiation with multiple options, malformed header injection attacks). It also misses discussing the subtle risk that the wrapper pattern introduces extra indirection and reference counting overhead compared to truly inline capture, which might matter in tight server loops. Lastly, while documentation is praised, the analysis doesn’t check whether the rustdoc comments explain the cost of cloning or provide guidance for developers on how to use HandshakeInfo effectively in performance-sensitive contexts. In short, while positive and technically accurate, the review could have been more critical about runtime costs, edge cases, and failure visibility."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/snapview/tokio-tungstenite.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "implement the Feature Handshake Metadata Exposure After Accept keeping in mind all the points mentioned below\nBackground:\nAfter accept_* completes, callers often need the original request URI, headers, and the negotiated subprotocol for routing, auditing, and metrics. Currently, this metadata is only available during header callbacks and is lost after upgrade. Implement opt-in APIs that return the established WebSocketStream together with a snapshot of handshake metadata.\n\nRequirements:\nAdd new accept entry points that mirror existing ones but return (WebSocketStream<S>, HandshakeInfo):\n\naccept_async_with_info<S>(stream) -> Result<(WebSocketStream<S>, HandshakeInfo), Error>\naccept_hdr_async_with_info<S, C>(stream, callback: C) -> Result<(WebSocketStream<S>, HandshakeInfo), Error>\nCorresponding *_with_config variants.\nHandshakeInfo must include:\n\npub struct HandshakeInfo {\npub uri: http::Uri,\npub headers: http::HeaderMap,\npub selected_subprotocol: Option<String>,\n}\n\nThis is a snapshot: no lifetimes that borrow from transient buffers; clone only what’s required for correctness and memory efficiency.\nScope:\n\nImplement in src/handshake.rs by capturing the incoming request and negotiated parameters during the existing handshake path, assembling HandshakeInfo right before returning the upgraded stream.\nAvoid duplicating logic: factor out minimal shared helpers if needed.\nDo not change the behavior or signatures of existing accept_* functions.\nUpdate src/lib.rs to pub use HandshakeInfo and the new *_with_info functions (no feature flag required).\n\nDeliverables:\nProvide a .tar archive of all modifications (exclude /target, keep .git), with logical, traceable commits.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1MIgaldXop0sul5pwXw-Gn8OMFi4E4Vt1/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/15EKBWSICF4eU474wLjyGldqOgU-rPm1a",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is the better model because it respects modular boundaries, mirrors the existing API surface with precise _with_info and _with_config_and_info names, and introduces a focused HandshakeInfoCallback wrapper that captures Uri, HeaderMap, and the negotiated subprotocol without leaking transient lifetimes. A uses clean separation of concerns (handshake logic vs. metadata extraction), consistent error propagation via WsError, and minimal cloning to preserve performance; its dedicated server_handshake_with_info keeps async flow readable and maintainable. In contrast, Implementation B embeds an 80+ line inline implementation inside public functions, creates ad-hoc structs in lib.rs, and deviates from the required naming, which harms discoverability and API symmetry. B also misses a critical tungstenite::http import, leading to compilation failures, and mixes tuple shapes internally, increasing cognitive load. Net-net: A is production-ready (clear layering, stable ABI, efficient snapshot semantics), while B needs significant refactoring to align with SRP, naming contracts, and compile-time hygiene."
+    },
+    {
+      "prompt": "in src/handshake.rs so that HandshakeInfo is captured inline instead of going through the existing HandshakeInfoCallback, Arc<Mutex<_>>, or any fallback defaults. Introduce a private helper that executes the handshake once and returns the upgraded WebSocketStream along with the request URI, cloned request headers, and the negotiated subprotocol. In each *_with_info function, build the HandshakeInfo struct directly from this helper, returning (WebSocketStream<S>, HandshakeInfo) in that order. Make sure the request headers are cloned only once, HandshakeInfo stores fully owned data (no references to transient buffers), and all synchronization objects or .take() calls are eliminated. Leave the existing accept_* functions unchanged. after making the changes provide me a final codebase without the target file and run cargo test and cargo build to make sure the changes are correct",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1b_psTzPuDgla74NSN9Ovzm7CopWu8kX3/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1X1qMz8Cj-OW7yTzaaTK9O55pj1ooc73g",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is the safer and more reasonable choice between the two, though it still doesn’t fully meet the requirements. Model A eliminates the original Arc<Mutex<_>> and moves to Arc<OnceLock<_>>, keeping everything memory-safe and avoiding unsafe code. It also provides a private helper that executes the handshake once and returns (WebSocket, HandshakeInfo), ensuring the data in HandshakeInfo is fully owned. However, it still relies on synchronization (Arc<OnceLock<_>>) and a wrapper callback to capture the metadata, which violates the prompt’s request for pure inline capture with no sync objects or wrappers. Model B claims to achieve inline capture without synchronization, but it does so by introducing a raw-pointer based “CaptureCallback” and an unsafe impl Send. That design is fragile, unsafe in async Rust, and not acceptable for production use. While Model B is closer in spirit to the “no sync” requirement, its reliance on unsafe pointer tricks makes it a worse overall solution. In contrast, Model A is memory-safe, passes builds/tests, and provides a clean path for iteration — it can be refined further by removing the synchronization layer and restructuring around a single inline helper. In short: Model A is better as a foundation because it is safe and correct, even if not yet fully compliant, whereas Model B sacrifices safety for questionable gains.\n"
+    },
+    {
+      "prompt": "Update src/handshake.rs so that the new function names match the established API naming conventions: rename accept_async_with_config_and_info to accept_async_with_config_with_info and accept_hdr_async_with_config_and_info to accept_hdr_async_with_config_with_info. Verify that all *_with_info functions consistently return Result<(WebSocketStream<S>, HandshakeInfo), Error> with the stream placed first in the tuple. Then update src/lib.rs to publicly export HandshakeInfo as well as all four new functions (accept_async_with_info, accept_hdr_async_with_info, accept_async_with_config_with_info, and accept_hdr_async_with_config_with_info). Finally, add concise rustdoc comments above each new function explaining that it accepts a WebSocket connection and returns both the upgraded stream and a snapshot of handshake metadata, including the request URI, headers, and negotiated subprotocol. after making the changes give me final codebase as a tar file with no target directory try cargo test and build for safe builds.\n",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1pljqg6_UMkLFvl3RG_qhITqBFtu0FtEv/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1AzItSYef7yz9B00haaW-O3lsYmwAaK6j",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 0,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models correctly describe the renaming of the two functions, verification of consistent return types, updating of public exports, and addition of concise rustdoc comments, but Model A weakly assumes HandshakeInfo was already exported and uses WsError instead of the required Error, while Model B explicitly lists all changes without such assumptions and presents a clearer, checklist-style alignment with your prompt; therefore, despite both needing the small fix of ensuring the return type is exactly Result<(WebSocketStream<S>, HandshakeInfo), Error>, Model B is the better choice because it more directly and transparently satisfies your requirements."
+    },
+    {
+      "prompt": "now everything seems fine please stag and commit all changes made and give me the final codebase as a tar file with no target file in it .",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1-6UpoSZW20omHTB5t1kvCcaOyVYwVeDe/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/18zYcHsNNbvtRQ8rOyQ5lm_S5S-5s6NPq",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is better: both claim staging, commits, tests/builds, and a tarball without /target, but Model B is clearer and closer to best practices—its commit list includes a specific, well-scoped final commit (ac94c04 “refactor: update function naming and add rustdoc comments”), explicitly reiterates the *_with_config_with_info naming pattern, confirms all functions return (WebSocketStream<S>, HandshakeInfo) with the stream first, and states that HandshakeInfo and all functions are publicly exported; Model A’s summary is more generic (e.g., “Descriptive message”), less explicit about naming pattern coverage, and provides weaker evidence of verification, so Model B edges it on transparency and alignment with your prompt."
+    }
+  ]
+}

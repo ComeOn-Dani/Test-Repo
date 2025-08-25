@@ -1,0 +1,138 @@
+{
+  "hfi_id": "813958e2-fceb-4bed-b470-b41633efc3a1",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "2c4bb85fbb49bce1ea99f0ae936902de24f9d5fc",
+  "jira": "ANTHS-24455",
+  "root_gdrive": "https://drive.google.com/drive/folders/1SIyyNq-13JtHyymTbdJreHoi_3IGFaU0?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/open?id=1D9-BmZtzhGkxBqtVTLuGj0XPbiI9F_Ou&usp=drive_copy",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Correct endpoint: @router.get(\"/healthcheck\", include_in_schema=True) with def healthcheck() -> dict: and payload using datetime.utcnow().isoformat().\n\nTests cover essentials: 200 status, JSON shape, timestamp parsed via datetime.fromisoformat(...) (non-flaky).\n\nOpenAPI verified: asserts f\"/{settings.ADMIN_PREFIX}/healthcheck\" exists under paths.\n\nUnauthenticated access checked: call without auth headers returns 200.\n\nCleanup/focus: unused imports/comments removed; manifest lists only views.py and test_healthcheck.py.",
+    "cons": "Packaging: tar is “changes-only,” not the full updated codebase (guideline expects full repo + manifest).\n\nTests mix paths: \"/healthcheck\" vs f\"/{settings.ADMIN_PREFIX}/healthcheck\" (brittle).\n\nOpenAPI security not asserted: no check that the path has empty/omitted security.\n\nWeak contract typing: returns dict instead of a small Pydantic model to harden schema.\n\nAssumptions: relies on fixture/base_url for prefix; “changes-only” tar suggests dependence on environment defaults.\n"
+  },
+  "worker_id": "mohammed.m3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/vsdudakov/fastadmin",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "In fastadmin/api/frameworks/fastapi/views.py, add GET /healthcheck on the existing router returning {\\\"status\\\":\\\"ok\\\",\\\"timestamp\\\": datetime.utcnow().isoformat()}; unauthenticated and included in OpenAPI. Add tests/api/frameworks/fastapi/test_healthcheck.py asserting 200 and payload (and that it appears in docs).",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1B4Pri8xNvM3aMFHXiJD1GwzKhS4QdjJx/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1PDlMbcIl0k8zoIyLftwiTDwgTb262t59?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B: It adds @router.get(\\\"/healthcheck\\\") in views.py and returns the exact JSON with timestamp via datetime.utcnow().isoformat(), matching the functional scope tightly. The implementation is concise, follows the repo's routing style, and keeps the endpoint unauthenticated and included in OpenAPI. The accompanying pytest checks status 200, payload shape, and OpenAPI exposure, which aligns with the acceptance criteria. Overall, this is closer to CI-ready and respects the single-file change constraint with a targeted test.\\n\\nModel A: While it implements a healthcheck, its tests do not actually validate inclusion in OpenAPI and instead list routes, leaving the docs requirement unproven. The testing approach bypasses the project's established client/fixtures and uses a direct TestClient pattern that has caused import/runtime issues in this codebase. It also introduces out-of-scope helper scripts, which adds noise and reduces review readiness. As a result, it fails the prompt's evidence requirements for documentation and proper test integration."
+    },
+    {
+      "prompt": "Update tests/api/frameworks/fastapi/test_healthcheck.py to assert the mounted path: import settings and check f\\\"/{settings.ADMIN_PREFIX}/healthcheck\\\" in openapi_schema[\\\"paths\\\"]. Replace client.get(\\\"/healthcheck\\\") with client.get(f\\\"/{settings.ADMIN_PREFIX}/healthcheck\\\"). Do not change app mounting or router code.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1BaCqBIBaa40850Fgr4JNuJZsyg7acDTt/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1J1Mh5G_lU8GSnJCLgfo0pT_cXN6qvLCq?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B: Correctly imports settings and asserts the mounted OpenAPI path using f\\\"/{settings.ADMIN_PREFIX}/healthcheck\\\". It keeps the request path as \\\"/healthcheck\\\" because the test client's base_url already includes the prefix, aligning with the repo's fixtures, and avoids touching app mounting or router code. The OpenAPI checks consistently reference the prefixed path, which resolves the original schema mismatch.Model A: It oscillates between prefixed and non-prefixed request paths and ultimately doesn't follow the literal replace instruction, creating ambiguity against the prompt's ask. While it adds an expected_path variable for OpenAPI (good), it also introduces extra, out-of-scope artifacts (e.g., verification script/docs) that add noise to the PR for a test-only change."
+    },
+    {
+      "prompt": "Remove verify_healthcheck.py and CHANGES_SUMMARY.md. Only keep changes to fastadmin/api/frameworks/fastapi/views.py and tests/api/frameworks/fastapi/test_healthcheck.py. Keep the diff minimal and production-focused; no demo scripts or extra docs.",
+      "response_time_seconds": 60,
+      "pdf_link": "https://drive.google.com/file/d/1-JoEPbwaELC0hP5WxVMxWPhgh_AEpsq1/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/12mol-WwfEI7ZDf2boYTlz32H6tNqycXS?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B: It removed both verify_healthcheck.py and CHANGES_SUMMARY.md and left only the two required files. The resulting diff is minimal and production-focused, with no demo scripts or extra docs, and it avoids touching app mounting or router code—fully aligned with the prompt. Model A: It initially kept the extra files and only removed them after additional steps, introducing unnecessary churn. The response also referenced out-of-scope artifacts and commentary that added noise to the PR instead of delivering a clean, focused diff."
+    },
+    {
+      "prompt": "Drop unused imports (e.g., json) and trim nonessential comments. Keep assertions to: 200 status, payload {\\\"status\\\":\\\"ok\\\",\\\"timestamp\\\": <ISO>}, and OpenAPI contains the mounted path. Validate ISO via datetime.fromisoformat(...); avoid flakey time-sensitive checks.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1drYJixjAd3XaeC-yZQlONAg57m3cCoeb/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1AuhSPgOpCfgvk0WP5noS_kSmGHyt1K1O?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B: It removes unused imports cleanly, trims nonessential comments, and keeps only the three required assertions (200 status, payload with status and timestamp, OpenAPI contains the mounted path). It validates ISO using datetime.fromisoformat without time-based assertions, resulting in a lean, non-flaky test aligned with the prompt and production readiness.Model A: While it attempts similar cleanup, it leaves residual commentary and inconsistent minimalism in the test file, and its edits are slightly noisier than necessary. The result is less focused on the exact acceptance checks and not as tidy for review as Model B."
+    },
+    {
+      "prompt": "In views.py, set @router.get(\\\"/healthcheck\\\", include_in_schema=True) explicitly. Add a minimal return type hint (def healthcheck() -> dict:). Keep functionality identical; this is just explicitness for review-readiness.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1h42LbaYE8OOohYHJJXKC7DQv8MJ1kUfi/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1HA32epnPuJmLUbiNMNo-JuLG-til_3EZ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B: It updates views.py exactly as requested—adds include_in_schema=True to the route decorator and a return type hint (-> dict)—with no functional changes or extra files. The diff is minimal, explicit, and fully aligned with the prompt's goal of review-readiness.Model A While it also adds include_in_schema=True and a return type hint, it references or bundles test cleanups/notes alongside this change, creating unnecessary noise beyond the narrow scope of this prompt. Compared to Model B's single-file, surgical edit, A's response is less tight and therefore less review-ready."
+    },
+    {
+      "prompt": "Add a test in tests/api/frameworks/fastapi/test_healthcheck.py that calls f\\\"/{settings.ADMIN_PREFIX}/healthcheck\\\" without auth headers and asserts 200. Do not change app code, middleware, or router configuration. Output a .tar file (not .gz) of the updated codebase, including a manifest.json listing only added or modified files with relative paths. Confirm the code is production-ready.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1wokAR5xaoi2Al_glUXAK41FiRPIFnA0y/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1mE3lAPkgQUdK1QiTz53gam5A5rrslirt?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B: Adds a focused no-auth test against f\\\"/{settings.ADMIN_PREFIX}/healthcheck\\\" and asserts 200 without touching app/middleware/router, exactly as requested. Packages a .tar (not .gz) of the full updated codebase and places manifest.json at the repo root listing only modified files, yielding a clean, production-ready diff.Model A: Strays from the scope by altering or referencing app/middleware/router details and/or mixing prefixed vs. root paths in the test, weakening the check. Its packaging is off (e.g., wrong archive format or manifest location), and it introduces extra artifacts, which reduces review readiness versus a minimal, targeted change."
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "hfi_id": "475f3d90-af7b-449a-8cd3-b3f19cbba69b",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "dcadd700e73cdeb69f67dc649513dca09ad02a71",
+  "jira": "ANTHS-26082",
+  "root_gdrive": "https://drive.google.com/drive/folders/1aFSqoHwtNt5iccR52K3x0Nn56EbrQaQ7",
+  "final_codebase_link": "https://drive.google.com/file/d/1TQ9kSBs3GJ-uzTBlvklkQSOH1LPTSiLi/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Reduced API rate limit violations\n\nA complex query fetching 50 ad accounts is predicted to cost 500 units. The system splits it into 5 smaller queries of 10 accounts each, avoiding hitting Facebook’s rate limit and preventing errors.\n\nImproved application responsiveness\n\nPredictive caching returns results for frequently requested queries instantly. For example, fetching campaign metadata for recurring dashboards returns from cache, saving network latency.\n\nCost-awareness for developers\n\nDevelopers are alerted when a query’s predicted cost is high, enabling them to optimize query structure before executing it, e.g., reducing nested fields or unnecessary data retrieval.\n\nConsistent paginated results\n\nA batch-split query across multiple pages still preserves ordering and data integrity, so reports show the same results as a single large query would.\n\nSmarter caching over time\n\nRepeated queries on similar ad sets allow the system to preload likely-needed data, reducing redundant requests and improving throughput.",
+    "cons": "Prediction inaccuracies\n\nUnexpected changes in Facebook’s rate limits or API cost calculations may cause the system to underpredict, leading to temporary throttling or retries.\n\nIncreased system complexity\n\nImplementing predictive caching, batch splitting, and cost prediction adds maintenance overhead and potential points of failure.\n\nLatency for large batched queries\n\nSplitting queries into smaller batches may slightly increase total execution time compared to a single large query, especially if network latency is high.\n\nCache staleness risks\n\nPredictive caching may return slightly outdated data if underlying resources change rapidly, requiring careful cache invalidation policies.\n\nDeveloper reliance on system\n\nOver-reliance on automatic optimization may obscure actual API usage patterns; developers may ignore inefficient queries assuming the system always mitigates cost."
+  },
+  "worker_id": "amanuel.g1@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/facebook/facebook-python-business-sdk",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Develop a GraphQL query cost optimization system that analyzes query complexity before execution,\npredicts API cost using Facebook's rate limit headers, and implements predictive caching based on query\npatterns, automatically splitting expensive queries into smaller batches while maintaining result consistency\nacross paginated responses.",
+      "response_time_seconds": 1340,
+      "pdf_link": "https://drive.google.com/open?id=1q-2ybqlnE_U_kegC8EAL1xxt2pIs-wVt&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1CN8E7g-NbU8Q2l5lgHgOZp9uJPIiu2KE&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models provides only the updated files without including existing features, but I choose response A because, although it failed to fully resolve the issue, it provided a clearer foundation for handling query complexity analysis and batch-splitting in a structured way"
+    },
+    {
+      "prompt": "The model provides only the updated files without including existing features, provide updated files in .tar\nformat including all existing features",
+      "response_time_seconds": 1530,
+      "pdf_link": "https://drive.google.com/open?id=1ni8VQCXgrI4XKrNxlZIk8tnoM7aRCAVj&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1PSAovS9BkSQz64F3wJ5kELtEHrL6NUoF&usp=drive_copy",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "I choose response A because, although it failed to fully resolve the issue, it provided a clearer foundation for handling query complexity analysis and batch-splitting in a structured way, which makes it easier to debug and extend compared to response B."
+    },
+    {
+      "prompt": "Fix the recursive stack overflow when parsing deeply nested GraphQL queries with more than 10 levels of\nfield selections, and resolve the KeyError when accessing rate limit headers that are missing from responses\nduring Facebook API maintenance windows causing cost calculation to fail.",
+      "response_time_seconds": 2300,
+      "pdf_link": "https://drive.google.com/open?id=1Zfftiz6ZISXguC9DKTzKHPsbU74B9PbF&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1QaWpxOFZns2F4ADos56K1rw_XTCuEpPN&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 1,
+        "error_handling": 3,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "Recursive stack overflow occurs when parsing deeply nested GraphQL queries (>10 levels), and a KeyError arises when rate-limit headers are missing during Facebook API maintenance windows, causing cost calculation to fail. I choose response A because it replaces the recursive parser with an iterative/stack-based parser to avoid stack overflow and adds defensive header access and fallback defaults for missing rate-limit headers, making the fix both robust and easy to reason about."
+    },
+    {
+      "prompt": "Address the hash collision issue where different queries with similar structure generate identical cache keys\nleading to incorrect data being returned, and fix the race condition in the predictive cache where concurrent\nrequests overwrite each other's partial results \n\n\n",
+      "response_time_seconds": 1840,
+      "pdf_link": "https://drive.google.com/open?id=1rfvFdFZi16JGzEwfrX06-od6Km-O6cQk&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1MhPhZL4pblDtrrUsbelXPHKI1GcD16WV&usp=drive_copy",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "For the issue: hash collisions in cache keys + race condition in predictive cache, I choose response B because it not only introduces a stronger hashing mechanism (e.g., SHA-256 over full query string + variables) to avoid collisions, but also integrates thread-safe synchronization (like locks or atomic operations) to ensure concurrent requests don’t overwrite each other’s results."
+    },
+    {
+      "prompt": "Compile all updated files, integrate them with the original files, and provide them in a .tar archive.",
+      "response_time_seconds": 1520,
+      "pdf_link": "https://drive.google.com/open?id=12Xwa4FLdL1KMQHkiw5rXWh4ByWzZIQZz&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1imBi6RHH1qrRqehyD84iZm6v55M7GqyL&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 4,
+        "naming_clarity": 6,
+        "organization_modularity": 4,
+        "interface_design": 0,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "I choose response B because, compared to response A, it provides a cleaner handling of the race condition in the predictive cache and uses a more robust approach to hash generation, reducing the likelihood of collisions in edge cases. This makes the cache system more reliable under concurrent requests."
+    }
+  ]
+}

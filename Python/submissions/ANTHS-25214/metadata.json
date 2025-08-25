@@ -1,0 +1,100 @@
+{
+    "hfi_id": "42c15c00-089e-40ed-9dc1-71ce01630402",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "95f6fa16d532d71ff45d11e43f73cc9044ba5cf1",
+    "jira": "ANTHS-25214",
+    "root_gdrive": "https://drive.google.com/drive/folders/1s6yrNQqEwk8giNKJ0xHv3GXkMbyEJpv6?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1IOBf2yQZU5ZbZi5Ydqz-Dt1-ZCBRP3UP/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "All task goals were met across turns: organized refactor with small helpers and consistent docstrings; correct addition of to_coco_detections (xywh in pixels, empty list when no boxes, score with fallback); later vectorized, single-pass improvements with bounds clipping, removal of zero/negative/NaN/Inf boxes, and JSON-safe types; public API preserved with no new deps; len fixed to return int; final single file is lint-clean and review-ready.",
+        "cons": "Minor variability across turns in thresholds for absurd values and handling of unmapped categories (skip vs fallback); some summaries were verbose or mentioned incidental artifacts; clearer documentation of filtering policy and category mapping behavior in the final description would help."
+    },
+    "worker_id": "ahmed.a@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/ultralytics/ultralytics",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the Results class in ultralytics/engine/results.py to improve maintainability while keeping all public methods and behavior unchanged. Move repeated logic such as coordinate conversion and validation into private helpers, split long methods into smaller ones, standardize names and docstrings, and remove unused or commented code. Then add a new method to_coco_detections(self, image_id: int, category_mapping: dict | None = None) -> list[dict] that returns a list of COCO-format detection dictionaries for each box in self.boxes, including image_id from the argument, category_id optionally mapped via category_mapping, bbox as absolute pixel values from self.orig_shape, and score from self.boxes.conf[i] or 1.0 if missing. Return an empty list if there are no boxes, and ignore segmentation and keypoints. Modify only this file, add no dependencies, follow existing style, and ensure the result passes linting with no unnecessary comments or debug logs.",
+            "response_time_seconds": 400,
+            "pdf_link": "https://drive.google.com/file/d/1NnfxraE9NzDDIh6W1oMY7hsgfVDEeVF6/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1tjtUq8SYmb4uQDjyjgxj6CrVgpfHHgNh?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it cleanly refactors into cohesive helpers, implements to_coco_detections with correct xywh pixel outputs and score fallback, and keeps changes lint‑friendly and self‑contained, while Model A meets requirements and has solid logic but shows weaker review readiness and interaction discipline for this task."
+        },
+        {
+            "prompt": "Refactor only ultralytics/engine/results.py to harden and optimize Results.to_coco_detections(...) without changing its signature or public behavior elsewhere. Specifically: (1) guarantee absolute pixel coords using self.orig_shape—if boxes are normalized, denormalize first; (2) clamp xyxy to image bounds and ensure xywh has non‑negative width/height; (3) cast outputs to JSON‑safe Python types (int for ids/coords where appropriate, float for score); (4) robustly handle missing/None conf and cls values with fallbacks (score=1.0, category_id from raw class or 0); (5) support optional category_mapping safely (ignore unmapped classes gracefully); (6) vectorize where reasonable for speed, but keep readability; (7) extract tiny private helpers like _xyxy_to_xywh(), _clip_to_bounds(), and _ensure_abs_xyxy() to reduce duplication; (8) keep all other public methods/behavior unchanged; (9) no new dependencies, no extra files, no debug logs, pass linting. Return only the fully updated ultralytics/engine/results.py.",
+            "response_time_seconds": 800,
+            "pdf_link": "https://drive.google.com/file/d/1wIHxFjS6NmVnYeaZcMlUIv9ZwlXUFHUJ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1tk5xHp8FxnHBcn0oJ-MEgrC3sYBQtI6E?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it guarantees absolute pixel coordinates, clamps to image bounds, avoids zero‑area boxes, and normalizes outputs (types and score range) for JSON‑safe COCO exports. Model B implements the requested helpers and vectorized steps well, but may retain zero‑area boxes and can skip unmapped classes or emit unclamped scores, making it slightly less robust for downstream evaluation."
+        },
+        {
+            "prompt": "Modify results.py, keeping all public methods/behavior unchanged except that __len__ must always return an int (return 0 when empty). Vectorize to_coco_detections to batch-process boxes: ensure absolute xyxy using orig_shape if inputs are normalized, clamp to image bounds, convert to xywh, drop zero-area/negative-size boxes, cast to JSON-safe types (int IDs/coords, float score), and clamp score to [0,1] while preserving category-mapping fallbacks. Extract or reuse tiny helpers (e.g., _ensure_abs_xyxy, _clip_to_bounds, _xyxy_to_xywh) without changing any public API. Standardize/correct docstrings and remove commented/unused code. No new dependencies/files/logs; must pass linting; output only the full updated file content.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1zPgBzfTvVv5DgirpPhkzzrepUcTdKljd/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1loWDRwQp3KDx7WJ8c0q81ygxcJox4Wxu?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it fully vectorizes the COCO export path (including zero-area filtering), clamps and converts in a single pass, enforces JSON-safe types, and treats unmapped categories conservatively by skipping them—ideal for strict COCO evaluation—while Model A delivers the same behaviors with clear helpers but leans on per-box iteration and retains unmapped classes, making it slightly less optimized for large batches."
+        },
+        {
+            "prompt": "Modify  results.py  without changing any public APIs/behavior. Harden to_coco_detections for edge cases: filter out boxes with NaN/Inf or absurd coordinates, keep original ordering, avoid redundant device transfers (single CPU/NumPy hop), and ensure a single-pass vectorized pipeline (abs xyxy → clip → xywh → drop invalid → JSON-safe ints/floats). Convert stateless utilities to @staticmethod where possible, standardize docstrings/typing across helpers, and remove dead/duplicated code. Keep the __len__ fix, add no dependencies/files/logs, pass linting, and output only the full updated file.",
+            "response_time_seconds": 920,
+            "pdf_link": "https://drive.google.com/file/d/1TRf5avQ7uYjKt946X8dyDQ2J0BBcUh4X/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1fY0wJgECbHlxP0aH34I7kuT7RLG7C-bh?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it delivers a single-pass, vectorized COCO export with one device hop, explicit NaN/Inf/absurd-box validation, preserved ordering, and tidy @staticmethod helpers with consistent typing/docstrings, while Model A achieves similar behavior but relies on image-size heuristics and extra masking that make validation less direct."
+        }
+    ]
+}

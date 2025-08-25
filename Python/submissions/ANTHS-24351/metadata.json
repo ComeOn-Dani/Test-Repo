@@ -1,0 +1,119 @@
+{
+  "hfi_id": "97abcae2-778f-4e4f-b795-4a81ca9c1d86",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "41a5115774b1807735dd1ddc6e08a36ca82ce094",
+  "jira": "ANTHS-24351",
+  "root_gdrive": "https://drive.google.com/drive/folders/1DZyrbwfEQMvWw0gJ6VDZXaTDHuzW60p2?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1yGSueudYGl2S-5t0FxB2yReOJqRUXQN3/view?usp=sharing",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "1. The model consistently analyzed the refactored visitor.py outputs with clear identification of test coverage, such as specifying when all 42 tests in tests/test_xsd_visitor.py passed or when only a subset like test_refactor.py and test_visitor_functionality.py succeeded.\n2. Feedback remained structured and tied directly to the issues raised in the prompts, avoiding unrelated scope and focusing on concrete file-level problems like placeholders in metadata.py and constraints.py.",
+    "cons": "1. The model often prioritized reporting test counts (e.g., 'passed 403/403 tests' or 'failed 288/489 tests') over deeper analysis of how missing implementations, such as empty src/zeep/xsd/visitor.py or pass statements in visit_notation(), would break functionality.\n2. It occasionally repeated similar observations across prompts, such as noting placeholders and mis-mapped tags, without consolidating these into a unified view of systemic refactor shortcomings.\n3. In some cases, it lacked detailed technical reasoning on why certain gaps, like missing backward compatibility imports, would fail real-world usage scenarios."
+  },
+  "worker_id": "vidhant.m@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/mvantellingen/python-zeep",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor src/zeep/xsd/visitor.py (currently 1,291 lines) to improve maintainability, readability, and testability while keeping all public API behavior identical. Significantly reduce the file size by extracting related visitor methods into focused modules while applying the Single Responsibility Principle so each new module handles a clear subset of the XSD schema visitor logic. Preserve the SchemaVisitor interface exactly, ensuring all public methods, arguments, and return values remain unchanged, and maintain backward compatibility so existing imports from visitor.py still work. Optimize method dispatching if possible without altering results, and keep module boundaries clean with no circular dependencies. Do not introduce any breaking changes or modify behavior, parsing, type resolution, and element creation must work exactly as before. All existing tests must pass without modification, and the refactor must not cause any performance regression in XSD parsing. The deliverable should be the refactored codebase in .tar format with full functionality, backward compatibility, and passing tests.",
+      "response_time_seconds": 510,
+      "pdf_link": "https://drive.google.com/file/d/1gE76JiRmuj2yWrx8g0VndTKchBu5my70/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1i1cJZt8L62AfM8WUrx80pLUXdCn6JLiK?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than Response B because it delivers more comprehensive tests and passes all 403 tests related to the refactored visitor.py, covering Refactor Tests (9), XSD Visitor Tests (22), All XSD Tests (293), WSDL Tests (75), and Integration Tests (4). In contrast, Response B passes only 183 of 489 tests, failing 288 due to missing implementations, making it incomplete to meet the prompt’s requirements. While Response A better fulfills the core requirement, it still has notable issues: the refactor no longer matches the original SchemaVisitor behavior, as visit_include() introduces a new NotImplementedError path and simpleContent/complexContent are mapped to None, which can break process(). Therefore, both responses ultimately fall short of fully satisfying the prompt."
+    },
+    {
+      "prompt": "The codebase still has unresolved issues: the schema_structure.py raises a new NotImplementedError when schemaLocation is missing instead of preserving the original behavior, it maps tags.simpleContent and tags.complexContent to None which can cause process() to raise a ValueError rather than routing them to their original handlers, the SchemaVisitor public interface has not been fully verified against the original for exact method names, arguments, and return values, the deliverable is provided as a .zip instead of the .tar format requested, and circular imports and backward-compatible imports like from zeep.xsd.visitor import SchemaVisitor have not been explicitly validated. Fix these issues and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 270,
+      "pdf_link": "https://drive.google.com/file/d/1BqskSGCeTz4MP1VQ3touga9Vw5IuYbam/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1olI5eA7p5ahd42uc9gr-IxzF6LqpAY79?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B is slightly better than response A as it has better test coverage. Response B has passed 42/42 tests related to the refactoredvisitor.py, the test coverage includes: 1. Main Visitor Test Suite (tests/test_xsd_visitor.py), 2. Custom Visitor Functionality Tests (test_visitor_functionality.py), 3. Backward Compatibility Tests (test_backward_compat.py), 4. Exact Behavior Tests (test_exact_behavior.py), 5. Refactor Tests (test_refactor.py). Whereas Response A has passed all 11 tests related to the visitor.py, the test coverage includes: 1. test_refactor.py, 2. test_comprehensive.py, 3. test_visitor_functionality.py. When compared with prompt requirements response B better fulfills the prompt requirement, but has some issues: the refactor is incomplete and no longer compatible with the original behavior, key files still have placeholders so it’s non-runnable, and critical behavioural breaks (new NotImplementedError in visit_include(). Thus both the responses are incomplete."
+    },
+    {
+      "prompt": "The codebase still does not meet the original requirements: multiple files still contain ellipses/placeholders and partial implementations, leaving the refactor non-runnable. There is an incorrect new NotImplementedError when schemaLocation is missing, deviating from the original behavior. The visitors map sets tags.simpleContent and tags.complexContent to None instead of routing them to their original handlers, which can cause process() to raise. The public interface has not been fully verified against the original for exact method names, signatures, and return values. Backward-compatible imports and circular-import safety are unvalidated. Fix these issues and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 330,
+      "pdf_link": "https://drive.google.com/file/d/1gs-GU0oAaDMf7HrAeFCKd0Bdwx7UV_NF/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nk1_ZBwYWRbSsy_gNeF6Fh_XRnkLj2Jo?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than response B as it has slightly better refactored visitor.py. Response A has passed all 75 tests, the test coverage includes: Main visitor tests, Custom refactoring tests, Integration tests, Core XSD tests. Whereas Response B has failed all the visitor-related tests, the test coverage includes: test_visitor_functionality.py, test_refactor.py, test_backward_compat.py, test_exact_behavior.py, tests/test_xsd_visitor.py. All the visitor-related tests are failing because: The src/zeep/xsd/visitor.py file exists but is completely empty (0 lines) and all the test files (test_visitor_functionality.py, test_refactor.py, test_backward_compat.py, test_exact_behavior.py) are trying to import SchemaVisitor and tags from zeep.xsd.visitor, since the file is empty, the imports fail with ImportError: cannot import name 'SchemaVisitor' from 'zeep.xsd.visitor'. Thus response A slightly better fulfills the prompt but has some issues:it is behaviourally-incompatible with the original, key visitor methods are left as stubs (pass) and the simpleContent/complexContent tags are mis-mapped to None. Thus both the response are incomplete."
+    },
+    {
+      "prompt": "The refactored XSD visitor codebase still has incomplete implementations with pass statements in the notation and unique visitor methods that need to be replaced with proper implementations matching the original behavior. The mapping of simpleContent and complexContent tags to None in the visitors dictionary is incorrect and should route to their proper handlers instead. All visitor methods need verification to ensure identical signatures to the original, backward compatibility imports need validation to work without circular dependencies. Fix these issues, ensure all tests pass and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1Mu6VJLlEOdBq-IqVc-B_sviRi2heFhAP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1V27XAUMq54iZf3u50wfUhSjGvmxbw2K6?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B is slightly better than response A as it has better refactored the visitor.py. Response B has passed all 53 tests related to the visitor.py, the test coverage includes Main Visitor Test File (tests/test_xsd_visitor.py) - 22 tests, Custom Visitor Test Files - 31 tests. Whereas Response A has passed  all 41 tests related to visitor.py, the test coverage includes: Custom visitor refactoring tests: 39 tests and Integration tests: 2 test. When compared with prompt requirements response A better fulfills the prompt needs, but has some issues: two visitor methods are still stubs: visit_notation (metadata) and visit_unique (constraints) are left as pass and must be fully implemented to match the original behavior parsing the relevant attributes. Thus both the responses are incomplete."
+    },
+    {
+      "prompt": "The refactored XSD visitor codebase has two incomplete implementations that need proper functionality: the visit_notation method in src/zeep/xsd/visitors/metadata.py (currently just pass) should implement notation handling by parsing name, public, and system attributes and processing annotations; the visit_unique method in src/zeep/xsd/visitors/constraints.py (currently just pass with TODO) should implement unique constraint handling by parsing name attribute and processing annotation, selector, and field elements, while maintaining existing code patterns, error handling and ensuring all tests pass without breaking backward compatibility. Fix these issues and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1ScaHcJk6_AteB95gSAkwm-Bqks_A5IX2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1J2h4QwU_1DMYPyiUGUO6cjNVorL_RTCT?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Response B is slightly better than response A as it has better refactored the visitor.py. Response B has passed 57 tests related to the refactored visitor.py, the test coverage includes Main test suite: 22 tests passed and Custom test files (test_visitor_functionality.py, test_refactor.py, test_implementations.py, test_xml_processing.py, test_exact_behavior.py, test_complete_api.py, test_final_verification.py, test_backward_compat.py): 35 tests passed. Whereas Response A has passed 51 tests across all visitor-related test files, the test coverage includes: 1. Main Test Suite (tests/test_xsd_visitor.py) - 22 tests passed covering core visitor functionality and 2. Custom Test Files : 29 tests (test_visitor_functionality.py, test_refactor.py, test_complete_api.py, test_exact_behavior.py, test_xml_processing.py, test_implemented_methods.py, test_final_verification.py, test_backward_compat.py). Thus both the responses have adhered to prompt and fulfilled the prompt requirement to refactor visitor.py efficiently, Response B being slightly better due to it's stronger test coverage."
+    }
+  ]
+}

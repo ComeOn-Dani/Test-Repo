@@ -1,0 +1,119 @@
+{
+    "hfi_id": "02c40b9a-5580-4ac5-a7d7-41fddfc4193c",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "0cfc112b0f6264510d93583e4870c690df2c3d52",
+    "jira": "ANTHS-24310",
+    "root_gdrive": "https://drive.google.com/drive/folders/1mh9zZFijg6wBHtEvG6_LZvBBQgExNLX7?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/18I1ExC6y-wXB8CqnKKvJA6Zoa0pPQRZ4/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Implements pure, side-effect-free helpers with returned copies; centralizes annotation resolution exactly as requested; preserves exception types/messages with clear docstrings and strict type hints—review-ready.",
+        "cons": "Slightly heavier helper surface and test scaffolding; minor risk of over-engineering compared to a minimal change set."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/fastapi/typer",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor typer/utils.py without altering behavior or adding dependencies. Split get_params_from_function into focused helper functions for resolving signatures (including eval_str for Python <3.10), splitting and validating Annotated types, promoting defaults and default factories, adjusting OptionInfo parameter declarations, and assembling ParamMeta. Provide concise docstrings and precise type hints for each helper, and remove minor code duplication while preserving the public API and error messages.",
+            "response_time_seconds": 432,
+            "pdf_link": "https://drive.google.com/file/d/1d9oRT13JjDn3Cxf6May0bj3PMN_Je9FU/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1gk7WYbciQdkRtX-zN0wgeaWJ9zl9OWYV?usp=drive_linkk",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": -1,
+                "error_handling": 5,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 0,
+            "comment": "Model B is slightly better. Model A is worse. It redefines Typer exception classes (breaks exception identity/public API), adds noisy test/demo artifacts, and its verification compares against the original function rather than the refactor. While helper coverage is broad, eval_str handling for <3.10 and validation separation are incomplete, risking behavior drift.Model B has cleaner decomposition that maps to the requested helpers (signature resolution, Annotated split/validation, OptionInfo adjustment, default_factory promotion, ParamMeta assembly) with concise docstrings/type hints. Still mistakenly redefines exceptions and lacks a dedicated validator for all Annotated/default edge cases, and eval_str for <3.10 isn’t fully addressed."
+        },
+        {
+            "prompt": "Import the existing Typer error classes (do not redefine them), and add dedicated validators for: multiple Typer annotations, mixing Annotated with a default ParameterInfo, and specifying a default inside Annotated—preserving the exact error texts.",
+            "response_time_seconds": 368,
+            "pdf_link": "https://drive.google.com/file/d/1PS5lcyDLhWVn5xb72RzlMLWNRLnfoDQT/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1GqhWgO3bhq6Su5eZ4lc9Zqbhp1DhbjpE?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 0,
+            "comment": "Model B is slightly better. It focuses on dedicated validators and verifies exact error messages via tests, keeping the main function slimmer. However, it still doesn’t import the existing exceptions (type identity not preserved) and parks changes in a side module (utils_test.py) rather than the target file, so it’s incomplete with respect to the prompt.Model A is worse.It redefines the exception classes instead of importing them, breaking exception identity and violating the prompt. Mixes multiple variants (utils_refactored/utils_final/utils.py) and fallback redefinitions, increasing risk of drift. While it adds validators, the implementation is noisy and brittle."
+        },
+        {
+            "prompt": "Apply the refactor directly to typer/utils.py (not a side module): move your helpers there, wire them into get_params_from_function, and use the existing exception classes defined in utils.py—do not redefine—so raised types are typer.utils.* and messages remain exact.Remove utils_test.py, keep the public API and behavior unchanged, and verify via tests that both the exception type identity and error text match the original, with no new dependencies.",
+            "response_time_seconds": 375,
+            "pdf_link": "https://drive.google.com/file/d/1WJLYASeGHM-ZfyIHrrOYI3KEblU1S5OJ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1w9CX83WXsBHJhXouMxRSpUIYckMhle7R?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better than A. It applies the refactor directly to typer/utils.py, uses the existing typer.utils.* exception classes, and verifies helper integration plus exception identity/text (albeit via AST/static checks due to import friction). Closer to the prompt’s requirements and cleaner modularization, though runtime parity tests could be stronger.Model A is worse. It claims full compliance but ultimately copies a standalone utils_refactored.py back to utils.py, reintroducing locally defined exceptions and breaking exception type identity. Relies on simplified tests that no longer compare against the original implementation, so correctness isn’t convincingly demonstrated."
+        },
+        {
+            "prompt": "Preserve the current OptionInfo param_decls adjustment and default_factory promotion semantics. Remove minor duplication, keep the public API and runtime behavior unchanged, and provide concise docstrings with strict type hints for every helper. Do not introduce any new dependencies.",
+            "response_time_seconds": 232,
+            "pdf_link": "https://drive.google.com/file/d/135TV8TQrY9rp0Sjq-Da7n7asMbuk1y6V/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1g_d43ndm7DQTStBLwym1yVsjZWcm_TnR?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly better.It also preserves the exact semantics, factors out the same default-processing helper, and simplifies get_params_from_function with a dict-comprehension while maintaining API/behavior. AST- and source-level checks validate signatures, exceptions, and helpers; docstrings are explicitly concise and type hints strict, matching the prompt more tightly.Model A preserves OptionInfo param_decls adjustment and default_factory promotion, removes duplication via _process_parameter_info_default, and keeps the public API intact. Tests check error-text patterns, helper wiring, and no new deps. Docstrings and type hints are thorough but not ‘concise,’ skewing verbose."
+        },
+        {
+            "prompt": "Make all helpers pure and side-effect free. Centralize annotation resolution across Python versions: on Python 3.10 and above use inspect.signature(..., eval_str=True), and on earlier versions resolve string/forward references with get_type_hints(..., include_extras=True) using the correct globals/locals.",
+            "response_time_seconds": 297,
+            "pdf_link": "https://drive.google.com/file/d/1fu6EpmiNgCdYs6nZirr6AbQ9PYCkbjue/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1XGplwHMjWCnL_OtVH9h-EbKEaCkADXWd?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better than B . It implements pure, side-effect-free helpers by returning copies, and centralizes annotation resolution exactly as requested (eval_str on 3.10+, get_type_hints with include_extras and correct namespaces earlier). Maintains exception types/messages and integrates cleanly into get_params_from_function, with good docstrings and types—review-ready.Model B focuses on tests that assert purity/centralization patterns and mentions renaming helpers, but doesn’t clearly present the actual refactor. Centralization details are less concrete (e.g., locals handling), and evidence of code changes is weaker—looks more like validation scaffolding than a completed implementation."
+        }
+    ]
+}

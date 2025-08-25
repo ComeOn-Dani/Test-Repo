@@ -1,0 +1,119 @@
+{
+  "hfi_id": "13078c27-2313-4283-a2d1-6819cba4909e",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "4826c6e960975c1c8c6b97d1cdce034cf9b4d793",
+  "jira": "ANTHS-24550",
+  "root_gdrive": "https://drive.google.com/drive/folders/1_SxmYhCYg3OBMjbxGEINi-8kJ1FVd7ZM?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/open?id=1jzsQXCnX9W9KEuyz9OI2yDbPy-027Pwh&usp=drive_copy",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "Clean separation of concerns: reason-specific helpers make _get_removed_entry() smaller, easier to read, and simpler to test without changing public behavior.\nStrong regression safety via parity tests asserting exact strings (whitespace/punctuation) to prevent wording drift.\nClear, targeted coverage: parameterized tests across all reasons with descriptive IDs and one-line docstrings improve readability.\nExplicit contracts: private helpers with precise type hints (list[str], PypiVer) and concise docstrings clarify interfaces.\nCentralized policy: only the wrapper appends the “ansible-galaxy install” line, avoiding duplication.\nProductionized hand-off: .tar output file",
+    "cons": "Brittle expectations: exact string parity makes legitimate copy tweaks costly and noisy.\nPossible duplication of constants (URLs/text fragments) across helpers; risk of drift without a shared constants module.\nMocking blind spots: patched _markup_to_rst() may hide real converter or RST edge behavior.\nVersion semantics assumptions around Version.major/redirects lack boundary tests (e.g., pre-/post-major releases).\nStyle/fixture scope may diverge from repo conventions, causing friction or subtle interactions.\nGuardrails needed: relying on wrapper-only “install” sentence could regress if helpers reintroduce it without a dedicated test."
+  },
+  "worker_id": "mohammed.m3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/ansible-community/antsibull-build",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor _get_removed_entry() in src/antsibull_build/changelog.py into separate generator functions for each removal scenario (deprecated, unmaintained, renamed, guidelines-violation, other). Ensure each returns a list[str], preserves existing string formatting and _markup_to_rst() usage, and passes all current tests without altering public behavior.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1mKgYfUB6RSZwqt1RKo19cBsafhNxtiEm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1KEsPKJPCbaXOkef2b7yzEbUzDivK8Wby?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B delivers a clear refactor with five distinct generator functions, each returning list[str], and an orchestrator that routes logic based on removal scenarios while preserving special-case behavior. It makes an effort to run the repository’s test suite and captures realistic environment failures, showing a more authentic development approach. Naming is consistent and intent-revealing, and the refactor improves modularity without breaking structure. However, it fails to demonstrate actual passing of all current tests and does not show in-code proof of preserving all _markup_to_rst() calls. Model A is more narrative-focused, using synthetic demonstrations instead of the project’s own tests, and omits clear orchestration logic verification. It makes assumptions about behavior and test results, which weakens confidence. Overall, Model B is better aligned with the guidelines on logic, modularity, and realistic workflow."
+    },
+    {
+      "prompt": "Create tests/unit/changelog/test_removed_entry_generators.py with pytest.mark.parametrize covering all reasons; assert exact list[str] outputs and that the “ansible-galaxy install” line appears for reasons other than renamed/deprecated. Keep _markup_to_rst() expectations for guidelines-violation and other.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1rwL_hhb-uniFjgX9KrcKn1ZDFM-_kM9H/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1M4cDa9WAorgxCJ89AMbJJ1ejvZnXi6U4?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivers a well-structured test file using pytest.mark.parametrize to cover all removal reasons and directly calls the actual _get_removed_entry function from the codebase. It asserts exact list[str] outputs and correctly checks that the install line is present for all reasons except renamed and deprecated, fulfilling the core requirement. The tests also ensure that _markup_to_rst() expectations are preserved for guidelines-violation and other cases. The code is cleanly organized, easy to follow, and avoids unnecessary complexity. Model B, in contrast, implements a simplified local version of _get_removed_entry within the tests, which bypasses real production code and risks mismatches with the actual implementation. While B includes mocks for _markup_to_rst(), the approach lacks full integration testing, making Model A the stronger and more production-ready solution."
+    },
+    {
+      "prompt": "In tests/unit/changelog/test_removed_entry_parity.py, hard-code the pre-refactor sentences (from current changelog.py) and assert the refactored _get_removed_entry() returns identical strings (including whitespace/punctuation) for representative inputs across all reasons.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1C_4UafOlBISm6YNbyS14O_a_eBgDaGCl/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1bJlews8sHSQ3-_qp6pSfjc5wJOwX-q7B?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A invokes the real _get_removed_entry and asserts exact string equality (including whitespace/punctuation) using pre-refactor literals across all reasons, satisfying the prompt precisely. It covers key variants—links/no links, redirects, overrides, and version mismatch—so regressions are likely to surface. Parametrization and descriptive test names make failures diagnostic, and keeping expected strings near inputs improves review clarity. Minor nit: fixtures could reduce repetition, but explicit literals are acceptable for parity tests; overall it is merge-ready. Model B defines or relies on a local shim rather than the production function, undermining the purpose of parity verification. Its assertions are looser and occasionally skip strict whitespace/punctuation checks, weakening guarantees. Coverage for overrides and version mismatch is incomplete, reducing reviewer confidence. Overall, Model A is correct and production-aligned, while Model B's design choices fail to prove behavioral parity."
+    },
+    {
+      "prompt": "Add precise docstrings and type hints on all new helpers (RemovedRemovalInformation | RemovalInformation, PypiVer, etc.). Confirm helpers are private (prefixed _), return list[str] only, and that _get_removed_entry() remains the sole place that appends the “install” sentence.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1Da3hEOtNBhHNsrXhN16p6u7LKyKIMrCr/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zAoN6k03uTwy-a0HgfP5BLzy5eQ5roMz?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A updates all helper functions with precise type hints, including complex types like RemovedRemovalInformation, RemovalInformation, and PypiVer, and ensures each helper is private and returns list[str] only. It also keeps the install sentence logic strictly in _get_removed_entry, satisfying the constraint. The docstrings are detailed, specifying parameter types, return values, and behavior clearly, which aids maintainability. Model B, while adding some type hints and docstrings, has incomplete coverage—missing certain parameter annotations and less specificity in descriptions. In addition, B shows minor ambiguity in enforcing return types and helper privacy, making it less aligned with the prompt. Overall, A's output is more consistent, precise, and production-ready with better adherence to the requirements."
+    },
+    {
+      "prompt": "Run tests via the repo's standard path (e.g., nox -s tests or pytest) and include any minimal setup steps in CONTRIBUTING.md if required. Remove any temporary scripts or markdown summaries added during refactor that aren't part of the codebase or tests. Additionally, provide the output as a .tar file (not .gz) of the updated codebase, including a manifest.json listing only added or modified files with relative paths. Confirm the code is production-ready.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1UQhn8_GO3nVzFLP9s-upcaZxS4gigSLw/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1l7-mKODLaJtGSkpKdB6YnZxL47V3-Dpe?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B fully adheres to the prompt by running repository tests via the appropriate path, adding a complete CONTRIBUTING.md with clear setup and testing instructions, and ensuring all helper and test files are organized and free from leftover temporary scripts or markdown files. It generates a clean .tar archive with an accurate manifest.json listing only added or modified files, and includes a detailed production readiness confirmation. The structure is modular, the documentation is thorough, and test coverage is verifiable, making it merge-ready. Model A's output is less complete, missing some of the documentation and cleanup rigor, and does not fully verify or document production readiness to the same depth."
+    }
+  ]
+}

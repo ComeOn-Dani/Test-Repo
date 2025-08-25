@@ -1,0 +1,100 @@
+{
+  "hfi_id": "5248408b-39a5-4e17-9610-85dcf4ce87e9",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "a978ac490c4c3aff555e7453ad8e577b658f8864",
+  "jira": "ANTHS-25578",
+  "root_gdrive": "https://drive.google.com/drive/folders/1UvhyrKB80relmzkMBzF3JsDamfQR-9h1",
+  "final_codebase_link": "https://drive.google.com/file/d/1xqn6AwYonJxYrxy3KD1UTMMqDAaQiNq-/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "(1) The model kept security first. Every turn tightened keyword handling: special-character escaping was added early and later centralized in validateKeyword(), closing a real regex-injection hole and showing good threat awareness. (2) The model kept changes to controller, route, and a tiny util; no new dependencies or unrelated refactors slipped in, as requested. (3) The model took progressive code-health steps. It turned duplicated inline checks to a DRY helper, aligned error responses with the project’s res.error() convention, and cleaned temporary artifacts.",
+    "cons": "(1) Redundant validation path remains. The route calls validateKeyword() and then hands the raw keyword to the controller, which validates again, which is unnecessary work."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/drewthoennes/Bored-API",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Please implement a new GET endpoint /activity/random-by-keyword that accepts a query parameter keyword. It should return a single random activity whose activity string includes the keyword (case-insensitive). If no activity matches, return a 404 status with a proper error message. Follow the existing structure of the codebase and keep the implementation clean and idiomatic.",
+      "response_time_seconds": 218,
+      "pdf_link": "https://drive.google.com/open?id=1okhKGdClIL9pYztLdeyDTRo5-29IngeC&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1siczbmLuK0_so01uNHbfn2oee69NPCJI&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 2,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is slightly better than Answer A because it delivers the required behavior with tighter scope and cleaner, idiomatic Express code. It validates the keyword parameter thoroughly, returns conventional JSON error bodies with proper HTTP status codes, and avoids the risky res.status(...).error() chaining that might override status codes. Answer A introduces large, unrelated changes and mixes custom error helpers with explicit status codes, which could break consistency."
+    },
+    {
+      "prompt": "Let's refine the new '/api/activity/random-by-keyword' feature as below : Focus only on '~/src/backend/controllers/activities.js' file and '~/src/backend/routes/v1/activities.js' file. (1) Regex safety & fallback : In function 'findRandomActivityByKeyword' inside '~/src/backend/controllers/activities.js' file, escape all special regex characters in the user-supplied 'keyword' before building the 'RegExp'. Reject empty/whitespace - only strings at the controller level as an extra guard. (2) Consistent error handling : The project’s other routes use 'res.error(...)' for uniform JSON error envelopes. Refactor the new route in '~/src/backend/routes/v1/activities.js', to reuse that helper, while still setting the correct HTTP status. Remove the mixed 'res.status(...).json({ error, message })' blocks. Before providing output files, please make sure it doesn't include 'node_moduels' folder, as I don't need it.",
+      "response_time_seconds": 215,
+      "pdf_link": "https://drive.google.com/open?id=1pSOP1AmAZgp-ODozTlJcuSAKTTCO8t9L&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1TM7XIWbrnXqmravIwpqonR3jjVbQ7C7j&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models modified '~/src/backend/controllers/activities.js' file and '~/src/backend/routes/v1/activities.js' file but didn't provide them as downloadable output file."
+    },
+    {
+      "prompt": "You modified '~/src/backend/controllers/activities.js' file and '~/src/backend/routes/v1/activities.js' file but didn't provide them as output files. I think the reason is that they are not directly under '/tmp/outputs/' directory. Please move those two files in that directory and provide them to me as output files.",
+      "response_time_seconds": 114,
+      "pdf_link": "https://drive.google.com/open?id=1Z1pR4vSfoEXbVLqiqIP8WyM4DIn3mSeu&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1D47rFGXaZ6jOHGDRY6ydHLXEbqDiM7Do&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "The past turn refactor closes the regex-injection gap, aligns error handling with res.error(), and keeps changes tightly scoped, making it a solid follow-up."
+    },
+    {
+      "prompt": "Let's refine the implementation as below : (1) DRY keyword validation : Create a small helper function 'validateKeyword(keyword)' in a new file '~/src/backend/utils/validation.js', that trims the string, checks for non-empty content, and returns the escaped keyword (use the same escape logic you already wrote). Then, call this helper from both the route handler in '~/src/backend/routes/v1/activities.js' and the controller method 'findRandomActivityByKeyword' in '~/src/backend/controllers/activities.js', deleting the now-duplicate inline validation/escape code. (2) Remove the temporary artifacts (e.g., 'test-endpoint.js', 'test-commands.sh', 'validate-implementation.js', 'REFINEMENTS_SUMMARY.md', 'NEW_ENDPOINT_README.md' and 'IMPLEMENTATION_SUMMARY.md') Before providing output files, please make sure it doesn't include 'node_moduels' folder, as I don't need it.",
+      "response_time_seconds": 156,
+      "pdf_link": "https://drive.google.com/open?id=1d3MygizdSoU0Bn4TsZyDD-FIsX3lFaX_&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=17ju8LJucEew59mkeQYUwp9xjWZc4s_3b&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is slightly better than Answer A. While both introduce a shared validateKeyword helper and de-duplicate logic, Answer B's validation code is slightly cleaner and its documentation lives in an additive file rather than overwriting the root README, making it safer for merge while achieving the same functionality."
+    }
+  ]
+}

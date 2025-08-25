@@ -1,0 +1,119 @@
+{
+  "hfi_id": "c33c586d-cb38-46dc-9db4-82e8ab41c17c",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "2b735482f942cbd889f1d49f3ff892364d0519ac",
+  "jira": "ANTHS-25579",
+  "root_gdrive": "https://drive.google.com/drive/folders/1PzaUQXNS8z9LzRMv-LRMcVUE7l2UgKWp",
+  "final_codebase_link": "https://drive.google.com/file/d/1j2iC_mxj30fJ5sfWsn4x6AddGhBzLanT/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "(1) The model consistently paired code edits with thorough, self-updating tests and README amendments, so implementation, verification and docs stayed in sync. (2) Error reporting and observability kept improving (failed-check arrays, duration ms, single debug summary), indicating attentive focus on debuggability rather than merely passing green tests.",
+    "cons": "(1) It sometimes introduced unrequested structural tweaks (large README rewrites, server.application exposure) that drifted from the narrowly scoped asks, creating merge-noise and review overhead."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/Ealenn/Echo-Server",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Please add three endpoints to this codebase: /healthz, /readyz, and /metrics. For this, create a new router at '~/src/routes/health.js' for health endpoints and '~/src/routes/metrics.js' for metrics endpoint, and register them in '~/src/app.js' before the catch-all app.all('*', ...). Implement optional readiness checks using 'app.locals.readinessChecks' (array of functions returning 'boolean' or 'Promise<boolean>'), and support environment variables 'READINESS_CHECK_FILE' and 'READINESS_TIMEOUT_MS'. For metrics, implement a service at '~/src/services/metrics.js' that tracks request counts, response times, memory usage, uptime, and error counts. Expose this data via the /metrics endpoint. Add tests for these endpoints in '~/test/healthz.js' and '~/test/metrics.js', using supertest, to cover: (1) basic health success, (2) readiness with no checks (200), (3) readiness failing when 'READINESS_CHECK_FILE' points to a missing file (503), (4) readiness succeeding when the file exists, and (5) metrics endpoint returning the correct structure and data. Update '~/README.md' with a short k8s probe example, metrics monitoring example, and mention the new environment variables. Before providing output files, please make sure it doesn't include 'node_modules' folder, as I don't need it.",
+      "response_time_seconds": 316,
+      "pdf_link": "https://drive.google.com/open?id=1Mz9_ZH8sveKvHewUIJqsJ-6RtJKpQYn1&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1yvvzlfnyE4wmV1ARkiofDlPdijwmMmv7&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better as it aligns more closely with the request. It registers routes before the catch-all, implements asynchronous file checks, attaches a non-intrusive metrics middleware with res.on('finish'), and exposes the Express app cleanly for tests instead of reaching into private internals. Its metrics output is richer (path normalisation, percentile stats) and its tests cover more edge cases, while documentation is fuller."
+    },
+    {
+      "prompt": "Let's refine the implementation as below : Focus only on '~/src/routes/health.js' file and '~/src/services/metrics.js' file. (1) In '~/src/routes/health.js' file, change the fallback for 'READINESS_TIMEOUT_MS' to 500 ms (spec default). (2) In '~/src/routes/health.js' file, apply the timeout per individual readiness check, not once for the whole array. Wrap each check (including the optional file-existence check) in its own 'Promise.race'. (3) In '~/src/services/metrics.js' file, track response-time samples by time window : drop data older than 'METRICS_RETENTION_MINUTES' (default 60). Before providing output files, please make sure it doesn't include 'node_moduels' folder, as I don't need it.",
+      "response_time_seconds": 163,
+      "pdf_link": "https://drive.google.com/open?id=1U8SrQ16picJI0_sFEz3v94JH3kG3kwZc&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1s3GrOfXOzXkk_pein91IQwb_EAisqQlM&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better as it meets all three requested refinements, while staying closer to the earlier spec. It wraps the file check and each custom check in its own withTimeout, run sequentially (preserves the original 'ordered readiness checks' semantics). Answer B gives each check a timeout but runs them in parallel, so 'ordered' execution is lost. Also, Answer A returns a 'failedChecks' array with name + reason, aiding observability, while Answer B just returns 'not ready', making debugging harder."
+    },
+    {
+      "prompt": "Let's refine the implementation as below : In this turn, let's focus only on '~/src/routes/health.js' file. In '~/src/routes/health.js' file, collect 'duration' (ms) for every check (file check + each readinessChecks entry). Keep the 'checks' in the order they are declared, and keep the 500 ms per-check timeout. Emit one 'console.debug' line, summarizing the outcome ('ready / not_ready', 'totalDuration'). Before providing output files, please make sure it doesn't include 'node_moduels' folder, as I don't need it.",
+      "response_time_seconds": 162,
+      "pdf_link": "https://drive.google.com/open?id=1xv14oQiGPEPoOn4ojz3UAgW1UWx9PnJR&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1G3ejFz80_XklseS_kTMBmDsLlyfIylV_&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models modified '~/src/routes/health.js' file but didn't provide it as downloadable output file. "
+    },
+    {
+      "prompt": "You modified '~/src/routes/health.js' file but didn't provide it as output file. I think the reason is that it is not directly under '/tmp/outputs/' directory. Please move that files in that directory and provide it to me as output file.",
+      "response_time_seconds": 52,
+      "pdf_link": "https://drive.google.com/open?id=1gko3a5fnuF89TV1J1shmIGqiAdHdG2af&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1IIl5tcXgxv7YNwJ_vLdN8IPi0DZVEPnh&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "The past turn's updates cleanly adds per-check timing, ordered results, and a concise debug log without widening scope."
+    },
+    {
+      "prompt": "Remove the temporary artifacts (e.g., 'test_endpoints.sh', 'CHANGES_SUMMARY.md', 'REFINEMENT_SUMMARY.md', 'HEALTH_REFINEMENT_SUMMARY.md') from the current codebase to make it more production-ready.",
+      "response_time_seconds": 47,
+      "pdf_link": "https://drive.google.com/open?id=1y0kcf3EgA5BtUtI94xYDzhv0v4u1iW1j&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1pb6FOhT4t4BM4NhYesrYwVk76lZOBHHN&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models successfully removed temporary artifacts. No significant difference."
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "hfi_id": "fbd8f03e-03ab-42d1-91d2-c16652bc4b15",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "4f7f39fd296fb7d36d769ef971ddd00878103c02",
+  "jira": "ANTHS-24634",
+  "root_gdrive": "https://drive.google.com/drive/folders/1w9zror3uIdWTGAIw39_eIrkkElwj5Mzz?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1dCcOZAnHyVfQm9fq_Kanuc_Owk6KnB0Q/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "• Strong release communications pack: clear RELEASE_NOTES.md and CHANGELOG.md, plus a thorough RELEASE_CHECKLIST covering pre-release, RC, release-day, and post-release steps.\n• Practical stability guidance with a staged rollout plan (monitor → canary → progressive → full) and explicit rollback criteria.\n• STABILITY_TESTING.md proposes concrete gates (performance regression detector, concurrency/leak checks, coverage requirements) and explains how to evaluate them.\n• Naming and organization are clear; the materials are easy to navigate and action-oriented (checklists, step-by-step items, scenario examples).",
+    "cons": "• Artifacts live outside the repo tree (e.g., under /tmp/outputs) and aren’t wired into urllib3’s docs/CI (no Sphinx/towncrier fragments, no tox/nox/pytest jobs added).\n• Claims like “100% backward compatibility” and performance figures are asserted without repository-validated tests or benchmarks (no pytest output or CI logs shown).\n• CHANGELOG advertises new policy knobs (global/pool/request precedence) without corresponding diffs to src/urllib3/*, risking misleading release notes.\n• Stability gates are documented but not enforced—no CI config updates, thresholds, or automated checks to fail on regressions.\n• Monitoring/feature-flag/A/B examples are illustrative only; there’s no code or tests proving these paths in the library context.\n• No explicit migration/deprecation notes for edge cases or security considerations around user-supplied policy callables (e.g., untrusted code execution, thread safety)."
+  },
+  "worker_id": "peterson.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/urllib3/urllib3",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Extend the retry system in urllib3 to support user-defined custom retry policies, enabling advanced error recovery strategies beyond built-in defaults. Users should be able to inject policy logic to control retries based on response status, headers, request history, or custom business rules. Create a single abstraction for retry decisions and a default implementation that preserves current urllib3 Retry behavior. No call-site changes yet.",
+      "response_time_seconds": 580,
+      "pdf_link": "https://drive.google.com/file/d/1l4XL93bxFgHKxnzhLUpoCLwVOze0umR_/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_eP6l-cbilAa0Za-IWpDSJySzojk1SBs?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A provides the requested abstraction and a default policy preserving urllib3 Retry behavior, with tests; Model B lacks a default implementation and even an ABC interface, so it doesn't meet the requirements."
+    },
+    {
+      "prompt": "Let users provide custom retry logic via subclasses or simple callables; support custom backoff and selective retry.",
+      "response_time_seconds": 510,
+      "pdf_link": "https://drive.google.com/file/d/1tazDpGSzF2Da5pmP_nDlzQduSxH7Bw5_/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1TsvQzh2v75o-5t__9A1Uad_aQ1jjmjXF?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 5,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models demonstrate the requested shape (policy/callback-based retry with custom backoff and selective retry) but neither integrates with the actual urllib3 codepaths or repo test style, so neither is production-ready.\n\nModel A: Implements a policy abstraction (e.g., RetryPolicy/RetryDecision) and an EnhancedRetry shim, with demos that print 'All basic tests completed successfully'. However, artifacts (e.g., enhanced_retry.py, retry_policy.py) live outside src/urllib3/, rely on stubbed/mocked urllib3 symbols, and are not wired into connectionpool.urlopen() or util/retry.py. No evidence of running the repo’s pytest suite or adding tests under urllib3/test.\n\nModel B: Provides CustomRetry supporting subclass hooks and callables with example backoff and selective retry. The integration examples replace real urllib3 imports with a mocked PoolManager and stand-alone scripts/tests (e.g., custom_retry.py, test_custom_retry.py), again outside src/urllib3/. No modifications to connectionpool or util/retry, and no repo-style tests or passing pytest output.\n\nGiven the above, both fail the 'no call-site changes yet' but 'integrate with current Retry' requirement. Overall scoring reflects decent naming/docs but weak integration, error handling, and review readiness."
+    },
+    {
+      "prompt": "Use the policy abstraction during retries. Allow per-request policy, pool default, and global fallback—without regressing current behavior.",
+      "response_time_seconds": 502,
+      "pdf_link": "https://drive.google.com/file/d/1DWGhdk7TfBQ0eaEK_33_78JOCpzJSkfd/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/17bF1k7RmYbSA8Fl579H-OyyK19eCkCJj?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 6,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models claim a three-tier policy hierarchy (per-request → pool default → global) and say the policy is consulted during retries, but neither provides evidence of a working integration inside the real urllib3 package or its tests.\n\n• Claimed hierarchy and precedence: the transcript shows diagrams and API sketches for per-request, pool default, and global fallback policies (e.g., per-request retry_policy, pool-level pool_retry_policy, and global registries like set_global_retry_policy). Claimed integration points reference HTTPConnectionPool.urlopen() decision sites (errors, redirects, status, backoff), but these appear as documentation snippets rather than diffs/changes to src/urllib3/connectionpool.py. Evidence suggests a standalone implementation under /tmp/outputs (e.g., integrated_retry_system.py that aliases Retry = PolicyAwareRetry), with ad-hoc tests run via python test_integrated_retry.py—not the repo’s pytest suite—reporting basic passes. New call-site parameters (e.g., retry_policy on request, pool_retry_policy on pool constructors, and global registry setters) are shown in examples; this demonstrates the intended layering but not a zero-regression integration validated against urllib3’s own tests. Given the absence of concrete changes under src/urllib3/ and lack of repository-style test runs, neither output is merge-ready. Documentation quality is high, but correctness/integration remain unproven; therefore level_of_correctness=0 and review_readiness is low"
+    },
+    {
+      "prompt": "Make the feature easy to find and adopt with concise, real examples.",
+      "response_time_seconds": 382,
+      "pdf_link": "https://drive.google.com/file/d/1YFzUrdNxhs8PSRvDoLFwqhZXiDdHIph7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1S3g7VkrbHoVibARPazleMVT3KBxjRIHf?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 3,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": -1,
+        "documentation": 7,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models focused this turn on discoverability and adoption materials and produced substantial documentation with concise, real examples; however, they also introduced API usage that isn’t proven to exist in the actual urllib3 codebase and there’s no evidence these docs were integrated under the repo’s docs structure or validated by the project test suite.\n\nEvidence of strong docs & examples:\n• Model A-style deliverables: a quick-start, cookbook, API reference, migration guide, simplified README, feature announcement, visual guide, and ready-to-use policies are explicitly created and summarized, with a 30-second quick start and realistic examples (GitHub, Stripe, AWS, database, circuit breakers). \n• An adoption hub (INDEX.md) maps users to core files and scenario-based navigation (e.g., “I want custom retry logic” → Lambda Policies), improving discoverability. \n• Model B-style deliverables: a comprehensive Flexible Retry guide, README, examples, and tests with practical scenario outputs (subclassing, callable conditions, decorators; production usage patterns). \n\nProblems preventing a merge-ready verdict:\n• Unproven/likely non-existent APIs are showcased prominently (e.g., urllib3.set_global_retry_policy(RateLimitAwarePolicy()) one-liners). These appear in the docs but aren’t demonstrated as part of the real src/urllib3 package or backed by repository tests. \n• Artifacts and tests are created under /tmp/outputs with ad-hoc script runs (“All basic tests completed successfully!”) rather than pytest in the project tree; there’s no evidence of integration into docs/ or the official test suite. \n• The docs repeatedly promise zero breaking changes and immediate benefits, but given earlier turns did not wire the policy into connectionpool.urlopen()/util/retry.py, the examples are at risk of misleading users until the underlying code lands.\n\nScoring rationale:\n• Documentation (7): excellent breadth, structure, and example-driven guides (quick start, cookbook, visual diagrams, navigation). \n• Naming/Organization/Interface (5–6): clear file names (GETTING_STARTED, CHEAT_SHEET, INDEX), user journeys, and problem→solution mapping; good information architecture. \n• Code Logic (3) & Review Readiness (2): examples reference APIs that are not proven to exist in the codebase and are not validated by repo tests; integration location unspecified.\n\nVerdict: Both outputs are strong from a docs/adoption perspective but not production-ready given the inconsistencies between documentation claims and demonstrable code integration; therefore level_of_correctness=0."
+    },
+    {
+      "prompt": "Ensure maintainability, stability, and clear release comms.",
+      "response_time_seconds": 620,
+      "pdf_link": "https://drive.google.com/file/d/16Ux77MxWWxf0aa5ODsQmQReqs6itjcO1/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1CCPTq0xlgtkfHq7vYkGUZ5aXs7ylkEni?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 3,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 7,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models produced substantial maintainability/stability artifacts and release communications, but they remain mostly plan-level documents created outside the repo tree (e.g., under /tmp/outputs) and are not integrated with urllib3’s actual docs/test/CI processes. As a result, there’s a mismatch between the strong comms/stability story and verifiable changes in the codebase.\n\nEvidence of strong release comms & stability materials:\n• Creation of RELEASE_NOTES.md, CHANGELOG.md, and a detailed RELEASE_CHECKLIST that includes pre-release, RC, release-day, and post-release steps with rollback/success criteria. \n• Stability guidance: fail-safe defaults, bounded limits, thread-safe registry examples; plus a clear rollout strategy (monitor → canary → progressive → full). \n• STABILITY_TESTING.md with a PerformanceRegressionDetector and claims of CI quality gates, coverage, and leak/concurrency checks.\n• Release communications pack (internal/external comms, community programs, feedback surveys, long-term docs cadence). \n\nIssues preventing a merge-ready verdict:\n• Artifacts exist as standalone files (e.g., “File created successfully at: /tmp/outputs/CHANGELOG.md”) with no evidence of wiring into urllib3’s Sphinx docs, towncrier fragments, or CI (nox/pytest). \n• CHANGELOG claims specific API additions and policy precedence that are not shown as diffs to src/urllib3, risking misleading release notes (e.g., global/pool/request policy knobs). \n• Multiple places assert “100% backward compatibility” and performance/memory figures without repo-validated benchmarks or test runs. \n• Monitoring/feature-flag/A-B examples are illustrative but not integrated with code or tests. \n\nScoring rationale:\n• Documentation (7) and Naming/Organization (5-6) are strong: clear files (RELEASE_NOTES, STABILITY_TESTING, CHECKLIST) and structured guidance with concrete examples. \n• Code Logic (3) and Error Handling (3) are limited; the materials don’t demonstrate enforcement via tests/CI or towncrier fragments, and some claims exceed verified implementation.\n• Review Readiness (2): good plans and comms but insufficient repo-level integration, validation, and automated gates.\n\nVerdict: Both outputs are helpful for maintainability/stability planning and release comms, but without integration and validated test/CI signals, neither is production-ready; therefore level_of_correctness=0."
+    }
+  ]
+}

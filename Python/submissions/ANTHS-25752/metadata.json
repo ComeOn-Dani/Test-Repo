@@ -1,0 +1,100 @@
+{
+  "hfi_id": "1364ec9c-fe5b-4d45-b2fc-467528f58f9d",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "2616cf820c59a1a6d3cebd75344d0ce5c03e67cc",
+  "jira": "ANTHS-25752",
+  "root_gdrive": "https://drive.google.com/drive/folders/1Sk31CbfWUA06977vJJLrY7Jn14TRditA",
+  "final_codebase_link": "https://drive.google.com/file/d/1Ip6SxJWpusC2EYd1B6B05lxsg9zEHXv1/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "The model provides a robust batch CLI with --input, --output, --workers, and --combined options, along with strong validation and backward compatibility.It removes heavy dependencies like pandas by switching to Python's lightweight csv module, improving scalability.",
+    "cons": "The model may suffer from performance overhead since it calls fsync after every item instead of batching. Atomic rename logic could fail on Windows if the target file already exists. It lacks configurability for tuning fsync intervals or choosing alternative output formatting styles. Minor formatting inconsistencies, like extra blank lines or indentation variations, may reduce readability in diffs."
+  },
+  "worker_id": "mohammed.a3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/kumarkan/Food_Detection",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement batch inference in test.py and/or the main CLI: add --input accepting a single file, a directory of images (recursive), or a CSV with a column image_path, and --output for results. Add --workers for parallelism (use concurrent.futures.ProcessPoolExecutor with graceful error handling). For each image, produce the same detection JSON as current single-image mode; when --combined is passed, write one JSON array to the --output path. Validate inputs (missing files, empty dirs, bad CSV). Keep backward compatibility for current flags. Add unit tests for: directory with 3 images, bad path errors, and combined output mode. Update README with examples. No new heavy dependencies.",
+      "response_time_seconds": 544,
+      "pdf_link": "https://drive.google.com/file/d/1t3F7jf5osPahxHz7doLTaQ_WDitDLelP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1kLmTGTfwnceAPROYyfOYfhEHng1SYaj4?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation":  6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better as it delivers a complete batch CLI with --input/--output/--workers/--combined, robust validation, updated README examples, and a 20+ test suite that passes, while Model A adds batch_inference.py and README usage but shows less evidence of comprehensive tests/integration breadth."
+    },
+    {
+      "prompt": "Drop pandas in favor of Python's csv module and stream --combined JSON output instead of buffering, to satisfy “no heavy deps” and ensure large-batch scalability.",
+      "response_time_seconds": 478,
+      "pdf_link": "https://drive.google.com/file/d/1tWA5G489XFrpyJgQ3d8RR62ECT_vKW3A/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_cDK1IWiEFv5_CGUNicmlKcuX3r1wBXg?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 6,
+        "naming_clarity": 7,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation":  6,
+        "review_readiness": 6 
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better as it drops pandas for csv and adds verified streaming --combined output with explicit unit tests and a working demo, while Model A implements the same changes but relies on implicit tests and doesn't show a standalone streaming demo. "
+    },
+        {
+      "prompt": "Make --combined truly streaming: write to --output.part, emit [ … items with proper commas … ], fsync, then atomic-rename to the final file; include a test that simulates a mid-stream failure to confirm JSON remains valid or the .part file is safely discarded.",
+      "response_time_seconds": 624,
+      "pdf_link": "https://drive.google.com/file/d/1AJV9koRZRvp33nAJrVBZPfnjALB3hmWy/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1kMnZd5FVeW2LwrTy5sTPDOz93IWcj0hN?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation":  5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better as it implements an AtomicStreamingJSONWriter that writes to --output.part, fsyncs each write, and atomically renames on success with a failure test that removes the .part so no partial results are exposed, while Model A preserves a valid .part for recovery and only fsyncs periodically—leaving artifacts and shifting recovery to the operator."
+    },
+        {
+      "prompt": "Fix JSON array formatting for edge cases like empty or single-item outputs to guarantee valid JSON.",
+      "response_time_seconds": 788,
+      "pdf_link": "https://drive.google.com/file/d/1xxi4tSdEgYhoD2xg1y8-CMr8QyO8OYOw/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1cua-WRMm2f41oUxniHFhBmhv9hxXCjO6?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation":  5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better as it correctly fixes JSON array formatting for all edge cases (empty, single-item, multiple), ensuring no trailing commas and compact [] for empty arrays, with thorough unit tests proving validity. While Model A left risks of malformed JSON in empty or single-item cases and lacked comprehensive test coverage, reducing reliability."
+    }
+ ]
+}

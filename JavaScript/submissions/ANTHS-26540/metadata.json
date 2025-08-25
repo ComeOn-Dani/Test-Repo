@@ -1,0 +1,123 @@
+{
+    "hfi_id": "91677891-5933-4d52-b70e-0bc19e97357b",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "9d6201b8a3ea0b4ba673efcab5ac8aed435256e0",
+    "jira": "ANTHS-26540",
+    "root_gdrive": "https://drive.google.com/drive/folders/162M6eCD17QFAVit0alRhzBRlf8MI9gfg",
+    "final_codebase_link": "https://drive.google.com/file/d/1C8wyU1QEc_CEtDg042QYuYq0YM0x7O-T/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The model integrates the feature directly into the existing lib/virtualbox.js, which matches the instruction to extend that file rather than introduce a parallel module. It reuses the project’s existing logging and vboxmanage wrapper instead of inventing a new execution path. Another model has strong input validation (required fields, protocol limited to tcp|udp), producing clearer, earlier errors.",
+        "cons": "The model conflates the “Forwarding(N)” index with the NIC index when parsing showvminfo; this assumption is fragile and not explained. Another model creates a new top-level virtualbox.js instead of modifying the project’s lib/virtualbox.js, diverging from the explicit requirement and complicating merge and it overloads the name option for both VM name fallback and rule name."
+    },
+    "worker_id": "jeong.k@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/Node-Virtualization/node-virtualbox",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "The library exposes many VBoxManage operations (start/stop, snapshots, storage, guestproperty, extradata, etc.), but it does not provide an API for managing NAT port-forwarding rules. Add NAT port-forwarding management to the Virtualbox API: listPortForwarding, addPortForwarding, removePortForwarding, and upsertPortForwarding in lib/virtualbox.js. All new methods accept an options object and an optional Node-style callback(err, result). If no callback is passed, return a Promise, matching existing patterns in this file.",
+            "response_time_seconds": 2326,
+            "pdf_link": "https://drive.google.com/file/d/1FV28napj299tURWIc7O3jzi0hq8Q_4-l/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1LgxYLWMakyBDiPQNUOplapisoV37myLf?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  4,
+                "naming_clarity":  5,
+                "organization_modularity":  3,
+                "interface_design":  6,
+                "error_handling":  5,
+                "documentation":  6,
+                "review_readiness":  1
+            },
+            "level_of_correctness": 2,
+            "comment": "Response A stays tightly aligned to the request (adds the feature directly in lib/virtualbox.js, mirrors existing patterns, and keeps scope focused). Response B’s feature set is solid, but it forks a whole new top-level file and spreads changes across many extra artifacts, which is less aligned with adding these methods in this file."
+        },
+        {
+            "prompt": "Re-verify how showvminfo --machinereadable exposes NAT rules. The Forwarding(<n>) index often refers to a rule index, not the NIC. Make sure rules are correctly associated with the selected adapter and only when that adapter is actually in NAT mode.",
+            "response_time_seconds": 254,
+            "pdf_link": "https://drive.google.com/file/d/1zSMdyutryZRNshxQTOn5HwblOOSpv7Iq/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1PPfXZtWAidLk3yjCvxBztJtkgaCXz9bg?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic":  2,
+                "naming_clarity":  5,
+                "organization_modularity":  6,
+                "interface_design":  2,
+                "error_handling":  4,
+                "documentation":  6,
+                "review_readiness":  6
+            },
+            "level_of_correctness": 2,
+             "comment": "Response B verifies adapter mode across list/add/remove, documents multi-NAT behavior, and supplies tests + examples. Response A is cautious but less complete and somewhat inconsistent across methods. "
+        },
+        {
+            "prompt": "Show how the parser handles tricky rule names (commas, quotes, spaces). If unsupported, add a clear input validation guard that rejects such names and show the exact message—do not change the public API.",
+            "response_time_seconds": 399,
+            "pdf_link": "https://drive.google.com/file/d/1u1Q-1RG3CooCbOjO3U2EJFFge2fjbKrF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Xkp_qWZ9409zt-4te-RkHrWR1gymiBkD?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  1,
+                "naming_clarity":  2,
+                "organization_modularity":  3,
+                "interface_design":  3,
+                "error_handling":  5,
+                "documentation":  3,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A models the real VirtualBox output and demonstrates parsing vs. validation more faithfully. Response B’s parsing demo splits on commas without quotes and has policy/docs inconsistencies (e.g., says spaces are rejected but code allows them). "
+        },
+        {
+            "prompt": "Please include a table-driven test matrix (input → valid?/error substring) that runs without VirtualBox installed and does not call any private APIs.",
+            "response_time_seconds": 245,
+            "pdf_link": "https://drive.google.com/file/d/1LLiR0F7-tjhc_sJUw5pNxt_r7YeQIXVc/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1X_Uxo3YAdt0reKVU4zjN1tabRRdBi7Ad?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  1,
+                "naming_clarity":  2,
+                "organization_modularity":  2,
+                "interface_design":  2,
+                "error_handling":  2,
+                "documentation":  2,
+                "review_readiness":  1
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A exercises the real module’s public API by mocking vboxmanage. Response B tests against a home-rolled mock object (not the real module), then also calls a private helper in the “reference” section. Also, response A’s matrix ultimately validates behavior through the real public entry point and fixes mismatches to actual messages."
+        },
+        {
+            "prompt": "Now, build the codes including all the changes. Confirm if it builds successfully or not.",
+            "response_time_seconds": 422,
+            "pdf_link": "https://drive.google.com/file/d/1TAPYSIQqYXKaMH4YWYkcM6re3k5d1gBG/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1aa6wsnmRc-5h_tPWQUyTinpTwWXw4s7_?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  3,
+                "code_logic":  6,
+                "naming_clarity":  5,
+                "organization_modularity":  6,
+                "interface_design":  6,
+                "error_handling":  6,
+                "documentation":  5,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+            "comment": "Response A more directly proves “it builds” in the repo’s own workflow: it runs npm install, fixes ESLint violations in lib/virtualbox.js, re-runs npm run lint to green, and executes Jest (with a clear PASS summary). Response B compiles and runs an extensive custom validation suite, but doesn't get the project ESLint to run (attempted with an inline config that crashed) and its Jest run doesn’t show a final pass/fail summary."
+        }
+        
+    ]
+}
+
+
+

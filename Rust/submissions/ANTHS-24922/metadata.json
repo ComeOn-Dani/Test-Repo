@@ -1,0 +1,81 @@
+{
+  "hfi_id": "f4edad2b-a84e-422e-8040-c0cb47ff21ab",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "cd972977e7a8234e62c7ba8bd4d4ec1da208e576",
+  "jira": "ANTHS-24922",
+  "root_gdrive": "https://drive.google.com/drive/folders/1VrLJr4epxIEstMHof7mhMIkAjigcA7Md?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1_xXic2Abxt0qfskItDvzt_SPiRALBnto/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Meets the functional requirements: builder/config (WakerConfig), optional callback, callback-first then inner wake, and default path identical to original behavior.\nPreserves performance in the no-callback path with #[inline], branch-friendly Option checks, and zero allocations unless a callback is supplied.\nThread-safe design (Arc<dyn Fn() + Send + Sync>) enables sharing across threads; API remains backward compatible (Waker::new() still works).\nClear, idiomatic Rust implementation with focused module, good trait bounds, and straightforward ownership.\nSolid documentation and examples (basic usage + perf example), plus tests covering default behavior, callback invocation, cloning, and multi-wake scenarios.\nRespects feature flags and keeps examples aligned with os-poll, reducing surprise for downstream users.",
+    "cons": "Deviates from the prompt’s “CustomWaker wrapper” suggestion by integrating directly into Waker (cleaner, but not spec-accurate).\nPerformance assurance is qualitative; no checked-in, reproducible microbenchmark numbers or CI perf gate to prove “no regression.”\nCallback type is Fn() only—no state mutation (FnMut), no params, and no async pathway—limits advanced integrations.\nInvoking the callback inline inside wake() can increase tail latency and risks reentrancy/deadlock if user code blocks.\nError handling for user callbacks is nonexistent by design; failures can be silent and hard to debug in production.\nGit history is noted as a single commit; the prompt asked for logical commit points, so the granularity may be insufficient for review.”"
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/tokio-rs/mio.git",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement the feature as definedBackground\nMio exposes a basic Waker for waking a Poll. Enabling users to inject custom behavior when the waker is triggered allows tighter integration with async runtimes and embedded environments (e.g., custom polling intervals or external triggers).\nRequirements\nExpose a builder/config option (e.g., WakerConfig::custom(...)) that enables user-supplied behavior.\nAccept a callback/closure invoked whenever the waker is woken.\nInternally wrap mio::Waker; intercept wake() to invoke the user callback and then perform the normal Poll wake.\nProvide default behavior identical to the existing Waker when no custom callback is provided.\nEnsure no measurable performance regression in the default (no-callback) path.\nTechnical Considerations\nRepresent the callback via generics or a trait object, e.g., Option<Arc<dyn Fn() + Send + Sync>> (prefer Arc if the waker is clonable).\nStore the optional callback in WakerConfig with Default = None.\nImplement a CustomWaker wrapper that contains the inner mio::Waker plus the optional callback; wake() first invokes the callback (if present), then calls the inner wake().\nMaintain thread-safety: any stored callback must be Send + Sync if the waker is shared across threads.\nAvoid overhead on the critical path when no callback is provided (branch-friendly checks, #[inline], and avoiding extra allocations in the default path).\nImplement only this feature as specified above.After making changes, provide a downloadable .tar archive containing all new modifications, ensuring the /target directory is deleted to keep the archive size manageable. Do not delete the .git directory.\nCommit changes at logical points for clear and traceable version history.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1h5QH9urZ-FWTbP9kxJs8TZV3QhFAO5dF/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1-tvnN1jJj1FHrNhsJOD77nZUKOQVTCQK",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A clearly stands out as the better choice because it delivers the custom-waker feature with a single cohesive module, a zero-cost default path, and branch-predictable hot routes, ensuring no measurable performance penalty when no callback is used. Its builder-style API is both intuitive and backward compatible, letting users opt in without breaking existing code. With about 23% fewer lines, it reduces complexity, improves maintainability, and minimizes the risk of bugs. The straightforward memory layout and ownership model avoid unnecessary indirection, preserving cache locality and keeping performance predictable. In contrast, Model B splits the logic across three files, introduces enum dispatch with a match in the hot path, and adds abstraction layers that do not bring proportional benefits. This extra complexity increases the mental load for maintainers, makes debugging harder, and risks subtle regressions under load. Overall, Model A’s simplicity, cleaner ergonomics, and focus on performance make it the more robust, maintainable, and production-ready solution."
+    },
+    {
+      "prompt": "there are some error with the code in files like examples\\custom_waker_perf.rs and  examples\\custom_waker.rs please remove the error run cargo build and test and make sure no error is there and the code is working perfectly\nerror[E0599]: no function or associated item named `new` found for struct `mio::Poll` in the current scope\n--> examples\\custom_waker.rs:22:26\n|\n22 | let mut poll = Poll::new()?;\n| ^^^ function or associated item not found in `mio::Poll`\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `mio` (example \"custom_waker\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nerror[E0412]: cannot find type `Token` in this scope\n--> examples\\custom_waker_perf.rs:11:19\n|\n11 | const WAKE_TOKEN: Token = Token(1000);\n| ^^^^^ not found in this scope\n|\nhelp: consider importing this struct\n|\n6 + use mio::Token;\n|\n\nerror[E0425]: cannot find function, tuple struct or tuple variant `Token` in this scope\n--> examples\\custom_waker_perf.rs:11:27\n|\n11 | const WAKE_TOKEN: Token = Token(1000);\n| ^^^^^ not found in this scope\n|\nhelp: consider importing this tuple struct\n|\n6 + use mio::Token;\n|\n\nSome errors have detailed explanations: E0412, E0425.\nFor more information about an error, try `rustc --explain E0412`.\nerror: could not compile `mio` (example \"custom_waker_perf\") due to 2 previous errors\nAfter making changes, provide a downloadable .tar archive containing all new modifications, ensuring the /target directory is deleted to keep the archive size manageable. Do not delete the .git directory.\nCommit changes at logical points for clear and traceable version history.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1Hx3xFjhWDAl1K0VBUWnPROWlENVAfTbr/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1J_99e12iEmj-PKo7BqrACMbTdnLvGvfz",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 1,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A resolved the Poll::new() and Token errors by adding precise feature gates, restructuring constants and imports within those guards, providing fallbacks for unsupported configurations, and thoroughly validating the fixes across multiple build modes, tests, examples, and performance benchmarks to ensure zero regression. Model B also fixed the errors by applying feature gates and moving imports, focusing mainly on restructuring the examples to compile with all-features, but without the same depth of multi-configuration testing or performance validation. While both eliminate the compilation issues, Model A’s comprehensive verification, runtime checks, and benchmark assurance make it more robust and production-ready than Model B’s narrower fix scope."
+    },
+    {
+      "prompt": "stag and commit all the changes in the code and return me the final codebase do not include the target directory.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1kuVB5lzqZ1wGSOwlrr1jOTcrdDY5Xr3k/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1Hl7OUgj-_xMXeJ1fNqywFZ1aTB7vQnWR",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better. It not only says everything is staged and committed, but also includes a clear verification section (builds, tests, examples, perf) and emphasizes a clean git history with logical commits and /target excluded—exactly matching your prompt. Model B is fine, but it’s lighter on validation details and reads more like a generic handoff. If you’re handing this to a reviewer or upstream, Model A’s thoroughness makes it more trustworthy and audit-friendly."
+    }
+  ]
+}

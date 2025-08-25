@@ -1,0 +1,100 @@
+{
+  "hfi_id": "c14aba56-3a8b-4280-9200-8f282fdd804e",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "6e5fa16f94d0bf12ef416797cd2455dc5bfc1159",
+  "jira": "ANTHS-26355",
+  "root_gdrive": "https://drive.google.com/drive/folders/1cFlcJty5tcm-Z_WJMqmcMFhAa7Z_DL5h?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/12RIeY4caqr4oFNlx_Hoa6HuChfQFyshj/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Across multiple turns, the model showed strong engineering discipline and iterative improvement: it introduced first-class timeout error types (SendTimeout<T>, RecvTimeout) with ergonomic helpers and ownership-safe semantics; fixed TOCTOU by enforcing the closed → timeout → wait ordering pre- and post-wake under lock; added a three-phase backoff in signal.rs::wait_timeout (spins → yields → park_timeout(remaining) with saturating_duration_since) to preserve fairness and scale under load; and wrapped MaybeUninit<T> with a focused RAII guard (SendGuard/disarm/take) to prevent leaks/double-drops on early returns. The conversation flow was productive: you requested specific patches (error precedence, spurious wakeups, RAII guard, backoff loop), and the model adapted each time while keeping changes localized to the deadline paths, maintaining O(1) fast paths, and documenting examples/tests to validate behavior.",
+    "cons": "There were a few rough edges in both performance and process: earlier drafts risked a spurious-wakeup ⇒ timeout misclassification and a brief race in send_deadline due to deadline checks outside the lock; the RAII guard initially used Option<MaybeUninit<_>>/tuple-like returns in one variant, which could blur pointer provenance versus the clearer ManuallyDrop fence; and some spin/yield budgets (e.g., 32/64) were CPU-heavier than necessary before the later tuning (8/32). The model was also verbose—several long summaries repeated points (deadline rechecks, Instant::now() caching) and occasionally promised build/test runs and tarballs that couldn’t be verified in-chat. Finally, API hygiene nitpicks (e.g., #[must_use] on results, naming of backoff constants, clarifying wait result semantics vs. bool) surfaced late, indicating that while correctness converged, polish and concision lagged behind."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/fereidani/kanal.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add synchronous deadline-based send/receive\nBackground:\nCurrently, sync APIs only offer blocking (recv(), send()) and nonblocking (try_recv(), try_send()). In many workloads (e.g., real-time systems, servers), bounded waits with deadlines are critical: users want to block until a certain time but not indefinitely.\nRequirements:\nAdd Receiver::recv_deadline(deadline: Instant) -> Result<T, RecvTimeout> and Sender::send_deadline(msg, deadline: Instant) -> Result<(), SendTimeout<T>>.\nIf message transfer completes before deadline, return normally.\nIf deadline elapses, return an appropriate timeout error variant.\nIf channel is closed during wait, return Err(Closed).\nScope:\nOnly sync APIs (Receiver, Sender). Async deadline support is out of scope.\nTechnical Considerations:\nIntegrate with Signal + parking system to implement deadline waits without busy-looping.\nUse backoff.rs for fairness, ensuring progressive sleep strategies scale under load.\nEnsure monotonic clock usage with Instant (avoid SystemTime).\nErrors should mirror existing error types with new timeout variants.\nDeliverables:\nNew methods with docs, error types (RecvTimeout, SendTimeout) in error.rs.\nExample in README showing recv_deadline.\nafter making the changes give me the final codebase as a tar file with target directory in it.keep committing the changes.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1dXjcdoz61AtqelzSGB4PEJ0ZfhPOoEvw/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1APkNoIwb-4CKbo9E2tAcmUmA2Jd5tBOX",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 0,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A. It cleanly matches the spec with first-class error types—SendTimeout<T> (retaining ownership of the unsent value) and RecvTimeout—plus ergonomic helpers like into_inner(), is_timeout(), and is_closed(), making downstream handling straightforward and idiomatic. A also gets the timing logic right by checking the deadline before waiting and using Instant consistently, while keeping the PHF-style simplicity (no unnecessary option wrappers) and integrating with the existing signal/parking + backoff paths. Critically, A maintains O(1) happy paths, uses >= for edge-safe deadline comparison, and provides complete tests (including past deadlines and bounded(0) channels) with no ignored cases. Documentation aligns with behavior and examples match outcomes. By contrast, Model B devolves to tuple type aliases ((T, SendErrorTimeout)), which hurts ergonomics and violates the “new error types” requirement; it also uses a brittle > comparison, introduces an extra send_option_deadline helper that complicates control flow, ships an ignored test, and admits a bug for bounded(0) recv_deadline. Net: A is more correct, safer, better designed, and production-ready."
+    },
+    {
+      "prompt": "In lib.rs, update both Sender::send_deadline and Receiver::recv_deadline to eliminate the TOCTOU race and fix error precedence. After acquiring the internal lock and before any blocking call, first check the ‘closed’ condition and return Closed if true; then re-check Instant::now() >= deadline and return Timeout if elapsed; only then proceed to wait. Repeat this closed/timeout re-check immediately after each wake before attempting the transfer. Keep this logic localized to the existing deadline branches without altering non-deadline paths.Make code changes with clear commits, then create a .tar archive of the repo. Remove /target before archiving, but keep .git.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1toKvARbvANcbNGdfDK7iXnM6eawRgo5Z/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1aur9A6SGAyWA58jOU_uMK9EtyCZIepCm",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B. It tracks your spec more precisely by enforcing the closed → timeout → wait order both before blocking and immediately after every wake, and it calls out handling of spurious wakeups and cancellation races—which matter for eliminating TOCTOU windows. B also spells out closed detection on both ends (e.g., sender/receiver counts) and keeps the logic strictly localized to the deadline branches, preserving non-deadline code paths. Model A hits the main goals (closed precedence over timeout, pre/post-wait rechecks) and adds tests, but it’s lighter on the nuanced concurrency bits; it doesn’t explicitly mention spurious wakeups or multi-side closed checks, which are easy places for subtle bugs to hide. Both say they fixed precedence and rechecks, but B’s checklist-style sequencing (recheck after fast path, pre-wait deadline check, post-wake closed→timeout re-evaluation) better matches the canonical blocking pattern with a held lock and ensures deterministic outcomes in edge cases."
+    },
+    {
+      "prompt": "In lib.rs around lines 960–988, wrap the MaybeUninit<T> usage in a small RAII drop guard that owns the value until the send/receive is definitively committed. The guard should safely drop or return the inner T on all early-return paths (including error/timeouts) and be explicitly forget/disarmed once the handoff to the channel occurs. This ensures no leaks or double-drops even if a branch returns early.do cargo test and cargo build to keep everything fine and create   .tar archive of the repo. Remove /target before archiving, but keep .git.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1GJNcacweG0PabQ0qCHklp-SmHKo9ymog/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1LtXwMwDIlEtYRHxk0yFmsebIPfHc0v8B",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivers a tighter, more idiomatic RAII pattern for guarding MaybeUninit<T> during deadline sends/receives: it wraps the payload with ManuallyDrop and an explicit needs_drop bit, exposes a safe as_mut_ptr() for handing the pointer to the wait/signal path, and provides take()/disarm() so ownership is unambiguous—no leaks or double-drops even on early returns (timeout/closed) or spurious wakeups. It also states the guard is used in both send_deadline and recv_deadline, keeping the change localized to deadline branches as required. Model B’s Option<MaybeUninit<T>> guard is simpler and workable, but it glosses over pointer provenance and doesn’t mention the receive path; relying on Option to represent ownership is fine, yet it’s easier to accidentally trigger a drop of an uninitialized value without the explicit ManuallyDrop fence. Both models add take()/defuse-like methods and tests, but A’s design better matches unsafe code conventions around MaybeUninit, clarifies who owns/drops T at each step, and integrates cleanly with the existing signaling code—making it the safer, more maintainable choice."
+    },
+    {
+      "prompt": "In signal.rs::wait_timeout, replace the single park_timeout with a backoff loop: start with brief spins, then yields, and finally park_timeout using the remaining time to deadline. Compute remaining as let now = Instant::now(); if now >= deadline { return TimedOut } else { let rem = deadline.saturating_duration_since(now); } to avoid overflow/underflow. Ensure the loop rechecks readiness and deadline after each step, preserving fairness and scaling under load as required.do cargo test and cargo build to keep everything fine and create   .tar archive of the repo. Remove /target before archiving, but keep .git and stag and commit all the changes made as well",
+      "response_time_seconds": 2700,
+      "pdf_link": "https://drive.google.com/file/d/12o5TOLQFZC6y2Umov_1iX7WyoNapes-0/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1328Ukhm7YhcyUF1SC1D0bJAGxyNnJsVX",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B. It mirrors your spec most closely by implementing a three-phase backoff (short spins → yields → park_timeout), computing the remaining time with deadline.saturating_duration_since(Instant::now()), and rechecking both readiness and deadline after every step, which preserves fairness and scales under load. B also calls out correctness details like pre- and post-phase deadline checks and proper memory ordering, and uses modest spin/yield budgets (8/32) that reduce CPU burn before parking with the remaining timeout. Model A also replaces the single park_timeout and does safe time math, but its heavier budgets (32 spins/64 yields) are more CPU-hungry, and it leans on “backoff module” patterns without explicitly noting per-step rechecks or memory-ordering concerns. Both claim tests/builds pass and provide a clean tarball with changes committed, but B’s checklist-style sequencing (closed-form remaining timeout, phase gates, immediate returns on deadline) is clearer and closer to the canonical wait loop you asked for, making it the safer and more efficient choice under contention."
+    }
+  ]
+}

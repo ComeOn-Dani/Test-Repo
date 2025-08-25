@@ -1,0 +1,100 @@
+{
+  "hfi_id": "5c24fcf8-15e4-4873-a569-976b049274dc",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "d1a456dd365603bbcb4b5b4ec2c29e6096b82f59",
+  "jira": "ANTHS-26536",
+  "root_gdrive": "https://drive.google.com/drive/folders/10uHwmn2Aso4pZXjuUmHDmeZaSFssrjBz?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1HLm8YUsWOx01FJUvTFAUFUiIVDgDmvru/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Model added error_recovery and error_sync to the Lark constructor in lark.py with defaults that keep current behavior unchanged.\n\nModel instrumented LALR in lalr_parser.py to recover by skipping to a sync token or reducing via an error production and to attach diagnostics with location, expected set, skipped span, and chosen sync to the result or exception.\n\nModel extended exceptions in exceptions.py so verbose recovery data is carried in a structured way and str remains a stable one line summary.\n\nModel updated standalone.py so generated parsers honor error_recovery and produce the same diagnostics as the runtime parser.\n\nModel completed production hardening by bounding recovery attempts, making diagnostics deterministic, and verifying CLI and standalone parity; it removed unused Recovery nodes to avoid tree churn while preserving identical trees for valid inputs.\n\nModel shipped a ready to test tar that contains only repo files and includes BUILD_AND_RUN.md, README.rst, and CHANGELOG.rst; tests run on extraction and valid input output is byte for byte identical with error_recovery set to false.\n\nModel added focused tests in test_error_recovery_lalr.py, test_error_recovery_disabled.py, test_unreachable_sync_window.py, and test_standalone_parity.py and included simple demos to show recovery continuing to end of file with diagnostics.",
+    "cons": "Model should ensure Recovery node handling is either fully implemented with clear rules or fully removed from docs to avoid confusion; reflect the final choice in lalr_parser.py and exceptions.py and list it in CHANGELOG.rst.\n\nModel needs a small benchmark that proves near zero overhead when error_recovery is false and that recovery cost is bounded; include results in README.rst or SUMMARY.txt.\n\nModel should add negative tests for empty or ambiguous error_sync, multiple errors in one input, and sync sets that do not include end of file; extend test coverage in test_error_recovery_edges.py.\n\nModel should finalize naming and logging to match project style and remove any redundant comments or prints in lark.py, lalr_parser.py, exceptions.py, and standalone.py.\n\nModel should document platform notes for standalone generation and any limits of recovery, and confirm the tar excludes caches or nested archives; keep the file list in BUILD_AND_RUN.md and CHANGELOG.rst in sync with the modified files."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/lark-parser/lark",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement opt in error recovery for the LALR parser without changing defaults. Add two Lark options in lark lark.py error recovery bool default false and error sync optional iterable of token names. When enabled, update lark parsers lalr parser.py to on UnexpectedInput skip tokens until a sync in error sync or reduce via an error production, record diagnostics location expected skipped span chosen sync and attach them to the result or exception, and insert Recovery nodes in the tree for recovered regions. Keep Earley and CYK unchanged and update tools standalone.py so recovery works in generated parsers. Acceptance valid inputs produce identical trees as today, recovery on malformed inputs continues to end of file with diagnostics, and if resync fails within a bounded window raise UnexpectedInput with collected diagnostics.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/10bPpEnSaI-eID0rmJGZxIKbWxYeonk_O/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zfmukzUJzE5C3pXFnk_E3y_wbygebYSa?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A did the heavy engineering: it proposes a versioned cache format, atomic writes, cross-platform file locking, and graceful degradation while keeping the public API unchanged and naming/logging aligned with Lark conventions.\nModel B delivered more artifacts and proof: runnable demos with measured speedups and identical outputs, plus a user-facing README, but it’s inconsistent about concurrency—one place claims thread-safe file locking, another says “no file locking needed.”\nThe better model is A overall: its design is more cohesive and safer for merge (clear versioning, atomicity, and locking) but should land with the benchmark evidence, negative tests, and small doc clarifications. Model B is close, but must reconcile its locking story and keep docs consistent before approval."
+    },
+    {
+      "prompt": "Keep the cache feature and API exactly as implemented. Provide the missing proof and polish: a small benchmark suite showing cold vs warm startup (LALR and Earley) with identical parse trees; concise user docs for cache, cache_dir, cache_key and platform paths including Windows permission notes; and negative tests for read-only cache_dir, partial or corrupt files, Python or Lark version bumps, crash mid-write, stale locks, and concurrent writers.\n",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/10Or6nIx-JjpsWQEcViWvdnP_u4X02oVF/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xVq16iCacHoOcuexSojVY57Q0yEru6et?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A implements opt-in LALR error recovery end to end: it adds the error_recovery and error_sync options, demonstrates recovery on invalid characters and missing semicolons while keeping valid parses identical, documents bounded recovery behavior, updates the standalone generator, and attaches structured diagnostics; one deliberately failing malformed if case shows the recovery limits are correctly bounded. Where it falls short is mostly polish and scope: Recovery node insertion is prepared but not actually used, Earley remains out of scope, and diagnostics wiring needed a follow-up to attach consistently to results. Model B, by contrast, leans more on packaging, environment steps, and artifact listings rather than extending recovery beyond what A delivered. Overall, Model A is better for mergeability; to finish, it should either complete the Recovery node insertion (or drop it from docs), ensure diagnostics are attached uniformly, and include a small overhead benchmark to prove negligible cost when disabled."
+    },
+    {
+      "prompt": "Keep the existing API exactly as is error_recovery, error_sync and do a production-readiness cleanup only. Finalize Recovery node handling or remove it, ensure diagnostics are always attached and deterministic, enforce a bounded recovery window that raises UnexpectedInput when no sync is reachable, and verify standalone parity with a small benchmark showing near-zero overhead when disabled. Tighten tests only for negative paths ambiguous or empty error_sync, multi-error inputs, unreachable sync window, and valid-input unchanged; also clean up naming, logging, and any dead code or prints.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/150jot1DhirWHJgrTEGbAzaZARZXicMCG/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1FYlUuy1D-XyP8g-5bpFJiE5KSOhOaZB4?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A laid the groundwork for opt-in error recovery, defining error_recovery and error_sync, capturing rich RecoveryDiagnostic details, and proving basic behavior unchanged when disabled. It also exercised the standalone generator and even caught a real CLI flag mismatch (--error-recovery vs --error_recovery) and fixed its tests accordingly.\nModel B drove the feature to production readiness: finalized removal of unused Recovery nodes, enforced a bounded 50-attempt window, made diagnostics deterministic, verified standalone parity and CLI options, and documented the system with final deliverables and results where all tests pass and performance overhead is reasonable.\nThe better model is Model B for mergeability, because it closes the loop with bounded behavior, deterministic diagnostics, parity, and a complete test and doc set. "
+    },
+    {
+      "prompt": "Package the current implementation exactly as-is into a single .tar of repo files only, with BUILD_AND_RUN.md. On extract, tests must pass and valid-input behavior must be byte-for-byte identical with error_recovery=False; include concise README/CHANGES summarizing the feature and CLI options, and verify standalone parser parity.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1eHFKn1jMhpzJvsDhGJxJoBZ294kALy7z/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Y5Z6aeh7d_RGpr72TMpy9SeKBGlAJfDj?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A: Clearer organization and cleaner interface design; scopes the feature well and outlines architecture, but stays high-level with thin, non-actionable edge-case coverage and no concrete tests, so review-readiness is limited.\n Model B: More end-to-end and practical; includes wiring and usage details that make it easier to run and verify, with some basic error handling, but shows uneven naming, a few redundant comments, and lacks explicit negative/back-compat tests.\nBetter overall: Model B, because it feels closer to mergeable in practice."
+    }
+  ]
+}
