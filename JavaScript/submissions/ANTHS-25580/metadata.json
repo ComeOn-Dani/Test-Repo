@@ -1,0 +1,100 @@
+{
+  "hfi_id": "ba461342-d271-448a-a492-9b52c010ac64",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "b6578214cce005d5d73421443f26ab0eb6bb9823",
+  "jira": "ANTHS-25580",
+  "root_gdrive": "https://drive.google.com/drive/folders/129VEbSnyokK3u4j1X5TDxTuAwv7GXrao",
+  "final_codebase_link": "https://drive.google.com/file/d/1PBWn3C7U467qJgtZ2PJCdUep_QaJfvh3/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "(1) The model repeatedly successfully spotted high-impact duplication (string concatenation, 409-conflict blocks) and extracted focused helpers (buildNetworkName, findExistingNetwork, ensureNetwork), which measurably cut cyclomatic complexity and line count. (2)  Increased reliability by migrating to const/let, adding a contextual logAndRethrow, and guarding null paths, which can be considered as clearly aimed at production-readiness.",
+    "cons": "(1) The model took multiple iterations to fully DRY the 409-conflict logic. Earlier turn answers left stray docker.createNetwork try/catch blocks, showing an incompleteness at 'single source of truth.'"
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/apocas/dockerode-compose",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Please scan the current '~/lib/networks.js' file to map every behavior branch ('happy path', 'conflict path', 'default-network path', 'silent-fail path'). Then, create two low-risk helpers at the top of the file, (1) 'buildNetworkName(project, name)' and (2) 'findExistingNetwork(docker, name)'. Replace all inline string glue and duplicate list-lookup logic with these helpers. Keep function signatures unchanged and ensure all tests still pass. Before providing output files, please make sure it doesn't include 'node_modules' folder, as I don't need it.",
+      "response_time_seconds": 437,
+      "pdf_link": "https://drive.google.com/open?id=1JFnpuczV05eWeVezmlN8H_5Pt1rG51ME&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1DEmvczBPcBqEaxBsm_nehwLF-ZEd_jGp&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is a slightly better answer than Answer B, as it not only extracts the two requested helpers but also adds JSDoc comments, fixes the latent networkName bug in the default-network branch, and demonstrates a quick smoke-test script. Those extras improve readability, correctness confidence, and reviewer context, while keeping the public API intact. Answer B sticks to older string-concatenation style, omits documentation, and provides no test snippet."
+    },
+    {
+      "prompt": "Let's tighten the refactor as below : Focus only on '~/lib/networks.js'. (1) Modernize declarations : replace every remaining 'var' with 'const' (immutable) or 'let' (mutable). (2) Harden error handling : remove the empty 'catch {}' blocks. Create a small helper, 'logAndRethrow(context, err)', that prefixes errors with '[networks.js]' and re-throws. Use it everywhere except the deliberately silent 'network-does-not-exist' case in 'down()'. Before providing output files, please make sure it doesn't include 'node_moduels' folder, as I don't need it.",
+      "response_time_seconds": 317,
+      "pdf_link": "https://drive.google.com/open?id=1rcOulnpYmUZ0StHNakOqmc-d5iP7WjtU&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1ioiOJgBFVvtvgT_Vcn2WQ15a3xmOuHme&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models modified '~/lib/networks.js' file but didn't provide it as downloadable output file."
+    },
+    {
+      "prompt": "You modified '~/lib/networks.js' file but didn't provide it as output file. I think the reason is that it is not directly under '/tmp/outputs/' directory. Please move that file in that directory and provide it to me as output file.",
+      "response_time_seconds": 57,
+      "pdf_link": "https://drive.google.com/open?id=11eJJhcO9sF0_14RgS64h4kyPIIHYU_zh&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1dNU6cRK9hd98KYE5fha3nLhjUSyfDFhy&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "The past turn refactor achieved solid tightening, as all 'var' are purged, contextual 'logAndRethrow' adds crucial visibility, and the undefined-network bug is fixed, behavior stays intact and silent-fail semantics are respected. Still needs dedicated unit tests and a final sweep for duplicate default-network logic, but it’s now very close to production-ready."
+    },
+    {
+      "prompt": "Let's tighten the refactor focusing on '~/lib/networks.js' as below : (1) Unify conflict handling : extract a reusable 'async ensureNetwork(docker, fullName, opts)' helper that either creates the network or re-uses an existing one when a 409 'already exists' error occurs. Use this helper for all network-creation sites, including the default-network fallback, so there’s a single source of truth. (2) Eliminate duplicated default-network logic : after introducing 'ensureNetwork', replace the explicit default-network try/catch block with one call to the helper. (3) Repo hygiene : delete temporary artifacts (e.g., 'REFACTORING_SUMMARY.md', 'TIGHTENED_REFACTOR_SUMMARY.md'). Before providing output files, please make sure it doesn't include 'node_moduels' folder, as I don't need it.",
+      "response_time_seconds": 149,
+      "pdf_link": "https://drive.google.com/open?id=1DpbmhQz9so6lH-u9-5cA7Do1SOHZFdQh&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1aCpUhe1GxyP6EDqz6zZUM0b6_X4ubB9Z&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Better answer is Answer B, as it fully applies the requirement. Every network-creation call, including the custom-options branch, now funnels through the new ensureNetwork helper, so there is exactly one 409-handling path. It also adds a guard that raises a contextual error if the existing network can’t be retrieved after a conflict, further strengthening robustness. Answer A still calls docker.createNetwork directly for the custom-options branch, leaving duplicate conflict logic in place, so the unification is incomplete."
+    }
+  ]
+}

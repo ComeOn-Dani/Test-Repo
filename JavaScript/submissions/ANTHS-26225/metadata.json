@@ -1,0 +1,100 @@
+{
+  "hfi_id": "f001ecde-ee01-4bd2-a199-39c432c2cb35",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "4f463211ac56c6c6429eae324fe05447b96c3222",
+  "jira": "ANTHS-26225",
+  "root_gdrive": "https://drive.google.com/drive/folders/1uvkJbeFWY5Bcow2qOJQS6q-pOxzfHRmr",
+  "final_codebase_link": "https://drive.google.com/open?id=1AcigmPmolciQq-7VySMDAmQ9lstgwf_t&usp=drive_copy",
+  "usecase": "test_coverage",
+  "final_comment": {
+    "pros": "(1) The model produced reusable, focused helpers (e.g., installFakeTimersAndSeed) and designed a clear install/cleanup contract, which improves test isolation and makes adoption straightforward. (2) The model iterated sensibly from broad drafts to a compact, production-minded implementation (idempotent stack, unique install IDs, seed validation), showing progressive refinement and attention to edge cases.",
+    "cons": "(1) The model produced very long, repetitive outputs and multiple large variants that created noise and made it hard to locate the single authoritative change, increasing reviewer overhead. (2) The model didn’t fully verify runtime correctness by running tests or lightweight smoke checks; several assumptions about cleanup and no-leak guarantees were left unvalidated and should be proven by automated runs."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/dmotz/trystero",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Please establish highly predictable and reliable specifications within the ./test/ directory, specifically ./test/core.spec.js and ./test/providers-core.spec.js. This will involve comprehensive testing of room creation/destruction, message ordering (including handling out-of-order initial states), message fragmentation, and provider reconnection. Utilize 'fake' timers and 'seeded' randomness to ensure reproducible scenarios. Additionally, make minor extensions to existing provider specifications to validate event sequences. Limit modifications to ./src/index.d.ts to addressing missing or outdated type definitions. The final output must not introduce any new dependencies or node_modules.",
+      "response_time_seconds": 851,
+      "pdf_link": "https://drive.google.com/open?id=18zHyzymFTCMQvu0aLbCkJFRPYgb4scJu&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1uu6No_2YBUxjO-3gdKa4Ghiyy4HbQ2QE&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 2,
+        "error_handling": 5,
+        "documentation": 2,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Answer B is the better answer because its tests are more consistently organized with Playwright idioms, clearer helper abstractions, and cleaner cleanup patterns, while Answer A contains more verbose, duplicated injection code and at least one subtle bug in the mock-timer logic that could break determinism."
+    },
+    {
+      "prompt": "Implement and use deterministic timers and RNG: in './test/core.spec.js', add an exported 'installFakeTimersAndSeed(page, seed)' function that injects overrides for 'Date.now', 'setTimeout', 'setInterval', and 'Math.random' into the Playwright page context and returns a cleanup function; call it in 'test.beforeEach' block in  'test/core.spec.js', and run the cleanup in 'test.afterEach' block. In './test/providers-core.spec.js', make 'installSeededRandom(page, seed)' save the original 'Math.random', add 'cleanupSeededRandom(page)' to restore it, and ensure 'cleanupSeededRandom' is invoked in every test teardown; limit edits to these two files only. After all your work is done, please check if ‘node_modules’ folder still remains somewhere in the codebase, and remove it if it exists.",
+      "response_time_seconds": 276,
+      "pdf_link": "https://drive.google.com/open?id=12Zanqu_KqowFc-wDz7Y_nLpQDhWVKdh-&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1PubiEQklGWrU_ttLfbdHYz6lJZ-kErNB&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is better because it centralizes deterministic timer and RNG setup into a simple install/cleanup contract, making tests deterministic, isolated, and easy to teardown."
+    },
+    {
+      "prompt": "Please update 'installFakeTimersAndSeed' in ./test/core.spec.js to be idempotent and to namespace/store originals safely (for example by using a per-install stack or unique key) so multiple installs do not overwrite each other and cleanup always restores the correct originals; confine changes to that function and its immediate usages only. Please copy created/modified files under /tmp/output so that you provide me those files to download. After all your work is done, please check if ‘node_modules’ folder still remains somewhere in the codebase, and remove it if it exists.",
+      "response_time_seconds": 89,
+      "pdf_link": "https://drive.google.com/open?id=1gZBL7u2SQe-NjfWxWFeDVpfG1uN-CgEM&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1dNZuH4F4bB8x2ZnTCUjkTjG9fnHEh3aG&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better because it implements more careful, stack-aware cleanup and safer restoration logic that handles out-of-order teardowns and reduces the risk of leaving globals in a bad state."
+    },
+    {
+      "prompt": "Please update 'installFakeTimersAndSeed' in ./test/core.spec.js to validate the seed argument (require a finite non-negative integer and log/throw on invalid input) and keep all edits confined to that function and its immediate usages. After all your work is done, please check if ‘node_modules’ folder still remains somewhere in the codebase, and remove it if it exists.",
+      "response_time_seconds": 98,
+      "pdf_link": "https://drive.google.com/open?id=1fbobGZavj78URnxypAvogWZsL_0bdoxO&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1FiggbUxoYz0qhKCUdRafrDwiZCM5QQ8_&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is marginally better because its error wording includes the function name and more explicit guidance, and it presents slightly more defensive restoration logic."
+    }
+  ]
+}
