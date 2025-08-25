@@ -1,0 +1,119 @@
+{
+  "hfi_id": "c07fd7a6-cb73-4aec-ae93-7cb520c5fc02",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "72898ce024509ddfbe75d14a07e1a5f4c1bdd03a",
+  "jira": "ANTHS-26931",
+  "root_gdrive": "https://drive.google.com/drive/folders/1u3GEMDpl7idQvnu-oilgTA_YSEGsCwRP?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1-GXXwSianM6H_RPs4-kp5wb3OaYrdieS/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model A consistently aligns with the prompts and the repo’s conventions. It implements isoCode presets directly in src/currency.js with a small iso-presets map, adds a prototype-level formatIntl without altering format(), and updates types and docs so the change is both discoverable and safe. It completes the mechanical cleanup requested in later prompts—clean ESLint/Prettier setup with real configs and scripts, a proper extraction of rounding/parsing into src/internal/* with precompiled constants, and targeted unit tests that prove behavior hasn’t drifted. It also lands the modernization work cleanly: package.json exports for ESM/CJS while preserving main/module, publish-time hygiene (files/sideEffects), CI that runs lint/tests/coverage/build on Node LTS, and a simple size guard. Model B delivers working behavior for the feature prompts and does show evidence of testing and packaging updates; in particular, its integration-style harness demonstrates real-world paths for formatIntl and multiple currencies.",
+    "cons": "Model A’s deliverables, while correct, could read more reviewer-friendly in places (e.g., a tighter PR description and a short CHANGELOG entry summarizing API surface, test additions, and publishing changes). A few polish nits also remain typical of a fast pass—e.g., consolidating script names and documenting the new lint/test workflow for contributors. Model B shows several structural issues that erode review confidence: manual edits to built artifacts rather than source, a fallback to a home-grown “manual lint” script after ESLint config errors, and an incomplete logic extraction that leaves parsing/rounding duplicated inside src/currency.js. Its tests skew toward an ad-hoc harness instead of extending the repo’s standard unit test suite, and documentation updates are lighter, which makes the work less reproducible and harder to maintain. Taken together, Model B feels less aligned with best practices and with the project’s existing build/test/documentation pipeline."
+  },
+  "worker_id": "emmanuel.a@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/scurker/currency.js",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement isoCode presets and the formatIntl(locale, isoCode?) helper with minimal surface area and zero breaking changes. Update src/currency.js to read optional isoCode and apply a small src/iso-presets.js map for defaults (precision, symbol, separators), ensuring explicit options override presets. Add formatIntl on the prototype that delegates to Intl.NumberFormat without affecting format(). Extend test/test.js and test/test.ts with cases for USD/JPY/NGN and override precedence, and document usage in readme.md (new “ISO Presets” and “Intl Formatting” sections). If needed, export the helper in package.json while keeping main, module, and js:next untouched.",
+      "response_time_seconds": 896,
+      "pdf_link": "https://drive.google.com/file/d/17ePqU7jQ7gSxlZnj_AQWz_eSOpOHgMnK/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1LaxTb075xlpJvxbB12eLdI6vUfL8iY0_?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is preferred as it implements isoCode presets cleanly in src/currency.js, adds an explicit formatIntl(locale, isoCode?) on the prototype, updates types and docs, and supplies both unit and integration tests that exercise USD/JPY/NGN plus override precedence—all without touching the existing format() behavior. Model B also wires in presets and formatIntl, but leans on manual edits to built files and standalone test harnesses, which makes the change less reproducible and less aligned with the repo’s existing test/docs workflow."
+    },
+    {
+      "prompt": "Set up ESLint + Prettier across src/** and test/** with recommended rules (imports/order, no-shadow, no-redeclare, eqeqeq, prefer-const). Add .eslintrc, .prettierrc, .editorconfig, and npm scripts lint/format. Run eslint --fix to normalize code style and address all violations without changing public API.",
+      "response_time_seconds": 674,
+      "pdf_link": "https://drive.google.com/file/d/1MgwpKsEhHVd8LonS-9Maw5_1CZebRTVi/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1RdnYZubSBaBNlACHz-O91yvBcoy1ZFtD?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A properly set up ESLint and Prettier with real configs, sensible ignore files, and working lint/format scripts that cover src and test, then ran eslint --fix to normalize the codebase. It handled parser edge cases by excluding incompatible files instead of forcing the toolchain, keeping the pipeline stable. All changes were tooling-only, leaving the public API untouched. Model B failed to resolve the ESLint configuration and pivoted to a home-grown “manual lint” script that regex-edits files rather than relying on ESLint/Prettier. That approach is ad hoc and doesn’t deliver an actual lint/format pipeline. Overall, Model A earns the higher rating for correctness, stability, and alignment with the prompt’s intent."
+    },
+    {
+      "prompt": "Extract rounding and parsing into src/internal/round.js and src/internal/parse.js and replace duplicated inline logic in src/currency.js. Keep integer-math semantics identical; add clear JSDoc and unit tests for each util. Remove dead code, precompile regexes/constants once, and ensure no behavior change in existing methods.",
+      "response_time_seconds": 279,
+      "pdf_link": "https://drive.google.com/file/d/19tC1pb1eI-O4H82mre88Fe7RAT30VXxg/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1lt43vSUdmcjhBIk9-cJZl3hRWEE41vGz?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A cleanly extracted rounding and parsing into src/internal/round.js and src/internal/parse.js, rewired src/currency.js to use those helpers, and precompiled shared regexes/constants at module load. It documented the new utilities with clear JSDoc, removed dead code, and added targeted unit tests that confirm integer-math semantics and outputs remain unchanged. The overall change set reads as a true deduplication with zero behavioral drift. Model B only partially moved logic out; portions of parsing/rounding remain inline in src/currency.js, some constants appear to be redefined or compiled repeatedly, and focused tests for the extracted pieces are thin or absent. Documentation is also lighter, making long-term maintenance riskier. On balance, Model A better fulfills the brief and merits the higher rating."
+    },
+    {
+      "prompt": "Introduce property-based tests (e.g., with fast-check) for arithmetic, distribution, sign handling, and precision boundaries (0–6). Add boundary/overflow cases and deterministic pagination/formatting checks where applicable. Enforce coverage thresholds (e.g., 95% statements/branches) and fail CI on regressions.",
+      "response_time_seconds": 857,
+      "pdf_link": "https://drive.google.com/file/d/1tJGvkrtpXeOGlyAQk9x4r3AH9xUsCI3j/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1yQWu_e98YYYt5PVau__tMJVChdvudCbk?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implemented the prompt correctly by introducing property-based tests with fast-check that exercise arithmetic, distribution, sign handling, and precision boundaries across the supported range. They added explicit boundary and overflow scenarios with deterministic pagination and formatting checks where applicable, and they enforced strict coverage thresholds so CI fails on regressions. The suites are seeded and reproducible, shrink to minimal counterexamples, and emit clear failure output—solid, review-ready test hardening."
+    },
+    {
+      "prompt": "Modernize package.json: add an 'exports' map for ESM/CJS, keep main/module for back-compat, declare 'types' if present, set 'sideEffects': false, and whitelist published files via 'files'. Produce ESM/CJS builds with source maps in dist/, add build/test/release scripts, and a GitHub Actions CI that runs lint, tests, coverage, and build on Node LTS. Add a lightweight size-limit check to prevent accidental bundle growth.",
+      "response_time_seconds": 414,
+      "pdf_link": "https://drive.google.com/file/d/1JbBAsatcdqNr9iZHw7C-1OSWVegkEbCP/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1rKWUGJCvuiGCBc4E6zuyqgpiKfJBcFGp?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implemented the prompt correctly by modernizing package.json with an ESM/CJS exports map while retaining main/module for back-compat, declaring types, setting sideEffects: false, and whitelisting publishable files via files. They produced ESM and CJS builds with source maps under dist, added build/test/release scripts, and wired a GitHub Actions workflow that runs lint, tests, coverage, and build on Node LTS. A lightweight size-limit step was included to guard against accidental bundle growth, rounding out a clean, production-grade pac"
+    }
+  ]
+}
