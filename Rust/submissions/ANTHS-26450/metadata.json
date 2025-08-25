@@ -1,0 +1,100 @@
+{
+  "hfi_id": "cb7703ef-1bcf-4d5c-a2af-b4263c167a6a",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "e0e9e10ae7b319dfa5d7f650cc15e28a0c7d98e8",
+  "jira": "ANTHS-26450",
+  "root_gdrive": "https://drive.google.com/drive/folders/1BKSloERwsKnoRRw8Us9VUPuD8lGkWlUQ?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1NLPv8MdQExNf7Ym8uMshyLLWDqnSplaH/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Both models successfully implemented all core requirements from the prompt: CertificatePinner with hostname to SHA256 mappings, support for multiple fingerprints per host, pin_certificate and pin_certificate_bytes methods on TlsConnector, compute_sha256 static method for fingerprint calculation, and proper integration into the handshake flow after normal TLS validation.\nBoth correctly implemented CertificatePinningError with required fields (hostname, expected fingerprints, received fingerprints) and properly skip pinning logic for hosts without pins using has_pins checks.\nBoth provided working examples demonstrating certificate extraction and fingerprint computation, meeting the prompt's requirement for example usage.\nThe implementations are idiomatic Rust with proper module organization, documentation, and test coverage (9 of 10 tests pass in both).\nResponse A showed better engineering practices with an additional integration test and cleaner error handling without panic risks.",
+    "cons": "Both models failed to properly handle native_tls::Error compatibility, though Response A's approach using synthetic TLS errors was cleaner than Response B's panic-prone fallback.\nNeither implementation addressed the pre-existing acceptor test failure related to RC2-40-CBC cipher compatibility with modern OpenSSL, though this was unrelated to the certificate pinning task.\nBoth models created very similar implementations with minimal differentiation, suggesting possible shared training data or similar approaches rather than diverse problem-solving strategies.\nThe error conversion complexity in both implementations suggests the models didn't fully consider the API compatibility constraints of extending an existing library.\nNeither provided clear documentation about the limitations of error handling when converting custom errors back to native_tls::Error types"
+  },
+  "worker_id": "gunjan.a@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/chatmail/async-native-tls",
+    "codebase_category": "small",
+    "repo_type": "sdk"
+  },
+  "prompts": [
+    {
+      "prompt": "Task: Add Certificate Pinning to async-native-tls\nOverview: Certificate pinning secures connections by verifying server certs against known fingerprints, protecting against compromised CAs.\n\nImplementation Requirements:\n\nAdd CertificatePinner storing hostname → SHA-256 fingerprint mappings. Support multiple fingerprints per host, add helpers to pin via hex or bytes, and compute SHA-256 from certs.\n\nExtend TlsConnector with pin_certificate(hostname, fingerprint) to register mappings for handshake checks.\n\nModify connection flow: after normal TLS validation, verify server certs match pinned fingerprints before completing handshake.\n\nAdd error CertificatePinningFailed with details: hostname, expected vs received fingerprints.\n\nSkip pinning logic for hosts without pins. Provide example usage: extracting certs, computing fingerprints, and pinning.\n\nDeliverables:\nAfter implementation, commit changes with clear messages, delete target dir if present, and create a .tar archive with preserved git history.",
+      "response_time_seconds": 1800,
+      "pdf_link": "https://drive.google.com/file/d/1DNEeo0xn_gWlH0zaztdVs0uKDoq2IiwQ/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/11R2v4SSS40y2j4EVFkYCLu7VVSIbEYtf?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 0,
+      "comment": "Review of Response A\nResponse A fails to build due to compilation errors. The implementation attempts to add certificate pinning but has critical issues with error handling and API integration. The code shows good structure with separate certificate_pinner.rs module but fails in execution. Build errors include missing Error::General variant and incorrect handshake function signature in acceptor.rs. The implementation deviates from native-tls error patterns and doesn't properly integrate with existing async flow. Missing proper error conversion from CertificatePinningError to native_tls::Error. The code attempts to validate pinning after handshake completion but uses non-existent API methods. Test coverage is missing entirely.\nReview of Response B  \nResponse B builds successfully and implements certificate pinning with proper module separation. The implementation includes comprehensive unit tests for the CertificatePinner struct. However, it uses panic for pinning failures instead of proper error propagation, which is a significant design flaw for production code. The code properly integrates with TlsConnector API and provides both hex and bytes pinning methods. Good documentation and examples are provided. The handshake.rs maintains API compatibility but ignores pinning parameters. Certificate verification happens after handshake completion. Tests pass except for one network-related failure unrelated to pinning implementation.\nComparison and Final Verdict\nResponse B is clearly better. While Response A shows good intentions with proper error types and integration attempts, it fundamentally fails to compile. Response B successfully implements certificate pinning with working code, comprehensive tests, and proper documentation. The main weakness in B is using panic instead of proper error propagation, but this is fixable compared to A's fundamental compilation issues."
+    },
+    {
+      "prompt": "\nImplement certificate pinning for async-native-tls with the following fixes: Replace panic in connector.rs verify_certificate_pinning with proper error handling by modifying handshake to return custom error enum that includes both TLS and pinning errors. Move certificate verification to happen during handshake instead of after completion. Update handshake.rs to actually use the domain and certificate_pinner parameters instead of ignoring them.Ensure error propagation maintains compatibility with native_tls::Error by implementing proper conversion traits. The implementation should validate certificates during TLS handshake not after. Keep all existing functionality from Response B including hex/bytes pinning methods and SHA-256 computation. After making changes provide downloadable .tar archive with all modifications integrated. Commit changes at logical points for clear version history. Delete /target directory before creating archive but preserve .git directory.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1zy32v9eDh8eSb3qNKrM2UZv7q2EVjzGy/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1lSB8PeHPXlqcod0g__kgBRPa5nCXrmcZ?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 0,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 3,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Response A Review: Successfully implements certificate pinning with CertificatePinner struct, hex/bytes pinning methods, SHA256 computation, and multiple fingerprints per host support. Integrates well with TlsConnector via pin_certificate methods. Creates custom Error enum wrapping both TLS and pinning errors but has complex conversion logic. Missing compute_fingerprint static method causing example compilation failure. Tests pass except unrelated acceptor test. Good modular design with separate certificate_pinner module. Error handling is overly complex with platform-specific workarounds.\n\nResponse B Review: Implements certificate pinning with similar CertificatePinner functionality. Uses ConnectError enum for error handling but doesn't properly integrate with existing API - changes return types breaking compatibility. Also missing compute_fingerprint static method. Has same test failures as Response A. Code structure is clean but the error handling approach breaks API compatibility by introducing new error types in public interfaces without proper conversion back to native_tls::Error.\n\nComparison and Verdict: Response A is better. While both implement core certificate pinning functionality similarly, Response A maintains API compatibility by properly converting errors back to native_tls::Error, whereas Response B breaks the API by changing return types. Both are missing the compute_fingerprint static method needed for examples. Response A's error handling, though complex, preserves the existing interface contract."
+    },
+    {
+      "prompt": "Add the missing static compute_fingerprint method to CertificatePinner that takes certificate DER bytes and returns SHA256 fingerprint array. Keep all existing functionality including pin_certificate methods on TlsConnector, multiple fingerprints per host support, and hex/bytes pinning helpers. Simplify error conversion logic in error.rs by creating a more straightforward way to convert CertificatePinningError to native_tls::Error without platform-specific code. Ensure all examples compile by implementing compute_fingerprint as: pub fn compute_fingerprint(cert_der: &[u8]) -> [u8; 32]. After making changes provide downloadable .tar archive with all modifications integrated. Commit changes at logical points. Delete /target directory before creating archive but preserve .git directory.",
+      "response_time_seconds": 1800,
+      "pdf_link": "https://drive.google.com/file/d/12Rt8UhsonR5a5_XRo7BHBnuP_0LI8JiF/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1g-w4jkmA4lnVl-8fTKCJO9sbHS4NNJOI?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 3,
+        "organization_modularity": 1,
+        "interface_design": 3,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Full Review of Response A: Successfully implements certificate pinning with CertificatePinner struct supporting SHA256 fingerprints, hex and bytes input methods, and multiple fingerprints per host. Builds without errors. Passes 9 of 10 tests with one acceptor test failing due to RC2-40-CBC cipher issue. Has clean module structure with separate error.rs module using custom Error enum. Includes additional integration test. Error conversion uses synthetic TLS errors without panics. Code is idiomatic Rust with proper documentation.\n\nFull Review of Response B: Implements identical certificate pinning functionality with CertificatePinner struct and same features. Builds successfully. Passes same 9 of 10 tests with identical acceptor failure. Uses ConnectError enum with TLS, CertificatePinning, and IO variants. Error conversion to native_tls::Error uses invalid certificate parsing as proxy with panic as last resort. Missing the integration test that A provides. Otherwise similar code quality and structure.\n\nComparison and Verdict: Response A is better. Both compile and implement required certificate pinning features correctly. A has superior error handling without panic fallbacks, includes additional integration test for better coverage, and demonstrates more robust engineering practices. Both fail the same acceptor test unrelated to pinning functionality."
+    },
+    {
+      "prompt": "The acceptor test fails due to RC2-40-CBC cipher which is unsupported in modern OpenSSL. Fix the test to use supported ciphers. The implementation correctly adds CertificatePinner with hostname to SHA256 mappings, supports multiple fingerprints per host, provides pin_certificate and pin_certificate_bytes methods on TlsConnector, computes SHA256 from certificates, modifies handshake to verify pinned fingerprints after normal TLS validation, adds CertificatePinningError with hostname and fingerprint details, and skips pinning for hosts without pins. After making changes provide downloadable tar archive with all modifications integrated. Commit changes at logical points. Delete target directory before creating archive but preserve git directory.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1TERPG6VsZ1rZEGOn46ZAaN_FMoIsYiPr/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/131PMmnQyoUVsFcJ5wNLR1n3neO4e9w7s?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 3,
+        "organization_modularity": 0,
+        "interface_design": 3,
+        "error_handling": 0,
+        "documentation": 3,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Full Review of Response A: Successfully implements all requirements from prompt. Adds CertificatePinner with hostname to SHA256 mappings stored as HashMap<String, Vec<[u8; 32]>> supporting multiple fingerprints. Provides pin_certificate and pin_certificate_bytes methods on TlsConnector. Includes compute_sha256 static method. Modifies handshake to verify after TLS validation. Has CertificatePinningError with hostname, expected and received fingerprints. Skips pinning via has_pins check. Includes example showing cert extraction and fingerprint computation. Builds successfully, passes 9/10 tests.\n\nFull Review of Response B: Implements identical functionality meeting all prompt requirements. Same CertificatePinner structure with multiple fingerprint support. Same TlsConnector methods for pinning. Same compute_sha256 implementation. Verifies after normal TLS handshake completion. Same error structure with required fields. Properly skips unpinned hosts. Includes example usage. Only difference is error conversion approach using invalid cert parsing with panic fallback vs synthetic TLS errors. Same test results 9/10 pass.\n\nComparison and Verdict: Response A is better. Both correctly implement ALL prompt requirements: CertificatePinner with multi-fingerprint support, TlsConnector pin methods, SHA256 computation, post-TLS verification, proper error type, skip logic for unpinned hosts, and examples. A excels with panic-free error handling and additional test coverage while B risks panic in error conversion edge cases."
+    }
+  ]
+}
