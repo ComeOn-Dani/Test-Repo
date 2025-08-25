@@ -1,0 +1,123 @@
+{
+    "hfi_id": "69b4e000-82da-4d23-8c4d-3df9ff43bb2a",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "41fe336b0234bb4aead4a9b90cbdd0042ad9d448",
+    "jira": "ANTHS-26806",
+    "root_gdrive": "https://drive.google.com/drive/folders/11F3Ha8LGRpxqyCgTiA_3dsslq6O7mWJ5",
+    "final_codebase_link": "https://drive.google.com/file/d/1owzHikIcJokQbN2MZ6vbTf8cs98hNcf1/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model correctly updated both worker.mjs and extension.js to support prettierOptions (including rangeStart/rangeEnd), addressing both range and document formatting and it explicitly registered both document and range formatting providers, matching VS Code API expectations. Another model keeps the implementation compact by handling everything inside a single formatter function and updates warmUpWorker consistently to support the new parameters, maintaining internal consistency.",
+        "cons": "The model's implementation is more verbose, with multiple helper functions and extra checks—good for maintainability but could be seen as over-engineering for a small extension. Another model slices the formatted string using offsets derived from the original text (substring(rangeStart, rangeEnd + delta)), which breaks if formatting changes string length (indentation, CRLF vs LF, multi-byte chars)."
+    },
+    "worker_id": "jeong.k@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/idahogurl/vs-code-prettier-eslint",
+        "codebase_category": "small",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "I want to implement true range formatting and explicit document formatting in this repository. You should update src/worker.mjs to accept an optional prettierOptions object and refactor current formatter(document, range?) to accept an optional VS Code Range in src/extension.js.",
+            "response_time_seconds": 691,
+            "pdf_link": "https://drive.google.com/file/d/1LVe_w7GXX2s3FJ-NkfDMroyZXMQye1-O/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1lEkZmb49c-SgPDK9H8ApUm7MaecAQeYk?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  1,
+                "code_logic":  1,
+                "naming_clarity":  1,
+                "organization_modularity":  1,
+                "interface_design":  2,
+                "error_handling":  1,
+                "documentation":  2,
+                "review_readiness":  1
+            },
+            "level_of_correctness": 2,
+            "comment": "Response A more thoroughly addresses both requirements (worker accepts prettierOptions; formatter accepts optional range) and wires up explicit document + range providers while mapping VS Code format options to Prettier. Response B implements the basics but its range extraction logic is shaky and it skips mapping editor options."
+        },
+        {
+            "prompt": "Please re-examine how the selected range is mapped between the original and formatted outputs. Avoid relying on original character offsets to slice the fully formatted string",
+            "response_time_seconds": 268,
+            "pdf_link": "https://drive.google.com/file/d/1lRHKROoLgXbF9TyN4bwiGoYaoxGnUWF0/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1huMI38HPRP4ZV0veoBmoLxpEmwQpRw1L?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  3,
+                "code_logic":  4,
+                "naming_clarity":  2,
+                "organization_modularity":  3,
+                "interface_design":  4,
+                "error_handling":  4,
+                "documentation":  5,
+                "review_readiness":  3
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A implements a safer approach by formatting the whole document, then extracting the corresponding lines. If line counts diverge, it falls back to full-document edits. This avoids breaking VS Code’s expectation that a TextEdit replaces the intended selection. Response B uses a marker-based strategy, but it is more complex and can fail if markers are stripped."
+        },
+        {
+            "prompt": "Confirm behavior for empty selections, single-line selections, and selections at file boundaries. Ensure output channel logs are clear when fallback occurs.",
+            "response_time_seconds": 591,
+            "pdf_link": "https://drive.google.com/file/d/1JVzTZzzTPMpQDj_uuqiATl_IdHrD0PdA/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1dYyAM4Rg1d-vpnIU528zox1Lu4mjCbWL?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  4,
+                "code_logic":  4,
+                "naming_clarity":  3,
+                "organization_modularity":  4,
+                "interface_design":  4,
+                "error_handling":  5,
+                "documentation":  6,
+                "review_readiness":  3
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A Implements staged mapping (context → content signature → line approximation) and has basic edge-case checks. It works reliably, but limited in breadth of scenarios covered. Response B extends A’s ideas with much richer edge-case handling (empty selections, single-line, start/end boundaries, partial lines, whitespace, comments). It supplies an edge-cases test file and behavior docs."
+        },
+        {
+            "prompt": "Please ensure both document formatting and range formatting always produce identical results when the full document is selected as a range.",
+            "response_time_seconds": 269,
+            "pdf_link": "https://drive.google.com/file/d/1IX4ieFKjhNsu_qCHs9uDfHI3DB_J064Y/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1aBK1jcgOF2bs-IcovEvAAslJ29WBUFCz?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  3,
+                "code_logic":  4,
+                "naming_clarity":  2,
+                "organization_modularity":  2,
+                "interface_design":  3,
+                "error_handling":  4,
+                "documentation":  2,
+                "review_readiness":  3
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A introduces a clean separation of concerns by adding a dedicated isFullDocumentSelection() helper. This makes reasoning about full-document detection straightforward and testable. Response B integrates detection logic inline inside formatRange(), with multiple fallback strategies. While thorough, it increases cognitive load."
+        },
+        {
+            "prompt": "Now, build the codes including all the changes. Confirm if it builds successfully or not.",
+            "response_time_seconds": 846,
+            "pdf_link": "https://drive.google.com/file/d/1Lwn_TKZ7g9y_RPYeC3aLbCToRLPM1tSq/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ElK7TV-ZsFFNzKwZa5FgJELE0ZOaGl_t?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  3,
+                "code_logic":  4,
+                "naming_clarity":  2,
+                "organization_modularity":  3,
+                "interface_design":  4,
+                "error_handling":  3,
+                "documentation":  4,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+            "comment": "Response A has a clean workaround for dependency install failures (keytar, Node headers) by skipping a full npm install and going straight to esbuild bundling. It also proves build correctness and  provides BUILD_STATUS.md with concrete outputs and verification. Response B attempts full npm install, hits Node engine mismatch (^16 vs running v20), forces through, then builds successfully. It has a strong verification with BUILD_SUMMARY.md, but lint errors remain."
+        }
+        
+    ]
+}
+
+
+
