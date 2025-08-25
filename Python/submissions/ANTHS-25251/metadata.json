@@ -1,0 +1,119 @@
+{
+  "hfi_id": "99d31768-227a-4d1c-b4d7-799d49bdf4cf",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5228492426e7f7bd6d701af8ae1b130d5c14145c",
+  "jira": "ANTHS-25251",
+  "root_gdrive": "https://drive.google.com/drive/folders/15ja-EBQc-R3pScx9FS18LuCZWb2gaQLa?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1HD-rYqQ2UqM4a7Sr0oA3oYybyucpxMee/view?usp=drive_link",
+  "usecase": "test_coverage",
+  "final_comment": {
+    "pros": "1. Resolved critical syntax errors in tests (e.g., unquoted placeholder string in test/test_utils.py) and fixed expectation mismatches such as remove_key_with_none_value({}) returning {} instead of None.\n2. Improved portability by guarding NumPy/Pandas imports with try/except and using self.skipTest(), preventing failures in environments without these dependencies as per the prompt.\n3. Expanded coverage to include missing scenarios like duplicate keys and malformed inputs in _expand, and explicit invalid-type cases for _clean_array.\n4. Final iteration achieved 100% line coverage for utils.py with verified normal, edge, and error cases, maintaining backward compatibility and meeting all prompt requirements.",
+    "cons": "1. Early turns failed prompt requirements due to syntax errors and tests expecting behaviors inconsistent with actual implementation (e.g., placeholder removal inside quotes, True vs 1 handling in OrderedSet).\n2. Environment-specific failures and missing negative-path coverage (e.g., _expand error cases) persisted through multiple turns before being addressed.\n3. Explicit invalid-type tests for _clean_array were omitted until the final turn despite being highlighted earlier.\n4. Multiple feedback cycles were required to reach completeness, showing that earlier identification of edge cases could have reduced iteration count."
+  },
+  "worker_id": "vidhant.m@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/pyecharts/pyecharts",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Write comprehensive unit and integration tests for all utility functions in pyecharts/commons/utils.py, specifically replace_placeholder(), replace_placeholder_with_quotes(), _clean_dict(), _clean_array(), and _expand(), which currently have zero coverage. Tests must validate normal operation with standard inputs, handle edge cases like empty strings, None values, and empty collections, cover error conditions such as invalid data types, malformed inputs, and exceptions, and test boundary values like large datasets and complex nested structures. Include integration scenarios showing how these functions work together in sequence, ensure all public API methods in utils.py are fully covered, achieve 100% line coverage, verify correct outputs for all expected inputs, confirm proper error handling, and maintain backward compatibility with existing usage while considering performance for large inputs. Give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 390,
+      "pdf_link": "https://drive.google.com/file/d/1SDfoI37kO4gGGjf0PMbVdUrJOOxKf56S/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nWhfgwMPcHNWm9ebHYaR46r60swGu2UJ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B is slightly better than response A as it is better aligned with the prompt requirements for generating tests. But both the responses have failed to fulfill the prompt requirement completely. Response B has failed unit and integration tests for utility functions, because of syntax related to a syntax error in test/test_utils.py (unquoted placeholder string) caused pytest to fail on import. In test_utils_comprehensive.py, test_remove_key_with_none_value_empty_dict expected None, but the function returns {}, leading to an assertion failure. Response A also has failing tests because tests expect behaviors that differ from the implementation (e.g., placeholder removal inside quotes, None raising AttributeError vs TypeError, OrderedSet treating True distinct from 1), plus a faulty EXTRA.items mock and a missing import for _clean_array. A strict performance assertion for deep nesting (>1s) also failed, contributing to the overall test failures. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The utils tests are failing due to a syntax error and a mismatched expectation.The test raises a SyntaxError because the placeholder assignment is unquoted; another test is failing because it expects None while remove_key_with_none_value({}) returns {}. Ensure all tests pass and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 270,
+      "pdf_link": "https://drive.google.com/file/d/1I-HzbBeZVhkuWAxvwumD3qs_zAcwrDKu/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1mB3muBV_CREiyFpeb6RkpgUfnXYFo1Px?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A fixed the SyntaxError as replace_placeholder correctly strips quoted/unquoted placeholders.remove_key_with_none_value({}) and now returns {}, matching the tests’ expectations. Whereas Response B has also fixed the SyntaxError in test/test_utils_comprehensive.py from unescaped inner quotes in the placeholder string (the \"test\" inside the JSON-like string) but has failed to fix expectation due to a mismatch: remove_key_with_none_value({}) returns {} but the tests expect {}. Response A better fulfills the prompt requirements but also has some issues: Utils tests break on systems without NumPy/Pandas due to unguarded imports; guard imports with try/except and skip related tests when those modules aren’t available. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The current utils test fails in environments without NumPy or Pandas because their imports in test/test_utils.py aren’t guarded; these should be wrapped in try/except and the corresponding tests skipped with self.skipTest() when the modules are unavailable. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 210,
+      "pdf_link": "https://drive.google.com/file/d/1KVjffxnuVPkncC6ZBsH2CtvFe3_nfdW1/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xlGZziImta3natYfgtxK2wVS2iPQxlQO?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A has fixed the issue mentioned in the prompt by guarding the NumPy/Pandas imports in test/test_utils.py with try/except and used self.skipTest() to skip tests when modules aren’t available. Response B has fixed the mentioned issue by adding the NumPy/Pandas imports in test/test_utils.py and test/test_utils_comprehensive.py are now guarded with try/except and self.skipTest() so tests don’t fail when modules are missing. Response A aligns better with the prompt requirements, but has some issues:Lack of error-path coverage in _expand tests—no tests for duplicate keys, generator exceptions, or non-iterable/malformed inputs—leaving error conditions and boundaries unverified. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The _expand tests lack error path tests as there is no coverage for duplicate keys, exception propagation from a failing generator, and handling of non-iterable or malformed inputs, thus leaving required error conditions and boundary behavior unverified. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 150,
+      "pdf_link": "https://drive.google.com/file/d/1S-kEJEr2PyL6_gAxgsFr2cx9ISbL5WUt/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1EAPKyOjWjh17Fa1I6H5ShnhutXZNV1R2?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A has fixed the mentioned issues in the prompt. It has added comprehensive _expand error-path tests in test/test_utils_comprehensive.py covering duplicate keys, exception propagation from a failing generator, and non-iterable/malformed inputs, Supplemented with basic error checks in test/test_utils.py (TypeError for None, ValueError for single-value yields), ensuring boundary behavior is verified. Response B has also fixed the issue and expanded tests to cover duplicate keys, generator exception propagation, and non-iterable/malformed inputs but has failing tests. Response A better fulfills the prompt request, but has issues like issing explicit invalid-type tests for _clean_array (e.g., None, integers), leading to unhandled input cases. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "There is a missing explicit invalid-type test for _clean_array, such as when input is None or an integer. Fix this to ensure these cases are correctly handled. Give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 150,
+      "pdf_link": "https://drive.google.com/file/d/1hKNHSQrB7GDV4bEiW7LAMQh5a1mMOq-a/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1H3j0eLm34rflNaglgRCS9NpGNuxU8wnh?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both the responses have fulfilled the prompt requirements completely. But response A has provided better modularity and organization of files, it also has better documentation thus making it slightly better. Response A has comprehensive unit and integration tests covering replace_placeholder, replace_placeholder_with_quotes, clean_dict, _clean_array, and _expand, including normal/edge/error cases, complex nesting, large datasets, performance, and backward compatibility. All 80 tests have passed and utils achieved 100% line coverage, confirming proper error handling across all scenarios. Response B has also implemented comprehensive unit and integration tests for replace_placeholder(), replace_placeholder_with_quotes(), _clean_dict(), _clean_array(), and _expand(), covering normal inputs, edge cases (empty/None), malformed types, large datasets, deep nesting, and combined flows. It has passed all 80 tests and achieved 100% line coverage for pyecharts/commons/utils.py with verified outputs, proper exception handling, backward-compatible behavior, and performance validated on large inputs"
+    }
+  ]
+}

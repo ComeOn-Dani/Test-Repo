@@ -1,0 +1,119 @@
+{
+  "hfi_id": "b7a18bb5-59d2-4faa-9021-efb9741587c0",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "f2566737200c31694ae89053a36421f91203d758",
+  "jira": "ANTHS-25328",
+  "root_gdrive": "https://drive.google.com/drive/folders/1cIne2m4JCAN-Frbv2kbZ5A9-dAHv6LQ6",
+  "final_codebase_link": "https://drive.google.com/file/d/17F_kMpphu1jp0yDg4c7K_TVnEAnTYsHW/view?usp=drivesdk",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "1. The model successfully enhanced urllib3\u2019s HTTP/2 handling in multiple areas, including proxy mode support, event-driven response parsing, and modularized get_response logic for better maintainability.\n\n2. It correctly identified critical sequencing issues with TLS handshake, CONNECT requests, and HTTP/2 preface/SETTINGS exchange in proxy scenarios, proposing targeted fixes to ensure reliable tunneling behavior.\n\n3. Flow control handling was improved in some solutions, ensuring connection-level and stream-level windows are updated, preventing stalls for large HTTP/2 responses.\n\n4. The handling of specific HTTP/2 frame types like PUSH_PROMISE and PRIORITY was addressed by rejecting unsupported frames and consuming priority frames to maintain h2 state machine synchronization.\n\n5. The final refactoring efforts moved test files into a dedicated tests folder, removed unnecessary README files, and aimed to produce a production-ready implementation with clearer structure.",
+    "cons": "1. Even after repeated mention of functionality requirements, neither solution fully achieved the intended working HTTP/2 forwarding proxy mode till almost the last turn.\n\n2. PUSH_PROMISE and PRIORITY handling, while partially addressed, lacked consistent error handling and state synchronization across all event types, it could not solve it in a single turn .\n\n3.Some responses remained overly general, describing changes rather than implementing them, which limits verifiability and leaves uncertainty about actual correctness in production use.\n"
+  },
+  "worker_id": "kalyan.s@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/urllib3/urllib3",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Enhance urllib3 to fully support HTTP/2 in forwarding proxy mode while improving its HTTP/2 response handling, compression capabilities, and error resilience. Update ProxyConfig parsing and connection handling logic to correctly detect and manage the \u201cHTTPS but forwarding\u201d edge case, ensuring that the HTTP2Connection class can properly tunnel through proxies for both secure and non-secure HTTP/2 connections. Refactor body handling logic from the HTTP/2 connection layer into the HTTP2Response object, implementing read () and stream () (with decode_content=True support) so they behave consistently with HTTP/1.1\u2019s HTTPResponse while maintaining backpressure support. Add built-in gzip/deflate decompression to HTTP2Response based on the Content-Encoding header by reusing or adapting the HTTP/1.1 decompression logic, ensuring correct behavior when decode_content=False and adding tests for compressed HTTP/2 responses. Finally, handle HTTP/2-specific protocol and stream errors gracefully by listening for events such as RemoteProtocolError, StreamReset, and ConnectionTerminated, translating them into appropriate urllib3 exceptions, closing affected connections or streams, and applying retry logic where appropriate for idempotent requests. Provide me with the final repository with all the changes",
+      "response_time_seconds": 423,
+      "pdf_link": "https://drive.google.com/file/d/1LkMymaBt-PIA1KcrbhjB6A2AzVjVgRS3/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1JTgZCFHp8aOFjcbyKeBjsxcJfM_Pms_F",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 7,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B is preferable to Response A because, while both attempt to add HTTP/2 proxy support with compression by modifying connection.py, Response B’s approach is more compact and better modularized. Its get_response implementation includes more structured checks and event handling, making the logic clearer and easier to maintain. In contrast, Response A lacks this level of detailed handling. That said, a key shortcoming is that neither solution actually functions as intended."
+    },
+    {
+      "prompt": "No, this does not work. The existing implementation of HTTP/2 in forwarding proxy mode \u2014 including the \"HTTPS but forwarding\" edge case \u2014 is incorrect. While the feature is intended to be supported, the current implementation fails due to improper integration of proxy tunneling logic with urllib3\u2019s connection pool and the h2 state machine. The TLS handshake, CONNECT request (when required), and HTTP/2 preface/SETTINGS exchange occur in the wrong sequence, causing runtime protocol errors. Please correct the sequencing and state transitions so that the handshake, tunneling, and HTTP/2 initialization work as expected. This fix should ensure that the already-defined feature of HTTP/2 proxy support functions reliably in all applicable scenarios, without introducing new functionality.",
+      "response_time_seconds": 374,
+      "pdf_link": "https://drive.google.com/file/d/1fAXaeglECf4n2pARas_Qli5mu6JT-d-j/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1uU6G_RouPAxmp6SQkg6lY26OXdeegbrl",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B is better than response A, as it correctly identifies the existing issues with the HTTP/2 implementation in forwarding proxy mode. Response A does not address the specific problems related to the TLS handshake, CONNECT request, and HTTP/2 preface/SETTINGS exchange sequencing. Response B provides a clear directive to correct the sequencing and state transitions, ensuring that the HTTP/2 proxy support functions reliably without introducing new functionality. However, it is important to note that both responses may still have issues in their implementations, and further testing would be necessary to ensure full compliance with the HTTP/2 protocol in forwarding proxy scenarios."
+    },
+    {
+      "prompt": "After your changes,  I am trying to check for the  HTTP/2 support in urllib3 for all proxy modes, but after the preface and SETTINGS exchange, the client is not updating flow control windows. It ignores the server\u2019s initial window sizes and doesn\u2019t send WINDOW_UPDATE frames as data is read, causing large responses or streams to stall. Fix the implementation to properly handle connection-level and stream-level flow control after SETTINGS negotiation so data flows continuously without hanging. Also, provide the final changed output repository",
+      "response_time_seconds": 547,
+      "pdf_link": "https://drive.google.com/file/d/1wA8lUy5Nb89RDok_VUiRVNMjYfhyRUsc/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1oeMXfGoPRRxSQ3_n0eYJrjqHq9Ew6GCn",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Response B is better than response A, overall, both the responses, correct the behaviour , and give me the correct results overall, however response B is better than response A , as  modularizes, the files , and also adds the flow control window, and the flow control window is updated properly, as compared to response A, which does not modularize the files, and does not update the flow control window properly."
+    },
+    {
+      "prompt": "The window update works correctly; however, according to the Initial prompt, in the enhanced HTTP/2 urllib3 implementation should have handled the basic frame types like PUSH_PROMISE and PRIORITY; however, they are causing protocol errors. Identify the root cause and update the HTTP/2 connection code to explicitly reject PUSH_PROMISE frames with REFUSED_STREAM and to consume PRIORITY frames to keep the h2 state machine synchronized.  Provide the final repository with all the changes included",
+      "response_time_seconds": 578,
+      "pdf_link": "https://drive.google.com/file/d/1J9IyRv6_8O6Cm1Huy66SESPwlicZOnT3/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1aPN-yGvkhFWH2krSCWERuvIur6otmgsh",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 3,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Overall both the responses are correct , however, response A is superior to response B , as exception handling in the h2 events with lif isinstance(event, h2.events.StreamEnded) and event.stream_id == self._stream_id:, this logic, the response A applies to all of the other things such as elif isinstance(event, h2.events.PushedStreamReceived):,elif isinstance(event, h2.events.PriorityUpdated), this explicit handling is far superior in response A than in response B. "
+    },
+    {
+      "prompt": "Complete HTTP/2 implementation, refactor the code to make the solution production-ready, the test files should be pushed to the tests folder, remove the unnecessary readme files, look for the common errors, and get me the final repository file.",
+      "response_time_seconds": 587,
+      "pdf_link": "https://drive.google.com/file/d/1u9WRJQ9Wjon7l7R3utlYme5ocCRoyV9K/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1QpbwnPDei6_fLO-6KXBSu2QNvEOyt9su",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 7,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Response B is better than response A, as it correctly identifies the need to refactor the code to make the solution production-ready. Response B provides a clear directive to push the test files to the tests folder, remove unnecessary readme files, and look for common errors. Response A does not address these specific requirements, making it less effective in ensuring a production-ready implementation. Response A does not add meaningful comments, and necessary changes for the production , response B,also meets the demand , therefore reponse B is better than response A."
+    }
+  ]
+}

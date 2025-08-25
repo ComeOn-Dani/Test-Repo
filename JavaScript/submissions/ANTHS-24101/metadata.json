@@ -1,0 +1,138 @@
+{
+  "hfi_id": "368ac288-390c-46bd-a316-f7d4fea1ee50",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "72cae181ecf15b85787b9fe3bb14000d80a6b2df",
+  "jira": "ANTHS-24101",
+  "root_gdrive": "https://drive.google.com/drive/folders/1o0QIpoY99F0OplUYVVSBRiLut7Zm70ak",
+  "final_codebase_link": "https://drive.google.com/file/d/1LyxOiQWjYlJX23qpafVOpPV1ZWdrW2Ll/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "(1) Preserved behavior parity under tight constraints: every turn kept routes, payloads, log text, and timing intact while slimming the /mcp POST path, e.g., extracting helpers without changing response shapes and keeping log ordering. (2) Hardened lifecycle & cleanup: added res.once('close', ticker.stop), made the ticker idempotent, guarded the interval with if (stopped) return, wrapped mcpServer.connect(...) in try/catch with map/transport cleanup, and closed SSE/streamable transports in parallel with Promise.allSettled. (3) Incremental clarity improvements with minimal diff: introduced normalizeSessionId(...), moved repeated logic into tiny helpers, replaced lingering console.* with Logger, and added concise one-line JSDoc comments, all without expanding scope.",
+    "cons": "(1) Fragile invariants occasionally got shaky: some drafts risked subtle behavior drift (e.g., logging 'handled' before stopping the ticker, or narrowing token types prematurely), requiring later correction to meet the identical mandate. (2) Testing and verification were absent: no unit/integration tests or parity checks (e.g., snapshot/log-order tests) to prove identical behavior and prevent regressions, leaving robustness to manual reasoning rather than automation."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/GLips/Figma-Context-MCP",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "In '~/src/server.ts' only, slim the '/mcp POST' handler by extracting two local (same file) helpers : (1) 'resolveStreamableTransport(body, sessionId, mcpServer)' (encapsulates current reuse/new/400 branching with identical logs and JSON payloads), and (2) 'createProgressTicker(mcpServer, token, sessionId)' (sets the 1s notifications and returns 'stop()'). Replace the inline logic with calls to these helpers, clear the ticker with 'stop()' in a finally block, remove only the commented-out debug lines. Do not touch other routes/files/shutdown code. External behavior (routes, headers, response shapes, log texts, timing) must remain identical.",
+      "response_time_seconds": 202,
+      "pdf_link": "https://drive.google.com/file/d/1yusM-ar5EJOsHpfhJSWnN8YWoAlrp_Cg/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1AaX9JEUew5xF4fsY_zSYztwO6jUXYhaE",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 2,
+        "documentation": 4,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Answer A is better as it preserves the original behavior more precisely especially clearing the progress ticker before logging “handled,” which matches the source’s ordering and avoids timing drift. It also keeps the 400 error shape/logs identical. Answer B is close and adds nicer typing/comments, but it logs “handled” before stopping the ticker (a tiny timing change) and assumes the token is a string, which may be unnecessarily narrow."
+    },
+    {
+      "prompt": "In the 'POST' path, register 'res.on('close', ticker.stop)' and make 'ticker.stop()' idempotent; in 'resolveStreamableTransport', wrap 'mcpServer.connect(...)' in try/catch and on failure close/delete the transport before rethrowing; replace remaining 'console.*' in the 'GET/DELETE' handler with 'Logger.log' using the exact same message strings; make 'stopHttpServer()' also close streamable transports (match SIGINT); remove the stale TODO and any commented-out debug lines.",
+      "response_time_seconds": 168,
+      "pdf_link": "https://drive.google.com/file/d/1966NejbKkw99GVM1EzKHhwQ2Vns4zf1g/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nopSlw-aX6cp2XzgA-T69IbR_R6_fbkv",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is more robust as it reuses 'closeTransports' in 'stopHttpServer()' so close errors are contained (won’t hang the promise), and its 'ticker.stop()' uses an explicit stopped guard, clearer idempotence. Everything else (logs, try/catch around connect, res.on('close', ...)) is essentially equivalent."
+    },
+    {
+      "prompt": "Thank you, but I can still see some things that can be improved from your work, like below. (1) Replace 'res.on('close', ticker.stop)' with 'res.once('close', ticker.stop)'. (2) In 'createProgressTicker', make 'stop()' fully idempotent: track a local flag and set 'progressInterval = null' after 'clearInterval', wrap the interval’s 'notification(...)' call in try/catch and call 'stop()' on error without changing cadence or payload. (4) In 'resolveStreamableTransport', keep the try/catch; on failure, 'await transport.close().catch(() => {})', delete from the map if a 'sessionId' exists, then rethrow.",
+      "response_time_seconds": 102,
+      "pdf_link": "https://drive.google.com/file/d/1Q6QZi5qkcb6ymXB2_4HW2Yd38FgMmhVA/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/149maF2gneCr_EwVuCWT9MscZq4F2ZPWA",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is slightly stronger as it is relatively a touch safer/clearer. It defines 'stop' before it’s referenced, sets the 'stopped' flag before clearing the interval (reducing race risk), otherwise both Answers are almost identical."
+    },
+    {
+      "prompt": "Update 'stopHttpServer()', to close SSE and streamable transports in parallel, using below syntax: <await Promise.allSettled([closeTransports(transports.sse), closeTransports(transports.streamable)])>, and resolve only after both complete. In 'createProgressTicker', add 'if (stopped) return;' at the top of the interval callback, and type 'token' as 'string | number | undefined'.",
+      "response_time_seconds": 688,
+      "pdf_link": "https://drive.google.com/file/d/1jZOAAB26i2rZBvFVQmV7EHpbtIA6BRlu/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/11Jma9EtDxrcLSdYGyc9DJTsjcEv0HNBk",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is very slightly better, as its 'createProgressTicker' orders the 'stopped' flag update and 'stop' definition in a race-safe, easy-to-read way and its 'stopHttpServer()' mirrors the prescribed 'Promise.allSettled([...])' snippet verbatim. Difference is very minimal."
+    },
+    {
+      "prompt": "Normalize the 'mcp-session-id' header to a single string (handle 'string[]') and use it in both POST and GET/DELETE paths. In 'createProgressTicker', keep behavior identical but ensure the interval callback begins with 'if (stopped) return;' and keep 'Logger.log('Sending progress notification', progress)' inside the try. Remove any lingering commented-out debug/TODO lines and add a one-line JSDoc above 'resolveStreamableTransport' and 'createProgressTicker' describing their purpose.",
+      "response_time_seconds": 332,
+      "pdf_link": "https://drive.google.com/file/d/1qJKvcCoaANo5ZI6kyy_zW0q48ajQyIIz/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Xup-bWx7ClCbHR6zfzCDro1xFaiT_1XX",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is slightly better, as it adds a tiny normalizeSessionId helper used in both paths, which reduces duplication and makes intent clearer while keeping the requested one-line JSDocs and ticker behavior."
+    },
+    {
+      "prompt": "Please perform a build of the updated project. Let me know whether it compiles successfully. If it fails, paste the full compiler output and briefly explain the root causes.",
+      "response_time_seconds": 118,
+      "pdf_link": "https://drive.google.com/file/d/1SMxk8THeL--FcaDavk0lvWLEmSxXhSe-/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/15Ceee9LpwL1qlpkRNNdgJ0JAEegEH4dm",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "build success"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "hfi_id": "da27b7f9-c1e3-4b2d-a91f-41cd62b958b0",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "9f165ff578e062844ef72b136b9537a003259077",
+  "jira": "ANTHS-24271",
+  "root_gdrive": "https://drive.google.com/drive/folders/1BOLZlCaie2INeK6Y76lstjmNT4BnK-WT?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/18_4gozcs-8PKt3m17SaSSiqTVDmeMG77/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Clear, modular architecture with separation between core logic, executors, UI, and CLI.\n\nStrongly typed job models (JobDefinition, JobStatus, RetryPolicy, JobSchedule) with built-in validation and scheduling support.\n\nPluggable execution layer with both in-memory and Redis executors, using Lua scripts for atomicity.\n\nPriority queues, bounded capacity, and backpressure handling to prevent overload.\n\nCron-based scheduling with timezone awareness, job dependencies, and deduplication keys for idempotency.\n\nProgress toward real-time UI updates via SSE/WebSocket with reconnect and polling fallback.\n\nStandardized Redis pub/sub contract with consistent channel naming, JSON schema, and sequence IDs for ordering and deduplication.\n\nCLI commands for worker management and job operations, improving developer and operator usability.\n\nPerformance considerations built in, targeting high throughput and low latency, with Lua scripting to reduce Redis overhead.\n\nReliability features including retry policies with jitter, structured logging, and hooks for observability tools.\n\nIncremental hardening such as strict validation in deserialize_message and improved logging for malformed events.",
+    "cons": "Missing event backlog/replay mechanism in Redis pub/sub, so clients permanently lose updates if disconnected during message bursts.\n\nNo explicit performance benchmarking or profiling results to validate the stated throughput/latency targets."
+  },
+  "worker_id": "timothy.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/reflex-dev/reflex",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a Background Jobs & Task Queue system for the Reflex framework with Reflex-native UI hooks. Provide a @rx.job decorator to define typed jobs (Pydantic/Msgspec) with enqueue, run, retry, cancel, and scheduling (delay, cron) support. Include a pluggable executor layer: in-memory (for dev) and Redis-backed (for production), with clear interfaces for future Celery/Dramatiq/RQ adapters. Expose live job state, progress (0–100), and log streaming to the UI via components/hooks (e.g., <rx.job_progress job_id=.../>) using SSE/WebSocket with a polling fallback. Support job dependencies, deduplication keys, result persistence, at-least-once delivery, retries with exponential backoff (jitter), and bounded backpressure. Add an Admin Dashboard component to list, filter, and inspect jobs, view logs, and cancel/retry with role-based access control and CSRF/session protection. Provide CLI commands (reflex jobs start-worker, enqueue, purge, inspect) and full documentation with sample apps (report generator, ML batch, email sender). Ensure performance can handle ≥1,000 simple jobs/min with p95 enqueue latency <200ms and stable memory usage, plus load testing, observability (metrics, structured logs, tracing), and security review.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1MMSREX0RqV6VOlzH9jgNDElh9z1GZkJ9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1a7r-wBpPpmzGFZZ6PDQ6byHntCzTs68e?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 6,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A and Model B both covered the core architecture—typed job model, pluggable executors, scheduler, and CLI. A's plan reads more actionable and file-scoped, while B mirrors intent but with fewer concrete integration points. Neither fully closed the loop on security or production hardening, but both align with the prompt's scope."
+    },
+    {
+      "prompt": "In the current Background Jobs & Task Queue implementation, the <rx.job_progress job_id=.../> UI component and its related hooks are still wired to placeholder state (rx.State.job_*) instead of receiving actual real-time updates from the server. Update the implementation so that the progress and logs are streamed end-to-end using the existing SSE/WebSocket mechanism defined in the codebase. This should include server-side event broadcasting from the JobManager or executor, client-side subscription in the UI hook, and automatic reconnect logic with the current polling fallback kept intact. Ensure the change does not introduce any new features outside the original design.",
+      "response_time_seconds": 840,
+      "pdf_link": "https://drive.google.com/file/d/1o_kiED_61y5FAfvLJFmDNvRowMnExfmq/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/14SYsbkLrw-JxIhfK9eUHiXKviAX4o5CQ?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivered end-to-end wiring (executors emit, manager broadcasts, UI hook subscribes, components render) and named the exact files. Model B's response lacked verifiable diffs or concrete changes; it described intent but didn't prove the placeholders were replaced, so only A satisfies the prompt."
+    },
+    {
+      "prompt": "Refactor reflex/reflex_jobs/core/executors/redis.py to add a concrete Redis pub/sub contract (channels, message schema) and failure semantics. There seems to be an inconsistent channel naming and mixed payload formats (some events are raw strings, others JSON), which causes subscribers to silently fail and drop updates under reconnects—especially when Redis briefly partitions or when messages arrive out of order.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1NeYjvaJGK-yJcbhdsIFK_bMxFjQi03nG/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1CWmr3O7mz-2Ce1qe2AB_dsH0AxrIMpqL?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 0,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A introduced a consistent contract (global/job channels, JSON schema, sequence IDs), updated Lua scripts to publish atomically, and added a resilient subscriber. Model B did not present concrete changes for channels/schema or Lua; only A resolves the inconsistent naming/payload issue as requested."
+    },
+    {
+      "prompt": "In reflex_jobs/core/executors/redis.py, fix the RedisPubSubContract.deserialize_message method so that it validates all required fields (version, event_type, job_id, timestamp, sequence_id) instead of only checking version, event_type, and timestamp. If any required field is missing or null, return None and log a clear warning including the invalid message's first 200 characters.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/197tTR9v4zxE3d1eZfH5rjfwBbeoDjYks/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1iE0FaoWfnVnE6ZTtx_knj4ik3nz30dDF?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implemented strict validation and separated missing vs null fields, returning None with detailed warnings including a 200-char preview. Model A's logs are slightly richer in context; Model B's are terser, but both meet the exact requirement and improve robustness against malformed events."
+    }
+  ]
+}

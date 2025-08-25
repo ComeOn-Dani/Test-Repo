@@ -1,0 +1,100 @@
+{
+  "hfi_id": "1dbcfa4b-7919-4298-a2fd-92972bff6a5e",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "25b544e43fe979bca951f085ee1b66e9c1cc3113",
+  "jira": "ANTHS-25637",
+  "root_gdrive": "https://drive.google.com/drive/folders/14A4Jkw3QdxXfX5JP_Cno-jMlgTlGKeO0?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1ZsW2d0Q3N7v-MNKEBVAZqm1y5O1Nctwv/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The analysis demonstrates a thorough and technical review of the Graceful Close With Timeout implementation. It validates that all requirements were met: the GracefulClose extension trait is correctly defined and feature-gated, the blanket impl for WebSocketStream<S> includes the proper async trait bounds, and the close handshake behavior is protocol-compliant. The reviewer carefully inspects the control flow for sending and validating the Close frame, the read loop handling until peer acknowledgement, and the bounded wait using tokio::time::timeout. Strengths such as proper error handling, validation of reason length (125 bytes max per RFC 6455), and best-effort cleanup with shutdown() on timeout are highlighted. The review emphasizes quality aspects like comprehensive rustdoc, strong integration testing, memory/resource safety (no leaks, no unsafe code), and compliance with WebSocket protocol semantics. Performance is also noted as efficient: zero cost when feature is disabled, minimal allocations, and good async design. Recommendations provided (e.g., moving constants to module-level, including timeout duration in error messages, boundary testing, convenience APIs) are constructive and align with production-readiness standards.",
+    "cons": "The analysis could be more critical in highlighting subtle tradeoffs and risks. While it notes DoS potential (peer sending endless non-Close frames), it doesn’t fully analyze how effective the timeout mechanism is under adversarial conditions or whether early exit should be considered. It identifies silent fallback behavior in some error cases but doesn’t stress the risk of masking shutdown failures if only logged at debug level. The performance discussion is high-level and doesn’t evaluate the cost of repeatedly ignoring non-Close frames in the read loop or explore potential throughput impact on busy servers. Test coverage is praised, but missing edge cases—invalid/malformed Close frames, very large reasons near the 125-byte boundary, or concurrent close attempts—aren’t analyzed in depth. The review notes constants like MAX_REASON_LENGTH could be moved but doesn’t suggest unifying them with RFC constants for consistency. Finally, while mentioning the possibility of metrics/telemetry, it doesn’t detail how observability gaps (timeouts vs. successful closes) could hinder operators in production. Overall, the analysis is excellent but slightly lenient on probing deeper into edge-case robustness, observability, and adversarial scenarios."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/snapview/tokio-tungstenite.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "implement the Feature Graceful Close With Timeout for WebSocket Streams keeping in mind all the points mentioned below\nBackground:\nDropping a WebSocketStream is not protocol-compliant shutdown. Many users want a convenience to initiate a close handshake, wait for the peer’s reply, and then finalize — with a sensible timeout to avoid hanging. Implement an opt-in ergonomic API that performs a graceful close with bounded wait time, without altering default behavior when disabled.\n\nRequirements:\nExpose an extension trait to initiate a graceful close and wait for the peer’s Close frame up to a timeout:\n\n#[cfg(feature = \"graceful-close\")]\npub trait GracefulClose {\nfn close_with_timeout<'a>(\nself,\nframe: Option<tungstenite::protocol::CloseFrame<'static>>,\ntimeout: std::time::Duration,\n) -> Pin<Box<dyn Future<Output = Result<(), tungstenite::Error>> + Send + 'a>>;\n}\n\nProvide a blanket impl<S> GracefulClose for WebSocketStream<S>\nwhere S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static.\nBehavior:\n\nIf not already closing, send a Close frame (use provided frame or a default “normal closure”).\nConcurrently read frames until a Close from the peer arrives or the timeout expires.\nOn success, finish cleanly and return Ok(()).\nOn timeout, return an error and attempt AsyncWriteExt::shutdown(&mut underlying_stream) as a best-effort half-close.\nScope:\n\nNew module src/graceful_close.rs behind #[cfg(feature = \"graceful-close\")] implementing the trait and helper utilities (e.g., internal read loop).\nUse tokio::time::timeout for bounding the wait.\nUpdate src/lib.rs to conditionally re-export GracefulClose when the feature is enabled.\nAdd a graceful-close feature in Cargo.toml. When disabled, the crate compiles exactly as before.\nDeliverables:\nProvide a downloadable .tar archive of all modifications (exclude /target, keep .git), committing changes in logical, traceable steps.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1zRQISV2FNwDrSGaN645XEzMPEGcFiwRi/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/12V9vqkezvITSU9gFqUH4ketFxZjYjsjj",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "model A is superior because it provides strict normative behavior, clearly forbidding the double-close issue by disallowing SinkExt::close() during the handshake and requiring a flush-before-wait to align timeout with actual on-wire semantics. It enforces precise error mapping (timeout → Io(TimedOut)), adds observability via structured logging, and introduces stronger tests that cover custom close frames, already-closing streams, and integration scenarios. By contrast, the original model, while solid, left ambiguity in several areas: it did not clarify exactly when the timeout begins, how to handle non-close frames during the wait, or how to guarantee single-close compliance. The other model also strengthens resource cleanup with explicit half-close semantics on error and ensures feature-flag isolation for unchanged default behavior. Overall, the difference is that the better model tightens protocol compliance, improves backpressure handling by starting timeout only after flush, and provides a safer, deterministic, and production-ready graceful-close mechanism."
+    },
+    {
+      "prompt": "Update src/graceful_close.rs so the GracefulClose trait and its blanket impl use the correct owned types and lifetimes: change the method signature to fn close_with_timeout(self, frame: Option<tungstenite::protocol::CloseFrame<'static>>, timeout: std::time::Duration) -> Pin<Box<dyn Future<Output = Result<(), tungstenite::Error>> + Send + 'static>>; (drop the unused 'a and require CloseFrame<'static>), and keep the blanket impl bounds as specified. In the async body, before sending the Close frame, check if the stream is already closing/closed (use existing tungstenite state or Stream::is_... APIs available in the codebase) and return a meaningful error if so; otherwise send the provided frame or a default Normal Closure. Ensure the tuple of actions is: send Close (if not already closing), flush, then run the bounded wait using tokio::time::timeout(timeout, read_until_close(&mut stream)). The read loop must return Ok(()) on receiving a peer Close, propagate non-Close errors, and treat ConnectionClosed/EOF as success (peer ended without a close frame). Remove any lifetimes tied to self or borrowed frames so the returned future is 'static. after making the changes give me the final file as tar without target file .\n",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1o1hJ6fhmIFvvOObP5DxvTymx5z0gN2kE/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1AkuRxTFRftg4bRAe9YlP9awdXCp1ZoE5",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A updated the trait to take Option<CloseFrame<'static>> and return a 'static future, removed lifetimes, added a state check, implemented the exact sequence of send Close → flush → timeout(read_until_close), ensured the read loop returns success on peer Close or ConnectionClosed/EOF and errors otherwise, defaulted to Normal Closure if no frame is given, and even delivered the final tarball excluding target/. Model B also updated the trait signature with owned CloseFrame<'static> and a 'static future, added a state check, followed the same close/flush/timeout sequence, and improved the read loop to handle peer Close and end-of-stream, but only produced a single file path and introduced slightly ambiguous handling of AlreadyClosed. Overall, Model A is better since it adheres more precisely to the spec, avoids semantic ambiguity, and provides the requested packaged deliverable.\n"
+    },
+    {
+      "prompt": "Still in src/graceful_close.rs, ensure the timeout path returns a clear Io(TimedOut) (or equivalent) error and then attempts a best-effort AsyncWriteExt::shutdown on the underlying stream; log (or debug!) any shutdown error instead of swallowing it silently. Validate any custom CloseFrame: if reason.len() > 125, immediately return a protocol error to avoid oversized reasons; keep the default reason constant and short. Make the read loop robust against races by handling messages until Close or error, and avoid infinite waits if the transport dies early. Add lightweight protection against concurrent close_with_timeout calls on the same WebSocketStream instance (e.g., short-circuit on an internal “closing” state if exposed by the type, or a simple guard stored alongside the stream wrapper if available in scope) so duplicate invocations don’t run overlapping handshakes. Finally, add concise rustdoc on the trait method describing success/timeout behavior, shutdown attempt on timeout, and the constraints on CloseFrame<'static>.after making the change give me the final codebase without the target file . do cargo test and cargo build also to check everything is okay.\n",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1LToWyyTY6uq3DgWgn7yeM52dkS2Zfx49/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1mppqvOGsUpmDNCqzmp1W9U8xTO8G5WrG",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models implement the timeout path returning a clear Io(TimedOut), attempt a best-effort AsyncWriteExt::shutdown and debug! any shutdown error, validate CloseFrame<'static> (reject reason.len() > 125), keep a short default reason, make the read loop handle messages until Close/error (treat ConnectionClosed/EOF as success), guard against overlapping closes (using a pre-send state check), and add rustdoc explaining behavior and constraints; they both also claim successful cargo build/cargo test and provide a tarball without target/. Model A is tighter and closer to your ask: it calls out protocol-error return on oversize reason (as you requested), keeps the default reason short without changing semantics, and avoids introducing new error variants; Model B deviates slightly by returning a Capacity error for oversize reasons (not what you asked for), sprinkles extra debug logs beyond the minimal requirement, and adds tests/paths not explicitly requested."
+    },
+    {
+      "prompt": "now everything seems fine please stag and commit all changes made and give me the final codebase as a tar file with no target file in it .",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1JvvUnIQIkRkFgaSY_f3r700NmoI64HLh/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1bl04wRf6qz6iO8VqYbUVq8aeL_qcJsOf",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better. Both claim all changes were staged/committed and provide a tar without target/, with correct trait/signature updates, error handling, frame validation, robust read loop, concurrency guard, docs, and passing tests. But Model A gives clearer, chronological commit details and a precise exclusion note, making its deliverable description more concrete than Model B’s higher-level summary."
+    }
+  ]
+}

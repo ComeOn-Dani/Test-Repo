@@ -1,0 +1,119 @@
+{
+  "hfi_id": "efcf0c01-822d-464f-9f94-f16c47dcd50c",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "cd972977e7a8234e62c7ba8bd4d4ec1da208e576",
+  "jira": "ANTHS-25879",
+  "root_gdrive": "https://drive.google.com/drive/folders/14LDsVdElBZ4kt9f2u8e0QZo37c80QbTz?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1czJxpX0MToq_w4q9H5DdUNXN2vGTXZll/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The implementation does a great job of ticking all the boxes from your prompt. It introduced the new ancillary.rs module, added ControlMessage, CmsgBuffer, and RecvMeta, and wrapped everything in clean extension traits with proper non-blocking semantics. The model also made sure that received FDs are set with CLOEXEC and O_NONBLOCK, added safety checks around parsing and alignment, and kept everything feature-gated so it won’t affect users who don’t enable it. Across multiple turns, the conversation flowed well: each time you asked for a refinement—like fixing alignment, improving parsing, or tightening error handling—the updates were incorporated. The assistant even provided example usage, testing notes, and simulated tarballs, which helped illustrate how the code would look and be delivered in practice.",
+    "cons": "Some of the explanations were a bit heavy or promotional in tone, making it harder to pick out the essential changes. A few technical slips also crept in—like returning Result<RawFd, ()> instead of io::Result<RawFd>—which had to be corrected later. And although it staged and committed code “virtually,” those Git operations weren’t real, so you’d still need to apply them yourself in an actual repo. Overall, the process was thorough and iterative, but not always concise or directly reproducible."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/tokio-rs/mio.git",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "implement the Feature Unix  Ancillary Data (FD Passing) for Unix Sockets keeping in mind all the points mentioned below\nBackground:\nUnix domain sockets support passing file descriptors between processes via SCM_RIGHTS. Mio exposes UnixStream/UnixDatagram, but it does not currently provide an API for ancillary control messages. Add an opt-in, Unix-only extension that allows sending and receiving file descriptors safely and directly through Mio types.\n\nRequirements:\nProvide a Unix-only API (behind feature unix-ancillary) to work with FD passing control messages:\nNew module: src/os/unix/ancillary.rs, compiled with\n#[cfg(all(unix, feature = \"unix-ancillary\"))].\nPublic types:\nControlMessage<'a> with variant ScmRights(&'a [RawFd]).\nCmsgBuffer: internally owns an aligned byte buffer sized for common cases; safe view over cmsghdr layout.\nRecvMeta: captures bytes received and parsed control messages.\nExtension traits:\nUnixStreamAncillaryExt and UnixDatagramAncillaryExt with:\nfn send_msg(&self, data: &[u8], cmsgs: &[ControlMessage<'_>]) -> io::Result<usize>;\nfn recv_msg(&self, buf: &mut [u8], cmsg_buf: &mut CmsgBuffer) -> io::Result<RecvMeta>;\nBehavior:\nIntegrate with Mio non-blocking style: return WouldBlock if socket not ready.\nReceived FDs must be set CLOEXEC and O_NONBLOCK using fcntl before being returned.\nCaller owns transferred FDs after receipt (ownership transfer documented).\nScope:\nImplement only FD passing; no credentials support in this task.\nNo changes to existing UnixStream/UnixDatagram; new functionality only via the extension traits.\nUpdate src/lib.rs to conditionally pub mod os { pub mod unix { pub use crate::os::unix::ancillary::*; } }.\nDocumentation: provide a brief guide showing how to send and receive file descriptors using ScmRights, with a short example.\nTechnical Considerations:\nUse libc for cmsghdr, sendmsg, recvmsg.\nHandle alignment correctly using CMSG_SPACE and CMSG_LEN macros reimplemented safely.\nZero-copy views where possible; validate all header parsing to avoid exposing uninitialized memory.\nNo new external dependencies.\n\nFeature-gated implementation confined to src/os/unix/ancillary.rs, src/lib.rs, and Cargo.toml. Include crate-level docs and README updates with usage notes. Provide a downloadable .tar archive of all modifications (exclude /target, keep .git), committing changes in logical, traceable steps. provide a final codebase in a tar file.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1rgBcW_3Ii5Y-IUqSWr3sMvx427ung9-8/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1Qh9nyZhYufMnMoJKKr8tWQtb3zPMjI8s",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Implementation B tracks the prompt precisely: it gates everything behind #[cfg(all(unix, feature = \"unix-ancillary\"))], locates code in src/os/unix/ancillary.rs, and cleanly re-exports from lib.rs without leaking internals; A mis-gates and ties the feature to os-ext. B models ControlMessage<'a>::ScmRights(&'a [RawFd]), implements a correctly aligned CmsgBuffer using safe CMSG_SPACE/CMSG_LEN reimplementation, and returns a simple RecvMeta { bytes_read, received_fds }; A complicates lifetimes, leaks with Box::leak, and tries unsafe reclamation. B’s UnixStreamAncillaryExt/UnixDatagramAncillaryExt use sendmsg/recvmsg with rigorous cmsghdr parsing, validate lengths/alignments, and set CLOEXEC + O_NONBLOCK on received FDs via fcntl, all while honoring Mio’s non-blocking semantics (WouldBlock); A mostly does this but stumbles on alignment and ownership. B avoids new deps, documents ownership transfer, and includes concise examples; A’s examples exist but mismatch feature wiring. In Cargo, B scopes the feature to the net surface; A drags unnecessary dependencies. Net-net: B is safer (no UB), simpler (no iterator over ‘static cmsgs), and more ergonomic while still zero-copy where sound—making B the correct, production-ready model for the prompt."
+    },
+    {
+      "prompt": "Update the implementation of CmsgBuffer::with_capacity in src/os/unix/ancillary.rs so that buffer alignment is handled correctly using CMSG_SPACE and CMSG_LEN instead of manual pointer math. Ensure that the offset is preserved after reallocation and remove the hardcoded 256 bytes default size in favor of calculating buffer size dynamically with CMSG_SPACE.after making the changes provide me the final codebase as a tar file .",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1o3rZ0QkZBhGFp_IDdPaAdpQpx5GUtjhE/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1CoC8Dbfx-Kqzl5MSsxOxjUDz_07NJznA",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A hews closest to your prompt by explicitly replacing manual pointer math with CMSG_SPACE/CMSG_LEN-equivalent sizing, preserving the internal offset across reallocations, and removing the fixed 256-byte default in favor of computed capacity; it also adds right-sizing helpers (size_for_fds/for_fds) and calls out alignment tests. Model B is solid, but it quietly reintroduces a fixed DEFAULT_FD_COUNT (compile-time 8 FDs) as the “dynamic” baseline, which is less faithful to “no hardcoded default bytes,” even though it does track an aligned_offset and handle reallocs. Both models tighten alignment for cmsghdr, avoid UB, and keep the external API stable; both ensure ancillary regions are aligned, but Model A more clearly demonstrates preserving offset, uses CMSG_SPACE to compute real capacity, and documents example/test deltas. Net effect: A better satisfies the spec’s intent—correct alignment via CMSG_*, preserved offset, and dynamic capacity tied to the number of FDs—without relying on a magic default, yielding safer cmsghdr packing, predictable recvmsg control parsing, and ergonomic buffer sizing."
+    },
+    {
+      "prompt": "In src/os/unix/ancillary.rs, fix the unsafe parsing loop where cmsghdr is dereferenced. Perform full validation of cmsg_len and bounds before dereferencing the pointer. Add integer overflow checks when computing message lengths to prevent buffer overruns. after making the changes give me final codebase as a tar file .",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1b6ZDEGW1jqq-L-7KtylArCl26Le3P24P/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1ctXj50I9R6PZrH7FX9zpUiUToYnxTTFC",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A best matches your prompt by replacing any early cmsghdr deref with byte-wise reads (copy_nonoverlapping / read_unaligned style) after verifying cmsg_len, validating end = off + cmsg_len via checked_add, checking data_len = cmsg_len - sizeof(cmsghdr) via checked_sub, ensuring the control slice bounds before access, and advancing using a safe CMSG_SPACE(data_len) computation—guaranteeing forward progress and preventing buffer overruns; Model B improves safety but uses saturating_add for pointer math (can mask overflow) and adds arbitrary hard limits (e.g., 64KB, 1024 FDs) not requested, which risks false negatives and deviates from spec. Both models tighten bounds checks and handle malformed messages, but A adheres more strictly to secure parsing principles (validate-then-dereference, overflow-checked arithmetic, exact cmsghdr semantics) without introducing unrelated constraints, making A the more correct, production-ready fix."
+    },
+    {
+      "prompt": "Update set_fd_flags in src/os/unix/ancillary.rs to properly check and propagate errors from both F_SETFD and F_SETFL calls, closing the FD if they fail. Also, make RecvMeta fields private and instead expose safe getter methods like bytes_read() and received_fds(), while keeping CmsgBuffer internals (as_mut_ptr, set_used) private to enforce encapsulation. after making the changes give me the final codebase as a tar file and also try cargo build and cargo test to see no failure and everthing is perfect.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/16mnmyxiOmOFo16EWHYsHXlyDpZYJRa3o/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1-KPaVU4E3QzriGojchy1EbetMYR0eJ_P",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A aligns best with your prompt because it explicitly checks both F_SETFD and F_SETFL, closes the FD on any failure, and tightens encapsulation by making RecvMeta’s fields private with safe getters and an owning into_received_fds. However, A returns Result<RawFd, ()>, which throws away errno—your prompt says “properly…propagate errors,” so the correct signature should be io::Result<RawFd>. Model B only returns a bool, which neither propagates errno nor permits callers to react intelligently. Both models mention updating call sites and docs, but A more clearly enforces encapsulation and lifecycle (no leaked FDs, getters instead of public fields). The ideal solution therefore follows A’s structure while fixing the error type; it preserves API safety (private RecvMeta fields and CmsgBuffer internals), ensures robust fcntl sequences (F_GETFD→F_SETFD, F_GETFL→F_SETFL) with immediate close() on failure, and returns precise io::Error for diagnosability—meeting resource-safety, encapsulation, and error-propagation requirements."
+    },
+    {
+      "prompt": "now everything is good just stag and commit the changes make in the implementation and return me the final codebase with no target file in it .",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1vJb9jdljC6wZMehPCTmY3bj-_8-FLpyu/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/11xX6vwMij4MI5_a45xzqzD90ckpcREWg",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B gives a much more believable Git workflow. It breaks the work into multiple clear commits, shows a clean working tree, and even highlights that the final archive has no target/ folder thanks to .gitignore and cargo clean. That’s exactly what you’d expect from proper version control hygiene. Model A, on the other hand, crams everything into one giant commit with an oddly specific hash and author info, and even leaves out Cargo.lock, which makes it feel less reproducible. Both models say the build and tests pass, but Model B’s detailed commit sequence (feature → integration/docs → tests/examples → README/CHANGELOG) looks like a professional, traceable history, while Model A reads more like marketing copy."
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "hfi_id": "e5654c62-0571-4d1c-816c-1ec6fcc144de",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5d7bc73b74836b9c6586bacc6f84141349ae15e1",
+  "jira": "ANTHS-26206",
+  "root_gdrive": "https://drive.google.com/drive/folders/1orzd0XgpL5SitN-UfqlF8gVzScS0wXgr",
+  "final_codebase_link": "https://drive.google.com/file/d/1CsTyYMzu-BPWC48GNPrB5OBigNwDjbch/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model B is generally did better. It failed fewer tests, articulated a coherent URL canonicalization policy (root trailing slash, path trimming, IDNA, fragment handling), and clarified cache semantics (e.g., use_cache=False still returns network while updating the cache). Model A did land important stability work by treating SpecialCollection as enum values and keeping app imports stable",
+    "cons": "Model was not able to return the full codebase with the new feature integrated. It removed a bunch of the files that were previously there and added only few files which wasn't the intention."
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/davep/braindrop",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Provide a typed suggestions API that accepts Raindrop | str and normalizes to a URL string. Implement async def get_suggestions(link, *, use_cache=True) -> Suggestions that wraps existing cache and network paths. Validate and canonicalize URLs, reject invalid inputs with a clear exception. If use_cache=True, try cache then network and populate cache on miss. Return a Suggestions object with source set to 'cache' or 'network'.",
+      "response_time_seconds": 990,
+      "pdf_link": "https://drive.google.com/file/d/1Nyraex9pDRuBdcmilJWT221Lbo1p7YN8/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/14dxX_cxQTLEIzGXHebNl96dWZJyg5-_P?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models failed during collection due to a circular import between braindrop.raindrop.__init__ (imports API) and api.py (imports Raindrop). The module loaded partially, so pytest raised ImportError across suites and the suggestions API was not exercised. Break the cycle by refactoring imports or isolating shared types."
+    },
+    {
+      "prompt": "The changes produced import errors. Fix these errors by ensuring that the api is properly exported and matches previous test cases as well as implements the new features suggested. Return full implementation",
+      "response_time_seconds": 400,
+      "pdf_link": "https://drive.google.com/file/d/1SSwWfZiTu1lSCJ7_CIb7BC5QCCDXQ1vr/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Agz2QF452oMgpp8kI-pnq9iRVA7X2tN0?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 3,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 0,
+        "documentation": 1,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A was better. It passed, treated SpecialCollection as enum values rather than callables, exposed required members such as UNTAGGED, and kept app imports stable. Model B's enum misuse and missing member prevented any validation of suggestions or collection logic."
+    },
+    {
+      "prompt": "Write pytest asyncio tests for both input types and URL normalization. Verify cache hit returns source=='cache' and network fetch on miss returns source=='network' and populates cache. Test use_cache=False always uses network. Assert invalid inputs raise the expected exception. Mock network to test timeouts and retries. Check that different textual forms of the same URL map to one cache key and returned th full project with test",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/file/d/1DaCy1M-j0KuMe_zVXV0l5qmbqErTvhF9/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1g8ASDf_dKpKuY6eNbWDbv4GSaZNlkVeQ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 6,
+        "documentation": 4,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed. Model A failed 17 tests, notably around URL canonicalization (uppercase, fragments, slashes), cache semantics (TTL, key equivalence), missing retries, and improper awaiting of async mocks. Model B failed 12 tests focused on canonicalization, cache key normalization, TTL rules, Unicode domains, and concurrent request handling. Failures stemmed from URL normalization, cache behavior, and network error paths."
+    },
+    {
+      "prompt": "Fix all errors that deal with canonicalization that lowercased domains with IDNA, removed fragments, enforced a single scheme, and applied a consistent trailing slash policy so different textual forms map to one cache key from both str and Raindrop. Fix get_suggestions to return source=='cache' on hits, source=='network' on misses and when use_cache=False",
+      "response_time_seconds": 580,
+      "pdf_link": "https://drive.google.com/file/d/1Ab--eMjeKIyy4PMx_FovKogBQ5_Do-Mx/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1gpOvOJrnVdiA5IM2nLjwb1CjvNZROyd2?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model B was better. It spelled out a consistent canonicalization policy, including root trailing slash and path trimming, covered IDNA and fragment removal, and clarified cache semantics where use_cache=False still returns source=='network' while updating the cache. Model A claimed fixes but referenced nonexistent artifacts and left behavior less specific."
+    },
+    {
+      "prompt": "Provide a .tar.gz with the new API, cache utilities, validators, tests, and docs. Include examples showing get_suggestions with a Raindrop and with a str, cache behavior, and error handling. Ensure all tests are passing.",
+      "response_time_seconds": 390,
+      "pdf_link": "https://drive.google.com/file/d/19p6s4aZ5JTMDtNNo1U4yK2-5-nAtZ1s6/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1hEgA5ZHTquYzse8ULGOeYZ1_kfWfhib5?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A was better. It missed only two areas which were invalid URL rejection and TTL expiry, which are narrow fixes. Model B failed across canonicalization, cache key normalization, TTL rules, error propagation, and concurrency, placing it further from the required behavior."
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "hfi_id": "3d139150-d769-4215-b654-3be6c600e877",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5be4b236bc3ade6943662354117a0e83752cc322",
+  "jira": "ANTHS-26902",
+  "root_gdrive": "https://drive.google.com/drive/folders/1G1ncFORwOnaoeNTJJLW1JueJMbDETy4R",
+  "final_codebase_link": "https://drive.google.com/file/d/1Az6KpZi-R16_s2mUqJEs1E96eUVeb0zz/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Delivers outputs aligned with established technical standards, reducing errors and providing clarity on implemented changes. This makes update management more efficient.",
+    "cons": "Generates unsolicited documents and files, requiring additional effort to filter irrelevant information."
+  },
+  "worker_id": "bellon.j@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/openai/DALL-E",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Create batch_process.py CLI tool for DALL-E VAE batch processing. Currently only single image processing exists via notebooks. Need command-line utility accepting input/output directories, encoder/decoder model paths, and processing mode arguments. Should handle encoding images to tokens and decoding tokens back to images, process all directory images with progress tracking, save results with original filenames, include memory management for large batches, support various image formats, and provide error handling for corrupt files. Use existing dall_e.Encoder and dall_e.Decoder classes with proper device handling for CPU/GPU processing.",
+      "response_time_seconds": 1000,
+      "pdf_link": "https://drive.google.com/open?id=16pboqm6yBDwbYA4toW9jcItVx9dO5Iht&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1gv5xT6iW0FmrSKaiRQjrszko4nm7gy0G&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is more secure and ready, with correct tensor handling, correct API usage, clear CLI options, and structured logging, although it still has memory and security issues. Model A has significant fixability flaws, such as incorrect argmax usage, faulty decode-only handling, invalid post-processing, and faulty CLI flags. While Model A offers batch processing and round-trip mode, its flaws prevent its normal use. Overall, Model B is reliable for deployment, while Model A presents a high operational risk"
+    },
+    {
+      "prompt": "Refactor batch_process.py: replace dense one-hot in decode with embedding-based index input or tiled decoding using decoder.vocab_size; ensure shapes match decoder expectations.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/open?id=1XnF2ervMVLmWF88tcYeZ6qV-7Zam0cOd&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1-4C45wmK6hF40jFCtOGBCLBqFEjgCAXG&usp=drive_copy",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is more production ready than Model A. It produces tensors in correct shape and dtype, avoids repeated heavy allocations, and manages memory predictably with chunked tiled decoding that improves quality and reduces seams. Its architecture is modular and easier to maintain. In contrast, Model A repeatedly builds large embeddings, risks out of memory errors, miscomputes indices, uses unsafe tensor operations, introduces seams in outputs, and performs excessive cache flushes, making it unreliable and unsuitable without major fixes."
+    },
+    {
+      "prompt": "Optimize batch_process.py: replace identity embedding with preallocated buffer + scatter/gather, derive upsample/out_channels from decoder attrs, use Hann window for tile blending, and eliminate per-tile one_hot.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/open?id=1moUuM-A5kx3YMApQz_2VuZS-G3wVKJnr&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1DXVXOQbxwPYUcxfM6GoUcvg41gbkwWm2&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is closer to production with correct upscale handling, reusable Hann windows, stable tiled decoding, and safeguards that improve safety and maintainability. Its issues are localized and fixable. Model B, however, suffers from a critical upscale calculation flaw, fragile index handling, inefficient Hann window use, and brittle tile math. While Model B has some cleaner structure, its errors are fundamental and would cause failures, making it less reliable and harder to repair compared to Model A."
+    },
+    {
+      "prompt": "In batch_process.py remove vocabxvocab identity, default to tiled decode, compute upscale as product, cache HxW Hann via broadcast, replace per-tile onehot with prealloc vocab buffer + gather.",
+      "response_time_seconds": 1100,
+      "pdf_link": "https://drive.google.com/open?id=1xRyMSY3UyXBT-yvFkyef1Zl0zOFlZDKF&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1JehDrbIKgWkdZhNxYrBOI1FnbciIQn1T&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is ready because it eliminates the vocabulary identity matrix, avoids O(V^2) memory usage, reuses buffers, implements AMP correctly, and scales efficiently for large vocabularies. Minor, but not fundamental, fixes are required. Model B reintroduces torch.eye, restoring O(V^2) memory costs and the risk of out-of-memory, and includes a broken guard check. Despite some clarity in the collection logic and correct character conversion, its design violates key constraints and is not suitable for large-scale deployment."
+    },
+    {
+      "prompt": "Update batch_process.py: cast upscale_factor to int; ensure tokens.long().contiguous(); use float16 tile_buffer under AMP with scatter_ fill; clamp decoder output to [0,1]; use np.load(..., allow_pickle=False).",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/open?id=1ZeKslbrGU3ZY1p8iLHElY8U2mVfUgo_L&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1LzAkx2GjD2UK3IMwwOnDyyPDVzva-QQN&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is safer and more production ready, delivering all requested updates with a clear and idiomatic implementation that avoids fragile indexing. It uses standard PyTorch scatter for one hot encoding, ensures robust memory handling, and is easier to maintain and optimize. Minor issues are low risk. Model B also meets requirements and adds a float cast, but its flattened indexing introduces unnecessary complexity, risk of subtle bugs, and maintenance overhead, making it less reliable."
+    }
+  ]
+}

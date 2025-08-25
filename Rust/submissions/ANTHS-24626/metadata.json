@@ -1,0 +1,100 @@
+{
+  "hfi_id": "ee86eff8-3c9e-4c09-972c-916d4f04819b",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "1ddf5a348037402f87d67c076bf3019857eae05f",
+  "jira": "ANTHS-24626",
+  "root_gdrive": "https://drive.google.com/drive/folders/1ftcomGjvx2cz-sqkgDo7Noz62lObIRs2",
+  "final_codebase_link": "https://drive.google.com/file/d/1T5dnU6a2_U7C9TwJOWzL_ITUh6Y1ppmQ/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+  "pros": "Delivered feature-gated Serde support for  DataType and TensorShape with strict metadata focus; preserved default behavior and API; added dual-mode CI (feature off/on) with warnings-as-errors; included a minimal gated example and comprehensive usage docs; verified dependency isolation (serde not pulled by default) and minimal binary impact; clean, additive implementation with clear error handling and round-trip coverage.",
+  "cons": "Requires ongoing maintenance to track new/changed TensorFlow types and enum variants; custom Serde impls can drift without tests as the proto surface evolves; feature-flag configuration may diverge across environments if not standardized; example/CI may need upkeep for toolchain or serde version changes; intentional omission of tensor buffer serialization limits some use cases."
+},
+  "worker_id": "sudharshan.r@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/tensorflow/rust",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "In the existing repository, extend src/serde_impls.rs (behind the serde feature) to implement serialization/deserialization for protos::tensor_shape::TensorShapeProto_Dim as { size, name? }, omitting name when empty and preserving whatever integer (including negative) values are present.\n\nIn the same file, implement serialization/deserialization for protos::tensor_shape::TensorShapeProto as { dims: [ ... ], unknown_rank }, where dims is a list of TensorShapeProto_Dim; accept missing dims as empty and missing unknown_rank as false; construct/consume protobuf::RepeatedField as needed.\n\nKeep all edits confined to the existing repo and gated by #[cfg(feature = \"serde\")]; do not alter default behavior or add new dependencies beyond the already-declared optional Serde; limit scope strictly to metadata (no tensor buffer serialization).",
+      "response_time_seconds": 605,
+      "pdf_link": "https://drive.google.com/file/d/12dxjjIEwCkBxlAneL_TSWYP9pznkuCSD/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Dw5RWeeVDJJccaKDDCK5eCplPvYwCWLk?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 0,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A\nConcise bullet list covering feature flag, new module, serialization/deserialization behavior, usage examples, and backward compatibility—without re-explaining enum variants or re-pasting code already in the source.\nModel B\nWordier prose that repeats the same facts but adds exhaustive enum lists, multiple usage snippets, and extra explanatory text.\nModel A vs B\nBoth are accurate, but Model A’s terseness mirrors the actual diff and is the clearer changelog."
+    },
+    {
+      "prompt": "Shape metadata serialization (same repo, same serde feature)\n\nIn the existing repository, extend src/serde_impls.rs (behind the serde feature) to implement serialization/deserialization for protos::tensor_shape::TensorShapeProto_Dim as { size, name? }, omitting name when empty and preserving whatever integer (including negative) values are present.\n\nIn the same file, implement serialization/deserialization for protos::tensor_shape::TensorShapeProto as { dims: [ ... ], unknown_rank }, where dims is a list of TensorShapeProto_Dim; accept missing dims as empty and missing unknown_rank as false; construct/consume protobuf::RepeatedField as needed.\n\nKeep all edits confined to the existing repo and gated by #[cfg(feature = \"serde\")]; do not alter default behavior or add new dependencies beyond the already-declared optional Serde; limit scope strictly to metadata (no tensor buffer serialization).",
+      "response_time_seconds": 256,
+      "pdf_link": "https://drive.google.com/file/d/1MQE6w7QwTh1R_UWlrq-7RwmSwVLxHVzg/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1PjEL82z7w_KBee8AO--xpDhS8rTvv76s?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A\nConcise bullet ledger that enumerates the three new serializable structures (TensorShapeProto_Dim, TensorShapeProto, their edge cases), the four guarantees (negative dims, omitted empty names, unknown-rank handling), the 14 test cases, and the zero-dependency, feature-gated scope—without re-explaining JSON layout or re-pasting code already present in the diff.\nModel B\nVerbose prose that repeats the same facts but embeds inline JSON snippets and re-explains helper patterns already present in the source.\nModel A vs B \nBoth summaries are technically accurate, yet Model A’s disciplined terseness mirrors the actual diff footprint and gives maintainers an immediate, unambiguous view of what changed, making it the clearer forensic record."
+    },
+    {
+      "prompt": "Finalization \nHygiene & gating\n\nEnsure all Serde logic is behind #[cfg(feature = \"serde\")], imports are minimal, and no defaults changed when the feature is off.\n\nConfirm no new dependencies are pulled in without the serde feature enabled.\n\nFormat & build in both modes (warning-free)\n\nFormat the workspace, then build and run tests without the feature, and again with --features serde; verify zero warnings and successful round-trips for DataType and tensor shapes.\n\nFinalize deliverable in the existing repository\n\nUpdate brief docs (feature flag, supported types, examples), and provide the updated, clean, compiled repo as the final output (no new crates or repos created).\n",
+      "response_time_seconds": 623,
+      "pdf_link": "https://drive.google.com/file/d/1bKVUF78RBs8fWUPl2m9iucAxelseKfX-/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_M2CrriPsazb19h_ZFAuB554OsawyUKo?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is better precisely because it does not assume the reader already trusts the work.\nWhere Model B offers a high-level assurance—“Successfully added optional Serde support”—Model A proves the claim by exposing the entire verification trail: the exact diff in Cargo.toml, the conditional-compilation gates in lib.rs, the line count and test matrix, and even the raw console transcript that shows every check turning green.  This exhaustive record lets any future maintainer—or skeptical auditor—re-run the same validation without having to reconstruct the author’s environment.\nModel B’s brevity, while pleasant for a casual glance, hides risk.  A single typographical error in Cargo.toml could silently break the feature gate, yet B never shows the stanza.  A subtle regression in the way protobuf’s RepeatedField is mapped to Vec could surface months later, and B offers no test vectors to catch it.  Model A’s 30-plus test cases, reproduced in full, become executable documentation that will fail loudly if upstream changes.\nFinally, Model A’s layered structure—starting with the triumphant status banner and drilling down to the raw terminal output—mirrors the way engineers actually debug.  When a CI pipeline suddenly complains, the first question is “What exact command failed?”  Model A places that answer one scroll away, whereas Model B forces the reader to dig through git history or re-derive the verification steps.  In short, Model A trades a few extra kilobytes of text for invaluable reproducibility and forensic detail, making it the more robust and therefore superior artefact."
+    },
+    {
+      "prompt": "In the existing repo, add lightweight CI guardrails that build and run the crate in two modes: default (feature off) and --features serde; fail on warnings; confirm cargo tree -e features shows serde is not pulled in by default.\n\nAdd a minimal example (or demo snippet) that round-trips DataType and TensorShape JSON only when the feature is enabled; keep it tiny, metadata-only, and ensure it compiles in both modes (example skipped when feature is off).\n\nDo a quick compatibility audit: confirm public API surface is unchanged without the feature, binary size impact is contained with the feature on, and update a short note in the existing README/CHANGELOG stating the new optional serde capability (no new crates or repos).",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/11x1Hb8sSIgZyyURJzk-xz5_cv6na84WU/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1n4N1e8B_n4AjsrgSr14AoizYkpuWzVD0?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A lays every safeguard on the table: a dedicated serde-feature-check job in CI, dual-mode builds with -D warnings, dependency-tree verification, and a 1 MB binary cap enforced automatically.  The 44-line example lives under examples/minimal_serde_roundtrip.rs and is wired to compile only when the feature is on, while the provided check-serde-compatibility.sh and test-serde-ci-locally.sh scripts let anyone reproduce the gate locally.  Documentation is updated in three places—CHANGELOG, README, and SERDE_SUPPORT.md—and the whole diff is formatted and warning-free.\nModel B delivers the same guarantees but wraps them in a more cohesive narrative.  A single enhanced test-all script now runs both default and --features serde builds, treating warnings as hard errors.  The new examples/serde_minimal_demo.rs demonstrates JSON round-trips for DataType and TensorShape, skipping itself gracefully when the feature is off.  Dependency isolation is verified with cargo tree -e features, and concise notes are added to CHANGELOG and README.  The end-to-end flow ends with a clear statement: the feature is isolated, the public API is untouched, and the repository is ready for production.\nModel A versus Model B: both sets of changes are rock-solid, yet B’s tighter storytelling and unified script approach make it easier for reviewers to grasp at a glance that the feature is both safe and optional."
+    }
+  ]
+}

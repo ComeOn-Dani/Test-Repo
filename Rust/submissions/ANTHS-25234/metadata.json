@@ -1,0 +1,100 @@
+{
+  "hfi_id": "7858a413-aa16-4c2b-94c1-98e4d81d90bb",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "9242cb0ee60de72475ab4c0041e1720aff5de004",
+  "jira": "ANTHS-25234",
+  "root_gdrive": "https://drive.google.com/drive/folders/1cXR65Ng97TGG_JQT0yR7HUK7-w5mHAQx?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/open?id=14XHpJ-WUcYyFnXB1ldRDB_dVEPOyArmb&usp=drive_copy",
+  "worker_id": "sourabh.e@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_implementation",
+  "repo": {
+    "repo_link": "https://github.com/actix/actix-web",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "final_comment": {
+    "pros": "Successfully scaffolds a new actix-multipart-derive crate with a compiling #[derive(MultipartForm)] macro.\nCorrectly integrates syn parsing for struct fields, including support for Data, Fields, and Ident.\nReintroduces duplicate field handling configuration (Ignore, Deny, Replace) with a cleaner FromMeta derive.\nAligns closer to Rust procedural macro idioms, using syn::DeriveInput and proper token generation.\nCrate compiles with baseline FromRequest implementation, providing the right foundation for future multipart logic.\nCode is organized and modular, with imports simplified and unnecessary dependencies removed.\n",
+    "cons": "Error handling is incomplete: no proper syn::Error::to_compile_error() reporting for unsupported types or malformed attributes.\nDropped integration in some iterations, reducing robustness for struct-level attributes (e.g., deny_unknown_fields).\nDocumentation regressed: usage examples and macro docs were stripped out instead of expanded.\nComments are minimal and don’t adequately explain the parsing or attribute-handling flow."
+  },
+  "prompts": [
+    {
+      "prompt": "Feature: Scaffold the actix-multipart-derive crate, parse struct fields, and generate a baseline FromRequest implementation.\n\nBackground: We want to introduce a new procedural macro #[derive(MultipartForm)] to automate parsing multipart form data in Actix Web. The initial milestone is to create a new proc-macro crate, scaffold the macro so it compiles, enable parsing of struct fields and attributes using syn, and generate a baseline FromRequest implementation that compiles but does not yet perform parsing. This lays the foundation for later adding actual multipart parsing logic.\n\nRequirements:\n\nCreate a new actix-multipart-derive crate within the workspace.\n\nScaffold the MultipartForm derive macro and ensure it compiles.\n\nUse syn to parse struct fields.\n\nExtract field names, types, and attributes, including support for #[form(field = \"...\")].\n\nGenerate a FromRequest implementation for structs annotated with #[derive(MultipartForm)].\n\nEnsure the implementation compiles even if it only returns a placeholder (e.g., unimplemented!()).\n\nAcceptance Criteria:\n\nCrate builds successfully with cargo build.\n\n#[derive(MultipartForm)] compiles on a dummy struct.\n\nStruct fields and their attributes are parsed correctly using syn.\n\nAttributes are recognized and stored for future code generation.\n\nA baseline FromRequest implementation is generated.\n\nCompilation succeeds when deriving MultipartForm.\n\nThe generated implementation currently returns a placeholder.\n\nPackaging Instructions:\n\nAfter making changes to the codebase, provide a downloadable .tar archive that includes all new modifications properly integrated.\n\nCommit changes at logical points to ensure clear and traceable version history.\n\nIf you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1rIfEOtrJ_qEacxMHhV4CAhDiPHBwGlNy/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/15uvsd-szqiIsDT2aYbeHFA5w6AmR6hJf?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B shows stronger adherence to Rust idioms, more consistent syn usage (with Data, Fields), and slightly better structuring of the macro derive logic. It drops unnecessary imports and aligns closer with feature completeness. Model A is simpler but discards helpful constructs (darling, attribute parsing) which weakens robustness. Overall, Model B is more review-ready because of its better organization and closer alignment with typical Rust macro patterns, though it still needs refinement in documentation and error handling\n"
+    },
+    {
+      "prompt": "The logic for handling duplicate fields (Ignore, Deny, Replace) was removed incorrectly. Reintroduce a correct mechanism for handling duplicates rather than dropping this functionality.\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1OugPaJXydr2l-113_be76JkSyEDqLF-v/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1tnKtQPbieIpdT-WNygzNtIyQNPQbmqUB?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Between the two, Model B is slightly better. It reintroduces a clearer duplicate-field handling configuration and uses syn constructs (DeriveInput, Data, Fields) in a more idiomatic way. Model A simplifies too aggressively, removing attribute parsing robustness and documentation that should not have been dropped. For Rust macro development and feature completeness, Model B edges ahead as more review/merge ready, though both still need improvements in error reporting and comments.\n"
+    },
+    {
+      "prompt": "Using darling for derive input parsing was removed, which reduces robustness. Reinstate darling parsing for struct-level attributes (like deny_unknown_fields) instead of manually handling everything.\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1_EsWbdE3xtmkbDh3HJZ1JRYQO33LCct0/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xGwjuCUE15RlK2DO0P2rUNvviteuYGmM?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B edges ahead of A because it restores better handling of duplicate fields with #[derive(Debug, Clone, Copy, PartialEq, FromMeta)] and uses syn::{DeriveInput, Data, Fields} in a more idiomatic way. Model A is functional but trims down too much (weaker correctness and feature coverage). Both models still miss strong error handling and doc examples, but B is closer to Rust best practices and more complete for review/merge\n"
+    },
+    {
+      "prompt": "The code currently does not implement proper error handling for unsupported field types or malformed attributes. Add back compile-time error reporting using syn::Error::to_compile_error().\nDo not include the /target folder when generating the tar file in any of the next prompts.\n\nDo not delete the .git directory. Git history must be preserved as part of the project.\n",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1RcHzN7TEJM0Pg_UlzUDqmFOjkdlPkm75/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1YK0ICgaZKRU989uq3AZLT5KvuTbPQy2V?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is slightly ahead because it integrates duplicate field handling (#[derive(Debug, Clone, Copy, PartialEq, FromMeta)]) and uses syn constructs (DeriveInput, Data, Fields) in a more idiomatic way, which improves maintainability and correctness. Model A compiles but removes too much supporting structure, lowering feature completeness. Both still lack strong error handling and thorough documentation, but Model B is more aligned with Rust macro practices and thus more review-ready.\n"
+    }
+  ]
+}

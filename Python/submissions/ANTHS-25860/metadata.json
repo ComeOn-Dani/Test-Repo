@@ -1,0 +1,119 @@
+{
+  "hfi_id": "a86d2cfe-d808-4d73-b2ad-68bf3678a13e",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "ad44548b045240dc50ff8f17bb8e651e3d3fe244",
+  "jira": "ANTHS-25860",
+  "root_gdrive": "https://drive.google.com/drive/folders/1J03WB2FXDdyIPqIK1ydnEbc2bM7_7jPE",
+  "final_codebase_link": "https://drive.google.com/file/d/1QkZYyCShBmb3yhvKER5VfbfFzCZgwvbI/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Much faster end-to-end restores: On an 8-core server with SSDs, extracting a 200 GB archive finishes in ~¼ the time versus single-threaded, as workers decompress and write different files in parallel.\n\nResponsive UX with trustable ETA: Operators see live throughput (e.g., 850 MB/s), remaining time (e.g., 6m 20s), and a rolling list of current files, so they can decide whether to wait or postpone maintenance.\n\nBetter hardware utilization: On NVMe + fast CPU, compute and I/O stay saturated; when running on slower disks, the scheduler auto-dials threads down to avoid thrashing.\n\nEarly corruption detection: If a single chunk in a 10 TB repository becomes corrupted, the system identifies it immediately instead of waiting for a full restore, preventing data loss.\n\nAutomatic recovery: Corrupted chunks are reconstructed from parity or redundant copies automatically, reducing manual intervention and downtime.\n\nResumable checks: A power outage during verification doesn’t require restarting from scratch; the checkpoint database allows resuming from the last verified state.\n\nLow operational impact: Incremental checks run in the background, using only a small fraction of CPU and I/O, allowing normal repository operations to continue.",
+    "cons": "Performance overhead: Continuous background verification adds additional I/O and CPU load, potentially affecting repository read/write speed during heavy operations.\n\nComplex recovery edge cases: In rare scenarios, multiple simultaneous corruptions may exceed redundancy, requiring manual intervention.\n\nCheckpoint corruption risk: If the checkpoint database itself becomes corrupted, verification may need to restart from the beginning.\n\nImplementation complexity: Designing efficient incremental verification with proper concurrency, recovery, and checkpointing introduces development and maintenance challenges."
+  },
+  "worker_id": "amanuel.g1@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/borgbackup/borg",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Develop an incremental repository verification system that continuously checks repository integrity in the background, detecting corrupted chunks early and automatically attempting recovery from redundant data or parity information, while maintaining a verification checkpoint database to resume interrupted checks.",
+      "response_time_seconds": 2260,
+      "pdf_link": "https://drive.google.com/open?id=13upYY7U1X2iFkm-MUiipdZQQ-EuuktXI&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1kMvKucolnqpu-xCTB1fWOkIkyrRasiQ0&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "I choose response B because, although neither response fully implements the incremental verification system, response B provides a closer approach to handling background integrity checks and managing a checkpoint database compared to response A."
+    },
+    {
+      "prompt": "Fix the SQLite database corruption that occurs when multiple borg processes attempt to update verification checkpoints simultaneously, and resolve the JSON deserialization error in checkpoint recovery when the database contains malformed chunk reference data from interrupted verification runs.",
+      "response_time_seconds": 1840,
+      "pdf_link": "https://drive.google.com/open?id=1Ar0r687foRKluyf5NWvoJMd3rlC4Cveb&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1DeK8Sd30VClGSQUJtYuLFPchxFdQ6KAg&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "I choose response B because, even though neither response fully resolves the SQLite corruption or JSON deserialization issues, response B proposes a more structured approach to handling concurrent database updates and malformed checkpoint data."
+    },
+    {
+      "prompt": "Address the infinite loop in the recovery algorithm when attempting to reconstruct corrupted chunks from parity data with cyclic dependencies, and fix the KeyError exception thrown when the ChunkIndex is missing entries for chunks referenced in the verification checkpoint database.",
+      "response_time_seconds": 2100,
+      "pdf_link": "https://drive.google.com/open?id=1H0GoCQV8EVwv35YCNCFE3wIoqHzEBim0&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1Mj76uXulCdUN6yc0vR_H-rLyvYv8qNub&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "I choose response B because, although neither response fully fixes the infinite loop or the KeyError, response B offers a clearer strategy for handling cyclic dependencies in chunk reconstruction and for safely checking missing entries in the ChunkIndex."
+    },
+    {
+      "prompt": "Resolve the deadlock between the verification thread and the main repository operations when both try to acquire the exclusive repository lock, and fix the race condition where background verification modifies the chunk index while a backup operation is reading it causing \"chunk not found\" errors.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/open?id=1tDXB0qsg0oKWEg37KG5vzUDNRM5V88ov&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1j_j808rO3QOXr6u2w953uosmyOtH154c&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 4,
+        "interface_design": 0,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "I choose response B because, while neither response fully resolves the deadlock or race condition, response B provides a more structured approach to locking and thread-safe access to the chunk index, which aligns better with safe concurrent repository operations."
+    },
+    {
+      "prompt": "Fix the memory exhaustion issue where the verification process loads the entire chunk index into memory for large repositories exceeding 10TB, and resolve the file handle leak in the verification logger that prevents the process from opening new files after verifying approximately 65,000 chunks.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/open?id=1ovxWv6bc3_4iH38CwGmR_-oq2txLroXX&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1v6JLzTl-4K2Z1wUXA6JKDFa_CeNFWSDx&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "I choose response A because it successfully resolves both the memory exhaustion and file handle leak issues, and its implementation is cleaner and easier to maintain compared to response B."
+    }
+  ]
+}

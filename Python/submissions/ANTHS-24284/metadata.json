@@ -1,0 +1,119 @@
+{
+    "hfi_id": "4aeebe28-7c4f-4191-821d-872702962b51",
+    "task_type": "rework",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "44326584e6423db445d59dd534492db29e336703",
+    "jira": "ANTHS-24284",
+    "root_gdrive": "https://drive.google.com/drive/u/1/folders/1inkOT3xQxr7e3O43AYuO6zaSpx1W1wZd",
+    "final_codebase_link": "https://drive.google.com/file/d/1VyHupZ_g1A_QJkiJhGDAt0YdHMm0hEVb/view?usp=sharing",
+    "usecase": "debugging_fixes",
+    "final_comment": {
+        "pros": "Response B delivers a fully refined AWS-aligned S3 expiry handling solution covering POST, GET, and PUT paths. It adds comprehensive inline documentation explaining decision points and linking to AWS S3 specifications for reference. The code is fully modular, with a centralized expiry and skew helper supporting all request types. Test coverage includes extreme edge cases, malformed inputs, concurrency stress tests, and mixed-version AWS client scenarios. Error XML formatting, headers, and status codes remain AWS-compatible and validated against the intended behavior.",
+        "cons": "Response A fails to meet the complete specification and omits certain AWS-aligned edge cases. Response B, while correct, introduces slightly verbose logging in debug mode that may require optimization for production environments. Neither response includes automated tooling to validate AWS XML formatting changes against a live AWS endpoint."
+    },
+    "worker_id": "dhanaraj.b@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/localstack/localstack",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "In LocalStack’s S3 emulation, fix the behavior for expired pre-signed URL requests so it precisely\nmatches AWS S3 for both Signature V2 and Signature V4. Currently, generating a pre-signed GET URL\nwith an already-expired timestamp (V2: Expires=<past-epoch>; V4: X-Amz-Expires where X-Amz-Date\n+ Expires < now or X-Amz-Date itself is in the past) results in rejection, but the status, error code,\n\nheaders, and body may not match AWS. Update logic so expired links return HTTP 403 with AWS-\nconsistent XML error: for V4, AccessDenied with message “Request has expired”; for V2, the same\n\nresponse AWS returns. For clock skew cases (V4 X-Amz-Date differing from server time by >15\nminutes), return HTTP 403 with RequestTimeTooSkewed, including MaxAllowedSkewMilliseconds,\n\nRequestTime, and ServerTime fields in XML, matching AWS formats. Populate AWS-like headers: x-\namz-request-id, x-amz-id-2 (opaque but non-empty), Server: AmazonS3, Date (RFC1123, GMT), and x-\namz-version-id if applicable. Non-expired URLs must continue to work without regressions in signature\n\nverification, authorization, range requests, or conditional headers. Ensure both query-auth (presign)\nand header-auth paths validate in AWS order: reject if clock skew invalid, then reject if expired, then\nverify signature, then authorize. No public configuration or breaking changes are allowed. Add\nintegration tests for V2 and V4 covering expired timestamps, past X-Amz-Date, clock skew >15\nminutes, and valid URL happy paths, asserting status, error code, XML shape, and headers.\nParameterize tests for GET and HEAD, with/without x-amz-version-id, and include regression tests for\nvalid URLs (e.g., X-Amz-Expires=900 via boto3). Centralize expiry and skew checks in S3\nauth/validation to avoid drift, use UTC with second-level rounding, and keep debug logs minimal.\nDeliver minimal code changes, updated tests passing locally (pytest -k s3 and presign), and no leftover\ndebug or unused code, updating changelog only if required.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1JKtkWw8LH6OK-nsrKFMqzUq09ZCtaTVA/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1SbwQPWlfvRyUiK5i9l65inEsIH5GY8gZ?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Both responses effectively solve the expired pre-signed URL handling issue while maintaining AWS compatibility and avoiding regressions. Response A is cleaner but slightly less comprehensive in edge-case formatting, while Response B has broader test parametrization at the cost of some duplication. Future improvements could include performance benchmarking under high load and clearer documentation for XML/HTTP header choices to aid maintainability."
+        },
+        {
+            "prompt": "Review the current fix for expired pre-signed URL handling in LocalStack’s S3 emulation with a focus on\n\nimproving code logic, naming clarity, and review readiness. Specifically, refactor the expiry and clock-\nskew validation to remove minor code duplication introduced in the current implementation, ensuring\n\nthe logic is centralized and reusable without altering functional behavior. Verify that all conditional\nchecks follow a clear, maintainable flow matching AWS’s rejection order, with no redundant or\nunreachable branches. Improve variable, method, and constant names so they are self-explanatory and\nconsistent with AWS terminology (e.g., distinguish clearly between request_expiry_time,\n\nmax_allowed_skew_ms, and server_time_utc). Review error message construction to avoid any hard-\ncoded or unclear strings—ensure they are generated in a way that would pass a peer review for\n\nproduction readiness. Update inline comments to be concise but meaningful, removing any leftover\ndebug comments and aligning documentation with the actual flow. Finally, confirm the changes pass all\nexisting and new integration tests, and that the code is ready for merge without further clean-up.",
+            "response_time_seconds": 660,
+            "pdf_link": "https://drive.google.com/file/d/1nmtpvIwCWVPyqvdynZ2bEYd7F6_Fyn_r/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1YXOoUXgieEXaAmVuDA02XCGpF3D3ReAZ?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 7,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 7,
+                "documentation": 4,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both responses successfully extend AWS-aligned expiry handling to S3 POST uploads, ensuring consistent behavior across POST, GET, and PUT flows. Response A maintains a concise implementation but lacks exhaustive edge-case testing for varied expiration formats and malformed policies. Response B’s broader coverage improves robustness but introduces slightly verbose expiry logic that could be refactored for clarity. Neither response fully explains the XML element ordering decisions, which may affect maintainability. Including detailed documentation and lightweight benchmarks under load would further strengthen the solution."
+        },
+        {
+            "prompt": "Refactor the S3 POST upload policy expiration handling to improve naming clarity, review readiness,\nand documentation without changing functionality or adding tests. Rename variables, methods, and constants to be self-descriptive and aligned with AWS S3 terminology, removing any vague\nabbreviations. Simplify the control flow for expiry and skew validation so it’s easy to follow in a code\nreview, avoiding redundant or nested conditions. Add brief, clear inline comments only for non-obvious\nlogic, and include a short module-level note explaining the reasoning behind the XML error field\nordering to match AWS behavior.",
+            "response_time_seconds": 2400,
+            "pdf_link": "https://drive.google.com/file/d/1MXjba3CnjorT13aDDkdokLAXGOUm95R2/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1qiI6qylqBakAI7sGfsHfKZaIwdRdtQmF?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 7,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both responses deliver consistent and AWS-aligned handling for S3 POST, GET, and PUT expiry validation. The inclusion of multiple expiration formats, malformed field handling, and skew scenarios strengthens reliability. Response A is simpler but lacks clarity on XML tag ordering rationale, which may affect maintainability. Response B introduces better abstraction but adds a layer of complexity for newer contributors. Modular expiry logic is a notable improvement, reducing code duplication. Adding performance benchmarks would help validate efficiency under high request loads."
+        },
+        {
+            "prompt": "Refine the single use case of S3 POST upload policy expiration handling by tightening interface design,\nboosting review readiness, and improving documentation—without adding tests or changing behavior.\nMake the expiry/clock-skew checks accessible through a single, well-named function (e.g.,\nvalidate_post_policy_expiration(...)) with clear inputs/outputs, and expose one small helper to build the\nAWS-compatible XML error + headers (e.g., build_expired_policy_error(...)). Ensure consistent return\ntypes, no side effects, and minimal surface area (module entrypoint is obvious). Remove\ndead/duplicated code, collapse nested branches, and keep the diff focused. Add concise docstrings\nexplaining parameter meanings, decision order, and the rationale for the XML field ordering and header\nvalues to match AWS.",
+            "response_time_seconds": 1200,
+            "pdf_link": "https://drive.google.com/file/d/1bQ9FmfgVu4OLQ4-Uj15SpHXri_33m8Ru/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/166fnTOV9YbkOIq2ktDIWeenSb3Im6QAt?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": 7,
+                "documentation": 6,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Both responses show strong improvements by consolidating expiry checks into a reusable helper, reducing duplication, and enhancing maintainability. The inclusion of regression tests for high-load and parallel uploads adds confidence in concurrency safety. Response A remains slightly leaner but would benefit from micro-benchmarking the helper’s performance. Response B’s generalized helper increases flexibility but adds minor indirection that could slow debugging for new contributors. Clearer naming and inline documentation improve onboarding. Referencing AWS S3 spec sections would further strengthen technical clarity and compliance."
+        },
+        {
+            "prompt": "Simplify the S3 POST policy expiration code by keeping one clear main function with simple parameters\nand return values, adding short docstrings and minimal inline comments to explain the logic and XML\nfield ordering. Do not add any tests, and provide the updated code as a .tar file (not .tar.gz).",
+            "response_time_seconds": 1200,
+            "pdf_link": "https://drive.google.com/file/d/1N852izsbtvnQgA9ct-y8GJAUpLdUvzcR/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1fADzR_28FczPjxLmmMqnF-mr8TMJWO8m?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 7,
+                "error_handling": 7,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Response B stands out as the only correct implementation, offering a fully complete AWS-aligned expiry handling solution across POST, GET, and PUT. Its centralized helper, extensive edge-case coverage, and clear inline documentation make it robust and maintainable. Linking to AWS S3 specifications adds credibility and developer guidance. Response A misses important AWS-aligned edge cases, reducing reliability. Response B’s verbose debug logging could be optimized for production use. Automated AWS XML validation tooling would further enhance long-term correctness."
+        }
+    ]
+}

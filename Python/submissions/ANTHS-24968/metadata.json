@@ -1,0 +1,119 @@
+{
+  "hfi_id": "6ad8cdf0-6636-49c1-b074-93b1f41ca72e",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "d80898ecc5e78073c581244c867abc715c62bef5",
+  "jira": "ANTHS-24968",
+  "root_gdrive": "https://drive.google.com/drive/folders/190HCYehvQaLYRA5NCMUJCmEXuFeetOoq",
+  "final_codebase_link": "https://drive.google.com/file/d/1-x6ISR0iGFtAyRN-IwkoNf9dBk-przvX/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model B generally stayed closer to the brief when it worked, it focused on the async test/mocking goals, documented usage, and at least once confirmed a passing run. Model A showed initiative wiring cache/debug paths and attempting the async factory and AsyncMock pattern, giving a clearer path to fixing request-counting and debug_summary validations.",
+    "cons": "Both Model missed the doc registration for new public methods (clear_auth_cache, debug_summary), artifacts were incomplete at times (A: only two files; B: no files), A's async fixtures returned generators instead of awaitables causing 28 failures, and B’s fuller patch hit a circular import in telethon/__init__.py, blocking collection."
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/LonamiWebs/Telethon",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement caching of exported authorization credentials in self._exported_sessions, keyed by dc_id. Check this cache before sending ExportAuthorizationRequest when initializing MTProtoSender for a data center. Reuse only if credentials remain valid for the target DC, otherwise transparently re export. Integrate this logic into _create_exported_sender() and all related sender init paths for consistent multi DC behavior. Add TelegramBaseClient.debug_summary() that returns a dict with session path, connected DC, proxy info, IPv6 usage, borrowed sender status, and update queue length.",
+      "response_time_seconds": 855,
+      "pdf_link": "https://drive.google.com/open?id=1mav5c_5sAv-iHp5GTOKsCKdfd0Rpy1To&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1MX2155Nu8I0TnM6dNFkmHUJnHKtV3eT9&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed the docs check. The new public method clear_auth_cache (and any other added methods like debug_summary) was not listed under TelegramClient in readthedocs/quick-references/client-reference.rst, so the parser did not find it and the test asserted it was missing."
+    },
+    {
+      "prompt": "Fix the failing tests, under the TelegramClient section in readthedocs/quick-references/client-reference.rst using exactly four leading spaces before each method name. Re-export them in telethon/__init__.py and any client registries.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/open?id=1wXoFky-yNbCYAb4SNDkeMVUArgpW9YWF&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1qmO7JDXDXKWEK5z1LRY9A3LJkv-uKaNs&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B was better because it focused on the prompt’s goal, confirmed the test pass, and documented usage. Model A added unrelated caching and performance changes outside the scope, introducing unnecessary modifications not asked for."
+    },
+    {
+      "prompt": "Under telethon/tests/, add async tests that verify reuse of cached exports across repeated _create_exported_sender() calls and across multiple DCs. Simulate expired or rejected credentials to confirm automatic re export. Assert no reuse when targeting a different DC. Validate debug_summary() fields for various client states, including connected, disconnected, with and without proxy, IPv6 on and off, borrowed sender present or not, and different update queue lengths. Use mocks to assert the number of ExportAuthorizationRequest calls.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1C0IQnWPXdCEbSscjjadL2jIIxLDwMo26/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/17k3aXHZj5HL9revarod5u1yP4jgAUofQ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A failed 28 tests. Async fixtures and mocks yielded async generators rather than awaitable callables, causing AttributeError and TypeError. Patches leaked into other suites, so expected calls were not recorded. Model B failed because no files were returned."
+    },
+    {
+      "prompt": "Fix all the errors in the tests, replace any async generator fixtures with async def factories that return a real TelegramClient test double. Use pytest.mark.asyncio and AsyncMock with autospec=True for _create_exported_sender, _borrow_exported_sender, and debug_summary.",
+      "response_time_seconds": 580,
+      "pdf_link": "https://drive.google.com/file/d/11uDwTy5O0putVk34fEE-ynkwCQAwvJ5h/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1g8nod7A61kL9nrldtS0Rgik10C5kQJyD?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": -1,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A was better. It attempted the requested async tests and partial wiring of cache behaviors, while Model B delivered no executable changes. Fixing Model A’s fixture design and AsyncMock usage should satisfy the prompt and stabilize request counting and debug_summary validations."
+    },
+    {
+      "prompt": "A lot of tests are currently failing. Ensure that the tests all run. Replace generator fixtures with async def factories that return a TelegramClient test double. Use pytest.mark.asyncio. Patch _create_exported_sender, _borrow_exported_sender, and debug_summary with AsyncMock(autospec=True) and set awaited return_value or side_effect. Produce a .tar.gz that includes updated client and sender code, tests, and brief docs",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1PqoeIQ3lJHEekaWJYn4bb3tBrA3yTxBf/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1XGwRVc2F9h_3su_6LaO_zZcW_5XMHvWQ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models failed. Model A returned only two files, so tests and CI did not run. Model B produced a fuller patch but hit an ImportError from a circular import in telethon/__init__.py via client and network modules. As a result, conftest could not import TelegramClient and no tests executed."
+    }
+  ]
+}

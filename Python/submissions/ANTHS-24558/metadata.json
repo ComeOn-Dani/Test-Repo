@@ -1,0 +1,100 @@
+{
+  "hfi_id": "7beb4cfc-808c-4f11-ae2d-4a80a93508d1",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "4b3b1e2e568a88d4f1897d694d684f23d9e270c4",
+  "jira": "ANTHS-24558",
+  "root_gdrive": "https://drive.google.com/drive/folders/1nftymcSCOcKOfEBH75AQ7bCIHs2MGl_H?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1BZf4gYwMwyeDlQPMwmsrtZKCqhuxNDgn/view?usp=sharing",
+  "usecase": "test_coverage",
+"final_comment": {
+  "pros": "1. Implemented and tested hash-related APIs with broad coverage across multiple test files.\n2. Included format validation, known value tests, edge cases (empty sections, no imports/exports, ordinal-only imports), error handling (malformed PEs, invalid algorithms), and integration scenarios (overlay data, unusual padding).\n3. Maintained focus on pefile hash methods without introducing unrelated changes.\n4. Improved pass rates in later iterations, in some cases reaching 26/26 for relevant tests.",
+  "cons": "1. Did not fully satisfy prompt requirements in any single pass.\n2. Repeatedly left known issues unresolved, such as duplicate hash format/length checks in turn 3 and 4, missing deterministic PE fixtures, and incorrect get_exphash() docstring.\n3. Claimed completeness despite missing explicit requirements like golden digest pinning for get_imphash().\n4. Showed limited integration of prior feedback in turn 1 and 2, with persistent omissions in parameterization, fixture usage."
+},
+  "worker_id": "vidhant.m@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/erocarrera/pefile",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Write dedicated tests for the hash related APIs in Pefile codebase to achieve 100% line coverage without altering public behavior. Include unit tests validating output length/format (MD5/SHA1/SHA256 hex lengths; imphash lowercase hex or “no-imports” case) and integration tests using known-good PE fixtures with precomputed, pinned digests. Add edge-case tests for empty/zeroed buffers and minimal PEs, plus boundary cases with overlays, extra sections, and unusual padding to confirm consistent handling. Include error-handling tests for malformed/truncated inputs, asserting PEFormatError or current documented behavior. Parameterize across all methods to avoid duplication, keep tests platform agnostic, offline, and deterministic. For get_imphash(), cover normal imports, mixed case/order, ordinal-only imports, and no import table. Place all tests in tests/ directory within the codebase with small PE fixtures and ensure full coverage, stable golden values, precise exception checks. Give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 690,
+      "pdf_link": "https://drive.google.com/file/d/15a1I8DPvPyMZSEUj-uA_z2IVrGDCS6C0/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1GI72VRgupc11CahwuOI_mpOS6hiAEIbF?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B performs slightly better than Response A due to having higher pass rates. Response B passed 21 out of 26 hash-related tests, with coverage spanning format validation (hash length, hex format, consistency), edge cases (empty sections, no imports/exports, ordinal imports), error handling (malformed PE files, None data handling), integration scenarios (overlay data, unusual padding, platform consistency), and import/export handling (case normalization, DLL extension stripping). However, it failed 5 tests: test_exphash_known_value (export hash mismatch), test_section_hashes_known_values (section hash mismatch), test_rich_header_hash_algorithms (returns empty string instead of 32-character hash), test_rich_header_hash_invalid_algorithm (no exception for invalid algorithm), and test_hash_functions_unavailable (no exception when hash functions are missing). In comparison, Response A passed only 8 out of 24 tests, covering output format validation, known test vectors with precomputed results, empty data handling, large data handling, binary data handling, hash consistency across calls, and thread safety for section hash methods, but failed 16 tests — all related to PE-level hash methods (get_imphash(), get_exphash(), and get_rich_header_hash()) where mocks were used instead of actual method calls. While Response B achieved better coverage and results, both responses ultimately failed to meet the prompt requirements."
+    },
+    {
+      "prompt": "There are 5 tests failing for hash-related functionality because the hash methods in pefile.PE compute values differently than expected and lack proper exception handling for invalid or unavailable hash algorithms. Fix these by examining the failing test methods, reviewing the corresponding hash method implementations, ensuring proper error handling for edge cases, maintaining backward compatibility, and verifying that all hash-related tests pass with 100% line coverage for hash functionality. Place all tests in tests/ directory within the codebase and give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1kAx_hT_3Avc80J3gyNTHyVnAZ7JTc5wM/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1GGGKvm9UEDabEIZl8Gt654z-nMCb9B9i?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than Response B due to stronger test coverage for the hash-related APIs. Both responses passed all 26/26 tests in this area. Response A’s coverage includes: format validation tests to verify correct hash length and lowercase hexadecimal output; known value tests against precomputed hashes for deterministic output; edge case handling for empty sections, PEs with no imports/exports/RICH header, and ordinal-only imports; error handling for malformed PE files, invalid algorithms, and missing ordinal lookups; and integration tests for PEs with overlay data, unusual section padding, and complex import structures. Response B’s coverage also spans all 26/26 tests, including format validation (hash length, hex format, consistency), known value verification, edge case handling (empty sections, no imports/exports, no RICH header), error handling (malformed PEs, invalid algorithms, missing functions), integration tests (overlay data, unusual padding), and platform consistency checks for cross-platform hash results. While Response A aligns slightly better with the prompt requirements, it still has a notable issue: the tests do not enforce 100% line coverage for all hash-related methods in pefile.py and has duplicated hash format and length checks. Therefore, both responses are incomplete."
+    },
+    {
+      "prompt": "There are issues that were not addressed: the tests do not currently enforce 100% line coverage for all hash-related methods in pefile.py, the duplicated hash format and length checks in tests/test_hash_apis.py have not been refactored into a single parameterized test across algorithms, no tests/fixtures/ directory with small deterministic PE files has been added (tests still generate inputs entirely in-memory), no precomputed golden digests have been pinned for get_imphash() or other methods on at least one deterministic fixture, and the get_exphash() docstring still incorrectly describes the algorithm as SHA256 instead of MD5. Solve these issues while maintaining backward compatibility and ensuring all tests pass with 100% coverage and give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 510,
+      "pdf_link": "https://drive.google.com/file/d/1vbdu3gQgSysNsVqJU0xDM_vQwxJ0qOQB/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1frzhjpH7b5NsE7NL6OI9xdHb555-XvW7?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is slightly better than Response B due to having more comprehensive tests. Response A passed 36 tests related to hash-related methods and hash-related APIs, with coverage including format validation tests, known value tests with golden values, edge case handling (empty sections, no imports/exports, etc.), error handling tests, integration tests, line coverage completeness, and docstring coverage. Response B passed 19 tests, covering section hash methods (4 tests), PE hash methods (3 tests), and additional scenarios (12 tests). While Response A aligns slightly better with the prompt requirements, it still has a key issue: duplicate hash format/length checks that should be refactored into a single parameterized test across algorithms. Therefore, both responses remain insufficient."
+    },
+    {
+      "prompt": "There is still an issue in the duplication in the hash format/length checks: in tests/test_hash_apis.py and tests/test_hash_comprehensive.py, refactor the repeated MD5/SHA1/SHA256/SHA512 format and length assertions into a single parameterized test while keeping all existing assertions, golden values, and behavior exactly the same. Ensure all tests pass and give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1dsDzZ12zesTW49t3kL7zJBRWPc1bDBIb/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/15aQMDhoHWhj2zY0DcoX3_RJ9eecStzLc?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Response A is slightly better than Response B due to stronger coverage for the hash-related functions. Both responses passed all tests in this area, but Response A passed all 112 tests related to hash-related methods and APIs, with coverage spanning: test_hash_all.py (33 tests), test_hash_apis.py (23 tests), test_hash_comprehensive.py (28 tests), test_hash_100_coverage.py (5 tests), and run_hash_tests.py (23 tests). Response B passed 95 tests in total, covering: test_hash_all.py (36 tests), test_hash_comprehensive.py (31 tests), test_hash_apis.py (23 tests), and test_hash_100_coverage.py (5 tests). Both responses are comprehensive and meet the prompt requirements, but Response A provides slightly broader coverage."
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "hfi_id": "c95f3cd7-7f0f-4230-8b63-9ded5336602e",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "f5548e95e02c47822b596d07ba21b502c88c26fd",
+  "jira": "ANTHS-25556",
+  "root_gdrive": "https://drive.google.com/drive/folders/1qlFBlkhr6LOhWYb8sonakE42Nv17J3yE",
+  "final_codebase_link": "https://drive.google.com/file/d/1v0KbO6KP3-VkC3NUAYtk_b7PxXtRlhxK/view?usp=drivesdk",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The AI implementation introduced a dynamic policy enforcement engine in Checkov that adapts scanning policies in real time based on environment, threat levels, and resource sensitivity.\nIt integrated configurable backoff strategies that temporarily relax policies for non-critical resources under high load and re-tighten them as conditions improve.\nIt introduced structured policy adjustment components, such as PolicyAdjustmentDecision and PolicyAdjustmentStrategy, allowing differentiated enforcement for production, staging, and development.\nIt improved architecture by moving away from monolithic modules, separating context, state, collectors, and evaluation logic.\nIt incorporated validation for critical resources in production, ensuring stricter enforcement under high-risk conditions.\nIt improved documentation and organization of tests in the final stage, making the repository more production-ready",
+    "cons": "The AI responses sometimes introduced overly complex or monolithic initial implementations, requiring architectural refactoring later.\nEarly reliance on raw Python callables for conditional policies caused maintainability and configuration issues until replaced with a DSL.\nSeveral runtime errors were observed in environment switching and backoff handling before iterative fixes resolved them.\nEdge cases, such as enforcing critical resources under high threat in production, were initially mishandled, leading to security risks until explicitly corrected.\nDocumentation and test cleanup were delayed until the final refinements rather than integrated into earlier design stages."
+  },
+  "worker_id": "kalyan.s@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/bridgecrewio/checkov",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Enhance the checkov library by introducing a Dynamic Policy Enforcement Engine that adapts to varying security and compliance requirements in real-time. This feature should enable checkov to automatically adjust its scanning policies based on factors such as the environment (e.g., development, staging, production), the sensitivity of the infrastructure components, and the evolving threat landscape. Implement an intelligent algorithm that monitors these metrics and dynamically selects or adjusts policies to optimize security and compliance posture. Additionally, integrate a backoff strategy that temporarily relaxes policy enforcement for non-critical resources during high-load periods, and gradually tightens them as conditions improve. This dynamic adjustment should be configurable, allowing users to set thresholds for policy relaxation or enforcement, and to define the duration of backoff periods. The implementation should include modifications to the policy evaluation logic to support real-time monitoring and adjustment, as well as the addition of configuration options to control the behavior of the dynamic policy enforcement mechanism. Ensure that this feature maintains compatibility with existing functionalities and does not introduce regressions. Provide comprehensive documentation and examples to guide users in configuring and utilizing the new dynamic policy enforcement capabilities. Also, provide the final repository file",
+      "response_time_seconds": 378,
+      "pdf_link": "https://drive.google.com/file/d/1NhozwU1ixkYErC2OqT82bgAiAQ9JuUut/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1P_pzqLv2-wBom2AHjfll7vE005eYpolo",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Resonse B is better than response A, as it creates the dynamic engine for policy reinforcement, by creating a submodule dynamic policy enforcement,it adds the PolicyAdjustmentDecision,DynamicPolicyState, PolicyAdjustmentStrategy which includes the high and low load threshold, different settings for the production as well as staging, testing etc, this level of detail is missing in the response A, therefore, response B is better than response A."
+    },
+    {
+      "prompt": "The above implementation has several architectural issues. Firstly, the current design conflates multiple responsibilities within a single module (models.py), combining configuration definitions, runtime state, metrics collection, and policy evaluation outputs. This violates the Single Responsibility Principle, making the codebase harder to maintain, test, and extend. Correct this also provide the final repository.",
+      "response_time_seconds": 384,
+      "pdf_link": "https://drive.google.com/file/d/1KlPRnrcxJDG7XvuHCmOtqpnxDt9HS34j/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1qR9jb-W8UAU5spD833ystQKgxMIpKIKx",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Response A is better than response B. Overall, both the responses work on solid principles and change the architecture. Response A does a better job in replacing the monolithic structure with models\u2014into context state, collector, etc.\u2014better than response B. Similarly, response A also replaces the callables with the DSL, which is something that is missing from response B. Therefore, response A is better than response B."
+    },
+    {
+      "prompt": "Architecture is good, but there is some issues with the implementation. The issue is when I change my env to the staging area, in production, this looks fine; however, when I switch to the staging, I am getting another error.\nThis error is taken from the error log, which ideally should have no difference, as there is only the env change.\n\n[INFO] checkov.dynamic_policy_engine.engine - Loading dynamic policy configuration...\n[DEBUG] checkov.dynamic_policy_engine.strategy - Using adaptive enforcement mode with threshold: failure_rate=0.1, system_load=0.8\n[INFO] checkov.dynamic_policy_engine.context - Environment set to: STAGING | Threat Level: MEDIUM | Resource Sensitivity: MEDIUM\n\n[WARNING] checkov.dynamic_policy_engine.adjustment - Policy CKV_AWS_76 is marked for relaxation, but missing enforcement level metadata. Using default=0.7\n\n[ERROR] checkov.dynamic_policy_engine.backoff - Failed to apply backoff strategy for policy CKV_GCP_101: duration exceeds max_backoff limit (configured=2h, max=1h)\n\n[DEBUG] checkov.dynamic_policy_engine.metrics - Failure rate: 0.29 (High) | Enforcement Level: 0.6 | System Load: 0.75\n[INFO] checkov.dynamic_policy_engine.decision - Policy CKV_AZURE_34 enforcement relaxed due to system load pressure (relaxed to 0.5)\n\n[ERROR] checkov.dynamic_policy_engine.context - Invalid custom attribute: 'region_sensitivity_level' not recognized in schema\n\n[WARNING] checkov.policy.runner - Conditional policy handler returned exception for CKV_CUSTOM_12: TypeError: '<' not supported between instances of 'NoneType' and 'float'\n\n[INFO] checkov.scan_report - Total policies evaluated: 133 | Adjusted: 12 | Skipped due to backoff: 3\n[WARNING] checkov.dynamic_policy_engine.state - Backoff list for policy CKV_K8S_19 is stale or corrupted, clearing entry\nCorrect this, also provide me with the final repository",
+      "response_time_seconds": 481,
+      "pdf_link": "https://drive.google.com/file/d/1_N2w28UZmWlwDrAx8zKOq_pkPTjVb6IR/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1vhFOUjJN6VcpdDthxaR_K8_IPYfwkuTk",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A is better than response B. Overall, both the responses try to solve the issue. However, response A does a better job in handling the backoff strategy by checking if the duration exceeds the max_backoff limit and then raising an error\u2014something that is missing from response B. Therefore, response A is better than response B.\nHowever, it is important to note that even though this issue is solved, the pipeline in response A still gets an error down the line. Response B, meanwhile, tries to add many fail-safes, but that is also not error-free. Therefore, overall both the responses are incorrect, but response A is better than response B."
+    },
+    {
+      "prompt": "This implementation seems correct at a high level, and the dynamic enforcement logic appears to be functioning as intended. However, can you verify whether the critical edge case\u2014where a policy is applied to a critical resource in a production environment during a high or critical threat level\u2014is being handled correctly? Ideally, in this scenario, the engine should always enforce the policy strictly, regardless of system load or backoff configuration. This acts as a fail-safe to prevent any accidental relaxation of enforcement on high-risk assets. However, during a run with the currently available test cases, I observed that the policy enforcement level was still being adjusted downward due to high system load, even though the resource was marked as CRITICAL and the environment was set to PRODUCTION. This behaviour could lead to unintended security gaps in real-world deployments. Can you review and correct this behaviour to ensure that enforcement remains strict under these conditions, and potentially add a dedicated test case to validate this scenario? Also provide me with the final repository",
+      "response_time_seconds": 399,
+      "pdf_link": "https://drive.google.com/file/d/1t_vtBgJkK1j8GRRcOJddbfULkdvXraFo/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1wKFzT1L8xettWYzp1Zgz6oXhOvbKYRW5",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Response A is better than response B, as response A correctly enforces the dynamic enforcement logic by checking if the resource is critical and the environment is production, and then enforcing the policy strictly\u2014something that is missing from response B. Therefore, response A is better than response B. Also, response A is more production-ready compared to response B."
+    },
+    {
+      "prompt": "Finally, remove the summary and the conclusion from the README file, and also remove the prior documentations, and keep only the relevant ones, also, provide me with the final repository. Change the comments on the edge case from the above, explaining why the necessary changes are made, to better understand this for the developers. Remove the unnecessary tests, and the relevant ones should be moved to the tests folder, and also provide me with the final repository",
+      "response_time_seconds": 303,
+      "pdf_link": "https://drive.google.com/file/d/1JdDfox59s8_I-tR2QDMDP79j4b4JHLpW/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1IWn64K0StwH9MxW84b-RAo0OcnqBIuiU",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Response B is better than response A, as response B removes outdated documentation and unnecessary summaries, keeps only the relevant documentation, moves the relevant tests to the tests folder, and adds comments explaining the edge case handling for developers. This makes the repository more production-ready. While A is also correct, B is more production-ready than response A. Therefore, response B is better than response A."
+    }
+  ]
+}
