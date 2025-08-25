@@ -1,0 +1,100 @@
+{
+  "hfi_id": "11db0d7c-80c0-46b1-98ce-27df0b4b550d",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "4f463211ac56c6c6429eae324fe05447b96c3222",
+  "jira": "ANTHS-26224",
+  "root_gdrive": "https://drive.google.com/drive/folders/1-sCh8TMdTKuQMegqFTR0eyrJBwsE4XxB",
+  "final_codebase_link": "https://drive.google.com/open?id=1byj4gZDKW18sA5P3LBh2rJLH2Yb0DayU&usp=drive_copy",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "(1) The model implemented precise timeout semantics: it added synchronous validation for non‑finite/negative ms and explicit ms==null handling, which reduces resource leaks and clarifies API behavior. (2) The model added deterministic tests that mock timers and AbortSignal to verify cleanup, immediate-zero timeout, and error identity, improving test reliability and catch regressions early. (3) The model preserved original rejection objects and standardized generated errors with mkErr, keeping error identity and consistent messaging for consumers and debugging.",
+    "cons": "(1) The model produced excessive repetition and long multi-part summaries and temporary docs (several .md files), which added noise and required cleanup instead of a concise changelog. (2) Tests are thorough but somewhat duplicated and verbose across turns; they could be refactored to remove repeated mock setups and simplify assertions for maintainability. (3) The model assumed runtime features (AbortController, TextEncoder/TextDecoder, EventTarget) without gating or documentation about environment constraints and did not ask clarifying questions, risking runtime issues in some Node environments."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/dmotz/trystero",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Let’s give apps a simple RPC layer without complicating the core: in ./src/room.js add `handle(topic, handler)` and `call(peerId, topic, payload, opts)`, route envelopes, and keep a Map of pending calls by correlation ID; in ./src/peer.js send/receive the control messages and resolve/reject Promises cleanly; add tiny helpers in ./src/utils.js for compact IDs and a timeout that honors AbortSignal; update ./src/index.d.ts for the new APIs; and add a deterministic ./test/rpc.spec.js using fake timers to cover success, timeout, cancellation, and handler errors. No other files, no new deps, no node_modules.",
+      "response_time_seconds": 379,
+      "pdf_link": "https://drive.google.com/open?id=1sOtS0X-sbPgPhWKnuCcUlB8AZjkHFQur&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1DqEHueWPyAzQpStdnLte3-Tq_E3hE1C0&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Better answer is Answer A, as it implements a simpler, correct pending-call pattern (Map of resolvers) and a clean withTimeout that respects AbortSignal and timeouts; Answer B introduces extra action types and convoluted promise plumbing that appears buggy (the outer Promise is never resolved) and also uses external test deps, which violates the 'no new deps' request."
+    },
+    {
+      "prompt": "In './src/utils.js', update 'withTimeout' so it always clears its timeout and removes any 'AbortSignal' listener when the wrapped promise settles, preserving and forwarding the original promise resolution or rejection, and add a deterministic test in './test/rpc.spec.js' that asserts no timer or 'AbortSignal' listener is left behind; limit changes to './src/utils.js' and './test/rpc.spec.js' only. After all your work is done, please check if ‘node_modules’ folder still remains somewhere in the codebase, and remove it if it exists.",
+      "response_time_seconds": 165,
+      "pdf_link": "https://drive.google.com/open?id=1qtXS2mVCZQ6nM5r0CLOPGVxYdOKNJyqL&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1CCD-CbkHo40za2lmSZXIDVr9CRnCQEc1&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 3,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is better because it uses a simpler unified Promise wrapper that guarantees cleanup in every path and includes a more thorough, realistic test harness for detecting timer/listener leaks."
+    },
+    {
+      "prompt": "Please update ./src/utils.js: modify 'withTimeout' to produce errors via 'mkErr', check 'timeoutId' with '!= null' (not truthy), register the abort listener with '{ once: true }' while keeping the unified cleanup path, and ensure the original promise rejection object is forwarded unchanged (preserve identity). Then add a deterministic test in ./src/test/rpc.spec.js that wraps an asynchronously rejecting Promise and asserts that 'withTimeout' rethrows the exact same Error object ('===') and that no timers or 'AbortSignal' listeners remain after the async rejection; limit changes to only those two files. After all your work is done, please check if ‘node_modules’ folder still remains somewhere in the codebase, and remove it if it exists.",
+      "response_time_seconds": 162,
+      "pdf_link": "https://drive.google.com/open?id=1QJ9_NmDt5aH4bnlB1lz7UjZYjV4xfIrc&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1c5ux4nxnF7pcYn1zgpW7dHEkMTGxgnFW&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is better as its withTimeout handles the original promise more directly (less wrapping), which can preserve the original stack and make debugging/error attribution slightly clearer; its tests are simpler and more scenario-focused, which can aid maintainability; and the cleanup points are more visibly placed, making potential timer/listener leaks easier to spot. However, both answers correctly achieved what was requested, and the difference is slight."
+    },
+    {
+      "prompt": "In ./src/utils.js, change 'withTimeout' so 'ms == null' installs no timeout, but non‑finite or negative ms throws mkErr('Invalid timeout value') synchronously without registering timers/listeners, and add deterministic tests in ./test/rpc.spec.js for 'ms == undefined' (no timers/listeners), invalid ms throwing mkErr, and 'ms === 0' timing out immediately; limit edits to those two files. After all your work is done, please check if ‘node_modules’ folder still remains somewhere in the codebase, and remove it if it exists.",
+      "response_time_seconds": 147,
+      "pdf_link": "https://drive.google.com/open?id=1J8QUqkp-YCsaR3813yGwSgEX6WeqT4en&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1xIUPt_FWxWOulApHUvDzu9NVpDOjCwpx&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is marginally better because it wraps the original promise more directly (helping preserve stack traces and debugging), uses a simpler, more obvious cleanup/control flow in withTimeout, and has leaner, more focused tests that are easier to reason about and maintain. However, both answers correctly achieved what was requested, and the difference is slight."
+    }
+  ]
+}
