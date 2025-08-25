@@ -1,0 +1,81 @@
+{
+  "hfi_id": "d232b558-9f8a-4c9b-b4ef-f8a5fcbd62da",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "61886750eb8e64c5f2640ee336f83cbd51d9f8d0",
+  "jira": "ANTHS-26728",
+  "root_gdrive": "https://drive.google.com/drive/folders/1wRDEStoXAIJpWT6bOeFAEaK6KQJxTEDh",
+  "final_codebase_link": "https://drive.google.com/file/d/1N_Rx-3LXxJesh5vu6xpihKCcHYy4GXQ9/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model B consistently provided more complete integrations — moving from patch files to direct module edits, introducing actual Ed25519 verification, ensuring decorators commit into rx.State/EventSpec, and partially wiring rollback in the CLI. These steps show steady convergence toward the feature goals.",
+    "cons": "Model B still leaves critical pieces incomplete such as fully functional rollback, rigorous combined WASM+manifest verification, and robust error handling in decorators. Model A, while occasionally clearer in scaffolding certain hooks, lagged significantly in implementing real functionality and correctness."
+  },
+  "worker_id": "timothy.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/reflex-dev/reflex",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a Secure WebAssembly Plugin Sandbox for Server Actions in Reflex that lets developers run untrusted or third‑party business logic (validation, transforms, integrations) as WASM plugins with capability‑based permissions, resource limits, and typed interfaces. Provide a plugin registry, signing/verification, deterministic execution mode, host bindings for allowed APIs (KV/cache, HTTP with policy, crypto, time), hot‑reload, and first‑class integration with rx.action/state updates. Include DevTools for inspection and a full CLI toolchain (build, sign, publish, enable, roll back), plus exhaustive tests and docs.Return only the changed files (no .tar archive) and summarize what was added and where",
+      "response_time_seconds": 710,
+      "pdf_link": "https://drive.google.com/file/d/1t2K9Bpsv3Iz3VyhG4Gxa8xIjXU-9RbIl/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1MbSyXqw7K9uGGjhi0VAx0rPGY-LL_-Vj?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 4,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Pros:\nThe Model B patch wires `@wasm_action` and a computed‑var into Reflex so plugins can be invoked from State methods and derived values, which is the right integration surface.\nIts devtools include inspect/profile/monitor flows, giving developers visibility into plugin execution and performance.\nThe host bindings expose HTTP/KV/crypto/time with an explicit HTTPPolicy, which is a good security foundation, and the sandbox/runtime surface supports hot reload.\nModel A contributes a more complete CLI (new/build/sign/publish/install) and real signing primitives plus tests, which improve supply‑chain integrity.\n\nCons:\nModel B ships `reflex/__init__.py.patch` instead of updating the actual module, which will break exports at runtime and packaging.\nIts signature verification is effectively an end (treating any present signature as valid), which undermines the trust model.\nThe registry loads existing plugins via an unawaited background task that can race startup, leading to nondeterministic behavior.\nModel A leaves critical host memory read/write and state/event wiring as TODOs, so real plugin calls cannot pass arguments or update Reflex state even though the CLI and verification exist."
+    },
+    {
+      "prompt": "Your implementation is close but still ships a patch file for reflex/__init__.py, uses a placeholder signature verifier, starts plugin loading in the background, and doesn’t fully enforce deterministic execution or commit results back into rx.State; please replace the .patch with a real edit to reflex/__init__.py to lazily expose wasm symbols, implement real Ed25519 signing/verification over the WASM bytes+manifest, make startup deterministic by awaiting initial registry load, ensure deterministic mode actually enables consume_fuel/fuel resets and uses a monotonic/time stub when enable_deterministic=True, and update the decorators to commit results to state (or return an EventSpec) rather than only returning values. Update exactly these files: reflex/__init__.py; reflex/wasm_plugins/plugin.py (real signature verify and metadata fields), reflex/wasm_plugins/registry.py (await initial load / remove stray background create_task), reflex/wasm_plugins/sandbox.py and reflex/wasm_plugins/runtime.py (wire fuel/epoch deadlines and deterministic time), reflex/wasm_plugins/host_bindings.py (robust memory read/write and enforce HTTPPolicy), reflex/wasm_plugins/decorators.py (state commit & EventSpec path), reflex/wasm_plugins/cli.py (finish rollback and mount under main CLI), and reflex/wasm_plugins/devtools.py/dashboard.py (ensure inspection/profile UIs run via Reflex devtools).",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1fUNSkhbMzP-5kX9VYb8_LghqnalPgj9j/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1gS5961-PPStq4tvn9g1Or5ezkzAxlHYb?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 6,
+        "error_handling": 4,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Pros:\nModel B eliminates the .patch usage and edits reflex/__init__.py directly, improving integration and reducing packaging risk.\nIt awaits plugin registry initialization at startup, which improves determinism, and makes host binding memory operations more robust.\nModel A still struggles with missing runtime wiring and inconsistent state handling.\n\nCons:\nModel B continues to leave signature verification as a placeholder instead of implementing Ed25519, decorators sometimes skip committing plugin results into state or emitting an EventSpec, and CLI rollback remains stubbed.\nModel A, while not good, at least provides clearer hooks for signing and CLI but remains incomplete for real execution paths."
+    },
+    {
+      "prompt": "The implementation resolves the .patch problem and improves registry initialization, but signature verification is still placeholder logic, state commit in decorators is inconsistent, and the CLI rollback remains incomplete; please implement real Ed25519 verification over the WASM module and manifest, ensure that wasm_action and wasm_computed_var always commit results into rx.State or emit an EventSpec, and complete rollback wiring in the CLI so it integrates with the registry correctly. Update exactly these files: reflex/wasm_plugins/plugin.py, reflex/wasm_plugins/decorators.py, reflex/wasm_plugins/cli.py. You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1MhAqzmm_j3yJsq3ILglk28GwXzcb43V2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1SB3shQyen1N2QRKywnUgkpGua3gqRXv5?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Pros:\nModel B introduces actual Ed25519 signature checks, integrates decorator commits into rx.State/EventSpec, and begins rollback wiring in the CLI, which are significant improvements over earlier implementation and Model A.\n\nCons:\nModel B still leaves rollback only partially implemented, does not fully enforce combined WASM+manifest signature verification, and lacks robust error handling in decorator commits. Model A, although weaker overall, provided clearer structure for potential rollback hooks but failed to integrate working verification or state commits."
+    }
+  ]
+}

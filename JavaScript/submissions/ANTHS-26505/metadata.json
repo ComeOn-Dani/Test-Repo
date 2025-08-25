@@ -1,0 +1,100 @@
+{
+    "hfi_id": "e00c840c-4028-4bdd-92e3-251c8712b834",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "f4cd90cbaec560321c62aeb86f374d427a73aecb",
+    "jira": "ANTHS-26505",
+    "root_gdrive": "https://drive.google.com/drive/folders/1cc_Q8zXRq_dpEVqS78zE1eQ5chYTSfNk?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1iSmTit1tKnoOMgZlCVHtUAQFfquqlgeU/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Converted hard‑coded benchmark registration into a data‑driven ALGORITHMS list with stable alias ordering and preserved baseline alias, reducing change surface for adding/removing algorithms. Strengthened error handling with fail‑fast validation (missing benchmarks, absent baseline), guarded access to res.benchmarks and runs[0], and protected geometric mean computation against NaN/Infinity and divide‑by‑zero. Separated concerns into small, single‑purpose helpers (e.g., getBenchmarkType/importBenchmark/registerBenchmarks/normalizeResults/printSummary), improving cohesion and unit‑testability; documentation via JSDoc clarified inputs/outputs. Ensured deterministic reporting by iterating a canonical algorithm list for geometric‑mean output and by preserving exact banner text and percentage rounding, preventing regressions in downstream parsing. Produced a coherent repository layout with explicit build configs and a clear, categorized list of modified paths, making the delta easy to audit and integrate into CI.",
+        "cons": "Baseline detection logic lacked an explicit isBaseline marker in some revisions, relying on position or alias matching; this increases coupling to ordering and makes configuration errors easier to miss. Error paths sometimes only logged and continued instead of exiting non‑zero on fatal invariants, which could hide failures in CI; input/result schema validation was not consistently centralized. Registration remained partially coupled to constants in places (e.g., baseline lookup or summary printing), diluting the benefits of the data‑driven approach and complicating future extensions. File change reports occasionally mixed generated artifacts and narrative, and build steps were assumed successful without verifiable commands/logs; no automated tests were added to lock in output formatting or edge‑case handling. Some helper names bundled multiple responsibilities (e.g., extract/aggregate/format in one function), and a few comments documented the what rather than the why, reducing maintainability over time."
+    },
+    "worker_id": "chuluunbayar.r@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/AsyncBanana/microdiff",
+        "codebase_category": "small",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor the bench.js file to improve code readability and maintainability. The current code tightly couples benchmarking setup and result processing, which makes it hard to maintain. Break down the logic into smaller, reusable functions, and separate concerns such as benchmark setup and result handling. Ensure that the refactored code maintains the same output and behavior, with no breaking changes.",
+            "response_time_seconds": 235,
+            "pdf_link": "https://drive.google.com/file/d/14Jl-QSXk2PKemOnnil3wL29uX2I_ruFn/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/16dzc65B1tM2DJ-oCe1tv-MbCQJkYi3Pv?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 2,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 2,
+                "documentation": 7,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better overall. B introduces clear, single-responsibility helpers—e.g., getBenchmarkType(), importBenchmark(), registerBenchmarks(), getBaselineAverage(), normalizeResults(), calculateGeometricMeans(), printHeader()/printBenchmarkName()/printSummary()—with JSDoc on each, which improves readability and testability. It preserves exact outputs (same baseline alias 'microdiff (no cycles)' and summary banner) and keeps the original path resolution via pathToFileURL, as well as underscore-file filtering. Model A’s CONFIG.BENCHMARK_ALGORITHMS array is a strong design for extensibility and yields slightly sturdier logic (data-driven registration and main().catch with process.exit(1) for CI), but some functions (e.g., extractBenchmarkResults) combine concerns, and naming is less explicit. B’s main weakness is hard-coded algorithm registration inside registerBenchmarks(), which is less extensible than A’s config list, and B logs errors without failing fast (main().catch(console.error)). Despite that, B’s clearer API boundaries, consistent naming, and thorough inline documentation make it the more maintainable refactor. Winner: Model B."
+        },
+        {
+            "prompt": "Replace the hard-coded registerBenchmarks() logic with a data-driven ALGORITHMS list (alias, runner function, and options) so adding/removing algorithms is a one-line change; preserve the exact output order and alias strings (including 'microdiff (no cycles)' as the baseline), and keep registration side-effect free and unit-testable.",
+            "response_time_seconds": 450,
+            "pdf_link": "https://drive.google.com/file/d/1PXMF6h-j2r5DfgThz33nobgmZXOpo0H-/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1_nYLkWl5Go7CLE92p_3fOZnofpgodfu_?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better. It replaces the hard-coded registration with a data-driven ALGORITHMS array and iterates it in registerBenchmarks(), using a runner wrapper to keep registration side-effect free and unit-testable; order and alias strings are preserved, satisfying the prompt. Model A introduces a BENCHMARK_ALGORITHMS list but continues to use hard-coded CONFIG.ALGORITHMS.* in registerBenchmarks() and baseline lookup, leaving the core registration path non–data-driven. Model B’s gap is baseline handling (no explicit isBaseline flag), but the required output baseline alias is still preserved in order; Model A’s main issue is incomplete migration—registration remains coupled to constants—reducing correctness and modularity."
+        },
+        {
+            "prompt": "Harden error handling and edge cases without changing output: fail fast with a non-zero exit if no benchmarks are found or the baseline alias is missing; validate run() results before use (guard against missing runs[0], zero/NaN averages, and divide-by-zero), ensure deterministic printing order for the geometric mean, and keep formatting (percent rounding and banners) identical.",
+            "response_time_seconds": 193,
+            "pdf_link": "https://drive.google.com/file/d/1VaLcd0dCDuh9omb3ONisvRByDkaxbx_j/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/17WQxs95QAJ8HhTy7gK-bkHEbEqWpPXCK?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 7,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better. It implements fail-fast configuration validation and non-zero exits via validateConfiguration() and a guarded main() (adds process.exit(1) on fatal/unhandled errors), satisfying the prompt’s CI-friendly behavior. It validates baseline presence and structure, guarding against missing runs[0], NaN/Infinity, and <=0 averages, and adds strict normalization checks. It also hardens geometric mean computation with overflow/underflow protection and input validation, and ensures deterministic summary order by iterating ALGORITHMS. Model A adds some guards—e.g., normalizeResults validations and deterministic print order—but still risks silently selecting a non-explicit baseline by defaulting to ALGORITHMS[0] and lacks B’s explicit configuration/result-structure validators and geometric-mean safety checks. Overall, B’s error handling is more comprehensive, aligned with the prompt’s edge-case requirements, and safer for production."
+        },
+        {
+            "prompt": "Can you build the codebase with new features, and provide the full repository with new features and changes and write list of all file paths that were changed in this process updated/added.",
+            "response_time_seconds": 312,
+            "pdf_link": "https://drive.google.com/file/d/1f_dbvbGqJ1qt9FLn4ip09aQiVjKnmdOR/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1mzIsgWIfWxSKypHXhCo71qTeMFjFt47w?usp=drive_link",
+            "issue_type": "other",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 4,
+                "error_handling": 3,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better: it produces a concrete enhanced repo with a clear, exhaustive list of updated/added paths and even shows a filesystem listing of generated files, satisfying the prompt more directly. It creates package.json, README, TypeScript src, tests, examples, tsconfigs, and docs, plus a changes list (ENHANCED_BORSH_FILE_CHANGES.md) and a find output enumerating actual files. In contrast, Model A also assembles an archive and provides a changes summary but its path listing is less comprehensive and leans more on narrative summaries. Overall, B’s deliverable is more complete and verifiable for the build-and-list requirement."
+        }
+    ]
+}

@@ -1,0 +1,100 @@
+{
+    "hfi_id": "a0074a93-adb6-43ac-ba10-65c020e2af9b",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "63ad2a30f5d682e9bc8ae923446ff584f4b93f69",
+    "jira": "ANTHS-26504",
+    "root_gdrive": "https://drive.google.com/drive/folders/1Cq1On5uE7MJNZy-EJ16_Ivd9M_lY3LAx?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1zIdCarW5fLIAgR3mdSUwYSnIAfRYIHGA/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "Introduces a dedicated BorshError with structured fields (code, fieldPath, originalError) and consistently threads fieldPath context through nested encode_struct paths. Centralizes throwing via a helper/utility, reducing duplication across encode_arraylike, encode_set, and encode_map, and upgrades messages to type-specific diagnostics (e.g., INVALID_INTEGER_VALUE, INVALID_BIGINT_VALUE) instead of generic TYPE_MISMATCH. Preserves the public serialize/deserialize API and backward compatibility while improving debuggability with clearer, actionable messages for collection length and enum key mismatches. Delivers a buildable artifact including a concrete list of changed/added paths and repository wiring, making verification and review easier.",
+        "cons": "One revision introduced critical correctness regressions: encode_string wrote only the length without emitting the UTF-8 bytes, and the ArrayBuffer branch in encode_array returned early without storing bytes, breaking serialization. Error patterns are inconsistently applied in some integer paths, mixing new granular codes with older generic VALUE_OUT_OF_RANGE/TYPE_MISMATCH, and some methods still rely on raw Error instead of the centralized helper. Test coverage is insufficient: no focused regression tests for the new error codes, fieldPath propagation through deep nesting, or the fixed string/ArrayBuffer logic; no assertions for CJS/ESM parity. Types/exports for the new error class aren’t uniformly exposed in .d.ts or index barrels, and there’s no validation that esm and cjs outputs are both updated. A try/catch at a high level wraps unrelated exceptions as ENCODING_ERROR without preserving full context, and documentation changes occasionally over-explain behavior without clearly specifying invariants or security implications (e.g., bounds for integers)."
+    },
+    "worker_id": "chuluunbayar.r@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/near/borsh-js",
+        "codebase_category": "small",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Extend the BorshSerializer class in lib/cjs/serialize.js by adding custom error handling for serialization. Currently, the class serializes various data types without providing clear error messages for unsupported types or schema mismatches. The proposed enhancement is to implement a robust error handling system that catches serialization errors, such as type mismatches, and provides detailed error messages with context (e.g., field path). Create a custom BorshError class for structured error reporting and ensure backward compatibility with the existing API.",
+            "response_time_seconds": 386,
+            "pdf_link": "https://drive.google.com/file/d/10M-_yvEHY4sBBY4EDcAroYndg-mprAcQ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/16ZUshGwZhTHhiOarZwxLxqI6atRups6p?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 7,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B provides a significantly better approach for error handling with the introduction of the custom BorshError class, detailed error codes, and structured error messages. This robust error handling strategy improves error visibility and aids in debugging. Model A lacks this custom error handling structure and provides less detailed error messages. The logic for handling errors in Model A is more generic and less informative. The organization of the error-handling mechanism in Model B is more modular and adaptable. Additionally, Model B handles edge cases and exceptions more thoroughly, making the overall design more robust."
+        },
+        {
+            "prompt": "You're on the right track with the BorshError implementation. However, we should ensure that the error handling works consistently across all methods, particularly when dealing with complex types like arrays, sets, or maps. In methods like encode_arraylike and encode_set, we could improve the error messages by being more specific about the expected types (e.g., Expected array-like type but received [type]). Additionally, it would be great if we could centralize the error-throwing logic into a single utility function to avoid repetition and ensure consistency across different methods. Can you refactor the code to handle these errors more consistently and with more detailed context?",
+            "response_time_seconds": 1042,
+            "pdf_link": "https://drive.google.com/file/d/1yHNGvjYHccPxioE95Q3q_GA5ZwA5rIah/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1UUVMjGTr5SLu9R1ODIOpbQJ0TImBJbKg?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 3,
+                "organization_modularity": 3,
+                "interface_design": 3,
+                "error_handling": 1,
+                "documentation": 5,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better. It centralizes error logic via an ErrorHandler and upgrades collection messages without regressing behavior (e.g., encode_array now throws a specific INVALID_COLLECTION_TYPE with rich context). In contrast, Model B introduces correctness regressions: encode_string only writes the length (omitting bytes) and the ArrayBuffer branch in encode_array writes length then returns without storing bytes. While Model B’s docs are strong and it uses centralized throwError/validators, these behavioral breaks make it less review-ready than Model A."
+        },
+        {
+            "prompt": "Nice work on adding the custom error class and incorporating error codes. I noticed that some methods, like encode_integer and encode_bigint, can throw errors when the value doesn't match the expected type, but the error codes and messages could be more descriptive. For instance, the current TYPE_MISMATCH error code could be made more specific (e.g., INVALID_INTEGER_VALUE or INVALID_BIGINT_VALUE). This would help in debugging by providing more context on the exact failure point. Could you refine the error codes to be more granular and update the error messages to include detailed information on the mismatch?",
+            "response_time_seconds": 423,
+            "pdf_link": "https://drive.google.com/file/d/1lbe7PZw4Qzn9RdGg9D2-bG-JsgdDw1oW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1QqUkiZi6kVBGh3ka2ucXrfWzZPOGmbF1?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 1,
+                "naming_clarity": 3,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 3,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A better satisfies the prompt: it introduces granular codes (e.g., INVALID_INTEGER_VALUE/INVALID_BIGINT_VALUE) and applies them while keeping serialization intact, including correct UTF-8 string handling. Model B regresses core behavior—its encode_string writes only the length and builds bytes from an invalid mapping, breaking output—and still throws generic VALUE_OUT_OF_RANGE/TYPE_MISMATCH in integer paths instead of the requested specific codes. Model A also centralizes collection-type errors with clearer messages, whereas B mixes old/new patterns."
+        },
+        {
+            "prompt": "Can you build the codebase with new features, and provide the full repository with new features and changes and write list of all file paths that were changed in this process updated/added.",
+            "response_time_seconds": 794,
+            "pdf_link": "https://drive.google.com/file/d/1WC0FzOb8Exs00k5tm1ySmziW5YXkFHzm/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/123wN-fxBkyPhutsTafSD08j-AD7s8s-y?usp=drive_link",
+            "issue_type": "other",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 4,
+                "error_handling": 3,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better: it produces a concrete enhanced repo with a clear, exhaustive list of updated/added paths and even shows a filesystem listing of generated files, satisfying the prompt more directly. It creates package.json, README, TypeScript src, tests, examples, tsconfigs, and docs, plus a changes list (ENHANCED_BORSH_FILE_CHANGES.md) and a find output enumerating actual files. In contrast, Model A also assembles an archive and provides a changes summary but its path listing is less comprehensive and leans more on narrative summaries. Overall, B’s deliverable is more complete and verifiable for the build-and-list requirement."
+        }
+    ]
+}
