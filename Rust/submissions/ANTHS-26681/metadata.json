@@ -1,0 +1,100 @@
+{
+  "hfi_id": "5ee10ff8-0eee-4f50-8043-ee0c37da1e7e",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "595d57978ea8bdaf3674b3cc05d5ccb97f9a3f39",
+  "jira": "ANTHS-26681",
+  "root_gdrive": "https://drive.google.com/drive/folders/1wcLi_TyDFL33p23GpBgqvB2SCUC-eqTr?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1vi84gBt8_iJUAPRc4ZXxHSjpbWDmxDNu/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The implementation nails RFC 7692 end-to-end: feature-gated (deflate) with a clean CompressionOptions surface, correct Sec-WebSocket-Extensions negotiation (client & server), and tight validation of no_context_takeover/max_window_bits. Frame handling is spot-on—RSV1 set only for compressed TEXT/BINARY first frames, never for control frames, with a control-path guard that maps invalid RSV1 to 1002. The decode path buffers compressed fragments per message, then inflates once, preserving fragmentation semantics and honoring context-takeover by resetting state immediately when negotiated. Zip-bomb defense is robust via a cumulative decompressed-bytes counter that closes with 1009 on violation. Performance-wise, streaming (de)flate state avoids per-frame reinit, and the feature gating keeps zero overhead when disabled. Model-wise, the solution tracked your multi-turn requests reliably (e.g., enabling the example via [[example]] required-features, adding RSV1 control checks, fixing cumulative size accounting), demonstrating good follow-through and low rework.",
+    "cons": "Buffer-then-inflate semantics can increase peak memory for large, fragmented messages; without chunked inflate, a malicious peer could pressure memory right up to the max limit before the 1009 guard triggers. Depending on backend (flate2/zlib or miniz_oxide), compression can add CPU overhead—there are no built-in heuristics to skip small payloads or adapt levels dynamically, and no metrics/benchmarks were provided to quantify impact. Interop edges (odd client_max_window_bits offers, middlebox-set RSV bits, or browsers that expect context reuse quirks) may need more exhaustive tests. Operationally, the conversation flow showed small gaps—some fixes were applied in later passes (e.g., context reset timing, control-frame RSV1 checks, example feature flag), suggesting initial omissions; tighter upfront validation and negative tests (window-bit bounds, large fragmented texts, “empty block” handling) would reduce churn and further harden the path."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/paritytech/soketto.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "RFC 7692: permessage-deflate (feature-gated)\nBackground: Many clients/servers expect WebSocket compression to reduce bandwidth.\nRequirements:\n\nAdd opt-in feature permessage-deflate. Negotiate via Sec-WebSocket-Extensions in the handshake (client & server paths).\nSupport params: client_no_context_takeover, server_no_context_takeover, client_max_window_bits, server_max_window_bits (validate values; reject invalid offers).\nSet/clear RSV1 on compressed/uncompressed frames; compress only TEXT/BINARY first frames; never compress control frames.\nEnforce decompressed message size limit to avoid zip-bombs; close with 1009 on violation.\nScope: Handshake + frame encode/decode only; no runtime dependency on a specific executor.\nTechnical Considerations:\nAdd gated dependency (e.g., flate2/miniz_oxide). Maintain streaming inflate/deflate states, respect context-takeover flags.\nPreserve fragmentation semantics; recompress per message, not per frame.\nDeliverables: Code, feature docs, handshake examples, and config struct CompressionOptions.\n.\\nAfter modifying the codebase, commit changes logically, delete only /target (not .git), and provide a .tar archive of the updated repo.",
+      "response_time_seconds": 1800,
+      "pdf_link": "https://drive.google.com/file/d/1GhfirqQx_POZzB8mRyv16NlummtcsOA3/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/10D9rqBzxZ-qTl4EU739az2yHCXSTOB-j",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B delivers a pragmatic, end-to-end RFC 7692 permessage-deflate integration with clear negotiation on Sec-WebSocket-Extensions, thorough parameter validation (client/server_no_context_takeover, client/server_max_window_bits), and tight error handling that auto-closes with 1009 on decompressed-size limits. It correctly toggles RSV1 only on the first TEXT/BINARY frame (never control), preserves fragmentation, and maintains streaming inflate/deflate state with context-takeover honored—giving it robust, production-ready behavior. Its CompressionOptions API is coherent and easy to wire, and the implementation stays performant by recompressing per-message and avoiding allocator churn. The addition of example code, unit tests, and clear docs shortens adoption time and reduces integration risk. While it currently gates under deflate (a quick rename/alias to permessage-deflate would align with the prompt), the overall engineering—clean handshake negotiation paths, explicit size-cap enforcement, and neatly scoped frame encode/decode changes—edges out Model A. Model A’s approach is solid but introduces feature-flag churn (renaming) and less explicit operational wiring; by contrast, Model B’s concrete connection-level hooks and validation make it easier to ship safely today."
+    },
+    {
+      "prompt": "In examples/deflate_example.rs, I am getting error[E0432]: unresolved import soketto::extension::deflate because the deflate module is gated behind the \"deflate\" feature in Cargo.toml. Please update the codebase so that the deflate_example builds successfully by enabling the correct feature flag in Cargo.toml (e.g., add \"deflate\" under [features] and ensure dependencies are configured properly). After making the change, commit the fix.",
+      "response_time_seconds": 1200,
+      "pdf_link": "https://drive.google.com/file/d/1Og1Q3h4UEJfQGvB9t4wd3Rj1NCJGZdI5/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1kL495xrxAlrdMjtHRhBICjDUd9Uv_aMl",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": ". Model B nails the fix by explicitly adding a [[example]] entry with required-features = [\"deflate\"], which is the idiomatic Cargo way to gate example builds on a feature. It also shows the exact build incantation (cargo build --example deflate_example --features deflate), making the workflow unambiguous and avoiding accidental unconditional enabling of deflate in normal builds. Model A gestures at the same idea but is vague (no concrete snippet, no proof the feature is wired). For completeness, both should ensure [features] deflate = [...] exists and that the compression dependency is optional = true, but B’s answer is clearer, safer for downstream users, and directly aligned with the prompt’s requirement to make the example compile only when the feature is enabled."
+    },
+    {
+      "prompt": "In src/extension/deflate.rs around lines 520–539, replace the current logic that sets await_last_fragment = true and returns early when FIN is not set. Instead, buffer the payload of each compressed fragment into a per-message buffer until the final fragment (FIN=1) arrives, then call inflate once on the full message. Also in the same file, update the decompressed size counter at lines 527–529 and 577–579 so it does not reset for each fragment; it must accumulate across all fragments of a message. If the cumulative decompressed size exceeds the configured max_message_size, immediately close the connection with code 1009",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1dDRobHPJYBBq-hQPCxIkgmwgGtrc8qTB/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/17VqLl6cKLr_jgtu8LAHwECTVT_G8vGAE",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "B. Both models move decompression from per-fragment to per-message and add a compressed_fragments buffer, but Model B is clearer and closer to the prompt: it explicitly anchors the state machine on the first compressed fragment (RSV1=1), appends CONTINUATION fragments without inflating, and inflates exactly once when FIN=1. It also states unambiguously that the decompressed-size counter accumulates across fragments and that the connection is immediately closed with code 1009 when the cumulative size exceeds max_message_size (matching the requirement), whereas Model A hand-waves with “returning an error that will trigger a close.” Both keep control frames uncompressed and preserve fragmentation semantics, but B’s description better reflects a robust implementation: single inflate per message, explicit buffer lifecycle (clear on first fragment, recombine on last), and correct RSV1 gating. Overall, B demonstrates tighter RFC-7692 alignment and clearer enforcement of zip-bomb protections."
+    },
+    {
+      "prompt": "In src/extension/deflate.rs around lines 595–605, before decoding any incoming control frame (Close, Ping, Pong), add a check that RSV1 == 0. If RSV1 is set, return a protocol error mapped to close code 1002. In the same file, fix the context-takeover logic around lines 503–506 and 610–653: when client_no_context_takeover or server_no_context_takeover is negotiated, reset the compressor/decompressor context immediately after finishing each compressed message. Do not change the public API, only adjust the encode/decode paths and state reset points.commit all changes",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1VG-88RPeSasH00ZYt67iUJjb95MVR6bD/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1j9DQG2Z9oSBd6VNu7KppV-WJFf-qPsmi",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": -1,
+      "comment": "B. Both models add the RSV1 guard for control frames and fix context-takeover, but B is tighter and closer to RFC 7692’s intent with smaller, safer changes. Model B places the RSV1==0 check directly in decode() for Close/Ping/Pong and maps violations to 1002, then cleanly distinguishes decompressor lifecycle: new per message when *_no_context_takeover is negotiated, and reuse + reset(false) when takeover is enabled. It also keeps the compressor behavior consistent, avoids unnecessary refactors by not re-wiring configure(), and uses decompress_vec to sidestep unsafe buffer juggling. Model A achieves similar goals but proposes a broader swap to a stateful decoder and extra helper methods, which increases churn without clear benefit. Net: B preserves public API, localizes changes to encode/decode and state resets, enforces per-message semantics, and ensures cumulative limits + proper 1002 closures with less risk."
+    }
+  ]
+}
