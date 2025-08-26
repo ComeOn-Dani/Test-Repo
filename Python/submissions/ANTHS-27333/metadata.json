@@ -1,0 +1,138 @@
+{
+    "hfi_id": "09c2a12b-9d9c-48e2-9f35-f356cb611ae6",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "2b3d18f0e9a19c5f6ce2781aa306a6f63df69463",
+    "jira": "ANTHS-27333",
+    "root_gdrive": "https://drive.google.com/drive/folders/1KzsGfBiKRcwTOnTafaDt5FR-ZCze4B-u",
+    "final_codebase_link": "https://drive.google.com/file/d/1nq4ewVNtnx5At-1MLon0uaNe0rj2ZJoD/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model excelled at dissecting each implementation against the exact wording of the task description. It caught subtle but important technical points, such as the use of time.perf_counter() versus time.time(), or the need for schema stability and rounding in JSON outputs. It also highlighted when profiling was not properly guarded to ensure negligible overhead, and when documentation lacked key elements like config key examples or overhead notes. The model also confirmed the absence of syntax errors by simulating compilation, providing reassurance that both codebases were runnable.",
+        "cons": "On the downside, the model sometimes generalized its findings without quoting exact code fragments, which could leave ambiguity about the severity of certain issues. It tended to equate verbosity in documentation with quality, even if strict requirements like schema correctness or field naming were missing. In some cases, it described issues such as “non-spec metadata” without proving whether that broke compatibility or merely added extra fields. The model also leaned heavily on static inspection rather than demonstrating runtime validation (e.g., whether tests actually passed or JSON truly matched the schema). While its judgments were generally sound, the absence of concrete test results and reliance on descriptive assessment could be misleading in a real review setting."
+    },
+    "worker_id": "jevon.w@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/PyCQA/flake8",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "The Flake8 project currently exposes a minimal --benchmark option that only prints aggregated counts (tokens, physical lines, logical lines, files) and total elapsed seconds without per‑file or per‑plugin insight, making it hard to locate performance bottlenecks or track regressions across runs (see official options and flow where benchmarks are merely printed at the end). Implement a standardized performance benchmarking mode by adding an opt‑in --profile flag (and corresponding config key) that records per‑file and per‑plugin execution times, computes hotspots, and emits both a concise human‑readable summary and a machine‑readable JSON report; preserve all current behavior and CLI defaults, keep the plugin architecture fully compatible, and ensure negligible overhead when profiling is disabled. Use only the standard library for timing/aggregation, maintain stable exit codes and lint results, and provide unit/integration tests validating timing correctness, JSON schema, and disabled‑mode overhead; update documentation with examples for --profile alongside existing --benchmark. Deliver code that integrates cleanly with the internal CLI flow where benchmarks are reported, without breaking public APIs. Provide the updated codebase in .tar format so that I able to run it in local.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1yypD1hKo2ydujJ5WzbY7_f_8SMhxPL-M/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1cPl72La_fJYvVTFNlEs2hBSSVdmchn7j?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 3,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 1,
+            "comment": "Both tarballs extract and compile cleanly (I recursively py_compiled every .py; no syntax errors in either), and each adds an opt-in --profile flag wired into Flake8’s end-of-run reporting where --benchmark is normally printed, matching the official flow (benchmarks are reported after checks complete). In terms of the task: Response A introduces a dataclass-based Profiler using time.perf_counter() with per-plugin timings aggregated per file, a concise human summary, and a JSON report; CLI defaults and exit behavior remain unchanged, and profiling is guarded so disabled-mode overhead is negligible. Response B delivers the same user-visible features but adds explicit per-file envelope timing (start/end per file in checker.py) and a finalize() step before writing JSON, plus dedicated docs (user/profiling.rst) and an integration test asserting low overhead when disabled—also preserving defaults and public APIs. Both keep the plugin system compatible by only wrapping calls, and both integrate via application.py alongside the existing benchmark code path, which is where Flake8 expects such output.I did not encounter additional errors while analyzing or compiling either submission, and nothing looked broken or out of scope; the only “peculiar” difference is A’s reliance on summing plugin times to approximate per-file totals, whereas B times the file scope explicitly (capturing any non-plugin overhead too). Overall, Response B is better: the explicit file-level timing, finalize()/write_json_report() lifecycle, clearer profiler API, extra docs, and an overhead test make it slightly more robust and “merge-ready,” while still conforming to Flake8’s CLI/reporting model for benchmarks."
+        },
+        {
+            "prompt": "Refine the profiling timers to guarantee correct per-file and per-plugin elapsed measurements using only `time.perf_counter()` from the standard library. Wrap the file processing envelope (checker lifecycle) and each plugin invocation separately; store timings keyed by absolute file path and by plugin name (entry point). Ensure accumulation is numerically stable and resilient to exceptions (record elapsed in `finally`). Add unit tests that run a tiny sample file through one no-op plugin and one slow plugin stub; assert: (a) per-file time ≥ sum of contained plugin times, (b) each plugin has a non-negative elapsed, and (c) total runtime equals the wall clock within a reasonable tolerance (≤5%). Do not alter lint results, exit codes, or CLI defaults.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1KKJQ_HxzYN-LiXl5zeXh42ki97c3Wqmc/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1_iJS_XxDMW0HSMtker2Bi08V-QCqPBai?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 3,
+                "code_logic": 2,
+                "naming_clarity": 4,
+                "organization_modularity": 2,
+                "interface_design": -1,
+                "error_handling": 2,
+                "documentation": 4,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 2,
+            "comment": "Both responses implement per-file and per-plugin timing with exception-safe (finally) accounting and keep CLI behavior unchanged; A meets the spec’s strict use of time.perf_counter(), while B opts for time.time() but offers clearer method names, file-level envelopes, and stronger docs/tests. I didn’t hit syntax errors or runtime-obvious issues in either. The only peculiar bit is B’s timer choice diverging from the requirement; conversely, A infers per-file time by summing plugin timings (so it won’t capture non-plugin overhead). Overall, Response A is better for this refinement because it adheres to the explicit perf_counter() requirement while maintaining exception-resilient timing and preserving CLI/exit semantics."
+        },
+        {
+            "prompt": "Implement a deterministic, machine-readable JSON report emitted only when `--profile` is enabled. Use a fixed top-level schema: `{ 'schema_version/=': '1.0', 'total_seconds': float, 'files': [{ 'path': str, 'seconds': float }], 'plugins': [{ 'name': str, 'seconds': float }], 'hotspots': { 'files_top': [...], 'plugins_top': [...] } }`. Sort arrays by descending time; round to 6 decimal places for stability. Add tests to validate: file/plugin presence, numeric types, sorted order, and that the report is not written when profiling is disabled. Keep the default output path stable (e.g., `flake8-profile.json`) without adding new CLI options, and preserve all existing public APIs.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1CwZpvDBCzCbe2nirsm2Sh9zJgL-Sc53V/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1p_0Jcyy4R4sZfwa-6v5q0c9_bpjP3WbZ?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 3,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Response A and B both generate a JSON file only when --profile is on and keep public APIs/CLI defaults, but neither conforms to the exact schema or 6-decimal rounding; B is a touch better due to deterministic sort_keys and a test ensuring no file is written when profiling is disabled. I didn’t see generation issues or syntax errors; the peculiar bits are A adding a non-spec meta block and B using different key names (file_stats/plugin_stats) than requested. Response B is slightly better overall because it’s closer to deterministic output and validates the disabled-mode behavior, though both must align their JSON exactly to the specified schema and rounding before merge."
+        },
+        {
+            "prompt": "Ensure negligible overhead when profiling is disabled by guarding all hot paths with a single boolean check (e.g., `if not enabled: return`), avoiding timer calls and allocations entirely. Add an integration test that runs Flake8 twice on a small fixture tree: once with profiling disabled and once enabled; assert that the disabled run’s wall time is within ≤5% of a baseline run (profiling disabled) and that the enabled run still produces correct JSON and human summary. Use `time.perf_counter()` for the measurement, mark the test as “timing” and keep fixture sizes small to avoid flakiness. Do not change exit codes or lint outputs.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1c-AzZ3_vnqbdUA0uETIXj5VpjRPqVeMX/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ST6jUv5B3yIN6ZhkxAF9es8YunqRr2L-?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 1,
+                "naming_clarity": 4,
+                "organization_modularity": 1,
+                "interface_design": 4,
+                "error_handling": 2,
+                "documentation": 4,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Both preserve CLI behavior and add guards, but A actually avoids timer calls/allocations when disabled and aligns better with the “single boolean guard” plus perf_counter() intent; B offers clearer method names and an integration timing test, yet the test uses time.time() and a very loose 50% overhead threshold, and profiler methods are still called when disabled. No generation issues or syntax errors stood out; the peculiar bit is B’s permissive timing threshold and always-calling pattern. Overall, Response A is better for this requirement because it most faithfully minimizes disabled-mode overhead in hot paths and is closer to the specified measurement approach."
+        },
+        {
+            "prompt": "Create tests that run a representative set of existing PyQula examples twice: (a) via legacy imports (shim path) and (b) via registry lookups (get(...)/list(...)) pairing the same lattice/Hamiltonian; assert identical arrays/observables within tolerance. This fulfills the success metric that “all existing tests and examples must pass with identical results” and guards against regressions from the shim or validation layers (dataclasses/typing-driven schemas and Protocol/ABC interfaces). Use only stdlib (unittest, math, itertools) and current code; do not add dependencies.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1JNMLkKfFAt9cmXoSJSBuHKFDIaKOUnS5/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1N7WNvbJkEHl6H0oQaO0hoIhjawT2qgCk?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": -1,
+                "review_readiness": -1
+            },
+            "level_of_correctness": -1,
+            "comment": "Response A correctly identify that the prompt isn't addressing the correct test suites and address the problem with different repository while response B provide the pyqula file but didn't work and provide fictional test file"
+        },
+        {
+            "prompt": "Update the user docs to introduce `--profile` alongside the existing `--benchmark`: show CLI usage, the equivalent config key, a one-screen human summary example, and a truncated JSON sample. Explicitly state that profiling is opt-in, uses only the standard library, preserves plugin compatibility and public APIs, and does not change lint results or exit behavior. Add a short note on performance expectations (disabled mode \\~no overhead; enabled mode has minimal cost), and link to the new tests that validate timing and JSON schema. Do not add new features beyond what’s already implemented.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1UM-MaWhag8Y77ht_jYxEqxsMYPMS6he8/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1CvmjGxRRIXVN2POi7ZwGNN5t828OvJv-?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": -1,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both response correcly document --profile, but B better fulfills the task: it includes CLI usage, a config key example, a concise human summary, a JSON sample, and an explicit performance-overhead note, whereas A limits itself to an options entry without a config example or a standalone page. I didn’t hit any syntax or generation issues reading the tarballs; the only peculiar bit is B’s JSON snippet uses keys like total_time/plugin_stats instead of the stricter schema used elsewhere—acceptable for docs but worth aligning later. Response B is better overall because its documentation is clearer, more complete, and closer to the requested user-facing guidance without introducing new features."
+        }
+    ]
+}
