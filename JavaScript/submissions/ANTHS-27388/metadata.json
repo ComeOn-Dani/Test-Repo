@@ -1,0 +1,119 @@
+{
+  "hfi_id": "87ef4f18-834f-4926-b829-55a696cdbec5",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "9f811944198a29eca8542573d27560c2cb0c1802",
+  "jira": "ANTHS-27388",
+  "root_gdrive": "https://drive.google.com/drive/folders/1nkAA4ihs0Ha2TgHEmo8hVcZ9p1AZS2yn?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1ug6A3vFSaA3RV3f9Vyvo19Ib15fWwY_t/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model B consistently aligned with the intent and acceptance criteria of every prompt. It delivered the full set of lifecycle controls in turbit.js (timeout/abort/retries/backoffBaseMs) with clean separation of concerns, preserved typed errors (TimeoutError, AbortError) end-to-end, and consolidated the retry/backoff logic into a single, well-documented utility. In the refactor follow-up, B funneled all termination paths through a single cleanup() routine, removed dead code, standardized naming, and shipped a lint-clean, strictly non-functional diff. Both Model A and Model B implemented the deterministic test expansion correctly and verified docs/examples parity with the implemented API; in particular, the seeded RNG/jitter injection and boundary tests reduced flakiness and made CI reliable. Packaging and release hygiene were also handled: both models ensured the public API exports typed errors, set engines.node appropriately, updated README with a clear Task Lifecycle Controls section, and added a minimal CI that runs install → lint → test.",
+    "cons": "Model A repeatedly trailed Model B on the core lifecycle refactor: multiple cleanup paths risked dangling listeners/timers, error bubbling was not always unwrapped to the typed classes, and backoff logic appeared scattered rather than centralized—each of which nudges risk in production. While A did meet the later prompts (deterministic tests, docs parity, packaging/CI), those deliverables did not fully compensate for the earlier gaps in lifecycle correctness and non-functional refactor discipline. In a few places A also made heavier-handed changes that could impact workflow (e.g., toolchain/lockfile choices), which runs counter to the requirement of a no-observable-behavior change. By contrast, B kept a tighter scope, favored composable utilities, and maintained backward compatibility with fewer incidental diffs."
+  },
+  "worker_id": "emmanuel.a@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/jofpin/turbit",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Extend turbit.js to accept per-task { timeoutMs?, signal?, retries?, backoffBaseMs? }, wrap worker dispatch with a timer and abort handler, and retry on eligible failures up to the configured bound with exponential backoff and jitter. Add unit tests that simulate fast/slow/never-resolving jobs and cancellation, plus a small example in examples/extended/ showing AbortController usage. Update README.md with a short 'Task Lifecycle Controls' section and document typed errors (TimeoutError, AbortError) while leaving existing usage unchanged.",
+      "response_time_seconds": 621,
+      "pdf_link": "https://drive.google.com/file/d/1TCxlPPh9mwEkEo2FvMKtylTOkU5n9E-7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/157Q4xoPruA6JhiR-ifZlgC5aNotswQxC?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B delivers a complete and faithful implementation of the lifecycle controls in turbit.js, adding support for timeoutMs, signal, retries, and backoffBaseMs while maintaining backward compatibility. It introduces typed errors (TimeoutError, AbortError) and wraps worker execution with both timeout and abort handling, ensuring reliability. The retry logic uses exponential backoff with jitter and cleanly skips non-retryable errors. Model B also adds thorough unit tests that simulate slow, never-resolving, and canceled tasks, plus an example in examples/extended/ showing AbortController in action. Documentation is updated with a clear “Task Lifecycle Controls” section, making the new features easy to understand. Model A, by comparison, implements some of the features but lacks the same robustness, typed error handling, examples, and documentation, making Model B the stronger solution."
+    },
+    {
+      "prompt": "Refactor turbit.js focused strictly on lifecycle correctness and cleanup without changing observable behavior. Ensure the timeout/abort wrappers always call a single cleanup() (remove event listeners, clear timers, detach message handlers) and that TimeoutError/AbortError bubble up unwrapped. Verify retry code excludes non-retryable errors (timeout/abort) and that backoff with jitter is computed in one utility with docstring and unit-safe math. Remove dead code/comments, align naming, and run ESLint/Prettier. Acceptance: zero lint warnings; no duplicate listeners or leaks; error classes preserved; identical public API and outputs.",
+      "response_time_seconds": 580,
+      "pdf_link": "https://drive.google.com/file/d/1wilpmqVhW5SGSE5HqfIX3mWeNaA_PXxp/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1JMCWUyjvLK3WWnCvW8dEeYKQXV1ffEE4?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B did a much better job of following the refactor prompt. It routes all timeout and abort handling through a single cleanup() function that reliably clears timers, removes listeners, and detaches handlers. It also makes sure TimeoutError and AbortError are passed through as-is, without being wrapped. The retry logic correctly skips these non-retryable errors, and the backoff with jitter is handled in one clear utility with proper documentation. Model B also removed dead code, standardized naming, and applied ESLint/Prettier so the code is clean and warning-free, all without changing the public API or behavior."
+    },
+    {
+      "prompt": "Expand tests to be exhaustively deterministic for the existing lifecycle controls (no new capabilities). Add tests for: (a) abort before dispatch, (b) abort mid-task, (c) timeout beating worker response by 1–5ms, (d) retry cap enforcement with retries=0|1|3, (e) jitter bounds (min/max) and monotonic backoff, (f) non-retryable propagation for TimeoutError/AbortError, (g) backward-compat ‘no options’ path. Stabilize randomness via a seeded RNG or injected jitter util and fix flakiness under CI.",
+      "response_time_seconds": 707,
+      "pdf_link": "https://drive.google.com/file/d/1meAquiWMttc4r8_PJ-rgJAtWyN5cblwv/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1TgJhgZHSVmpJUm81BGnGV7NZZY_GNgK3?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implemented this correctly. Each added exhaustively deterministic tests covering abort-before-dispatch, abort mid-task, and tight timeout races that beat worker responses by 1–5ms, plus retry cap enforcement at `retries=0|1|3`, jitter bounds with monotonic backoff, non-retryable propagation for `TimeoutError`/`AbortError`, and the backward-compat “no options” path. They also stabilized randomness via a seeded RNG/injected jitter util and removed CI flakiness, matching the prompt."
+    },
+    {
+      "prompt": "Validate that the new ‘Task Lifecycle Controls’ section and examples exactly match the implemented API. Run every script in examples/extended/ and confirm they work as-is (AbortController, timeout, retries). In README.md, document option precedence, default values, and typed error semantics with a small truth table (e.g., timeout vs retry vs abort outcomes) and clarify that existing usage remains unchanged.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1-gq6lD_TxlNcJ2ymq6alnMr1MFnoc0sS/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Mc_KwkM4Vz0g5O8vawl2GKJpM9Dewbkb?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implemented this correctly. The 'Task Lifecycle Controls' section and all scripts in 'examples/extended/'—including AbortController, timeout, and retries—were verified to run as-is, and the README documents option precedence, default values, and typed error semantics using a clear truth table (timeout vs retry vs abort). They also explicitly clarified that existing usage remains unchanged, preserving backward compatibility as requested."
+    },
+    {
+      "prompt": "Prepare the package for production consumption without altering runtime behavior. In package.json, ensure main points to turbit.js, add/confirm test script, set a conservative engines.node that supports AbortController, and bump version per semver for a backward-compatible enhancement. Verify TimeoutError and AbortError are exported on the public API. Add a minimal CI workflow that runs install, lint, test.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1CE3vBfvxHvHFVq4yHNsQqbV-5k2_Gm5p/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1OQi-4bz9k8i0gV79p5DNBiQ1XZMEui3d?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implemented this correctly. `package.json` points `main` to `turbit.js`, the test script is present, `engines.node` targets versions with AbortController support, and the version bump follows semver for a backward-compatible enhancement; `TimeoutError` and `AbortError` are exported on the public API. A minimal CI workflow runs install, lint, test, achieving production readiness without altering runtime behavior."
+    }
+  ]
+}
