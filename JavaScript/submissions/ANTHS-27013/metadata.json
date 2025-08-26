@@ -1,0 +1,81 @@
+{
+    "hfi_id": "8ceab9cf-de16-4235-84d0-1abfe33554a5",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "8bf0feae6941cd5beccafcb5c2a944fdd47a7d43",
+    "jira": "ANTHS-27013",
+    "root_gdrive": "https://drive.google.com/drive/folders/1SIM8k_TMe4Z_d555mAcqfYPfATlEYRkt?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1hZDqG_F_OOTDmWSXgP1qwCWduzNu9vUe&usp=drive_copy",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Model A modularized the logic into quotesApi.js and useQuoteBuffer, added exponential backoff with jitter, fetch timeout, and visibility pause. It also introduced clearer state management with a status enum, better naming, and kept App.js lean.",
+        "cons": "Model A still shows generic error messages, the retry/backoff logic is a bit overcomplicated, and inline comments are light. Model B did not modularize properly, missed robust retry/visibility pause, had weaker validation and error handling, allowed overlapping requests, and relied on scattered booleans with poor documentation."
+    },
+    "worker_id": "prachi.s1@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/codingWithElias/react-random-quote-generator",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Right now when the user clicks “Generate New Quote,” the app always has to wait for the API before showing anything new. Let’s make it feel instant by adding a simple prefetch buffer.\n\nHere’s the idea:\n\nWhen the app first loads, it should fetch and show the first quote as usual. At the same time, it should already fetch the next quote in the background and hold onto it. When the user clicks the button, instead of waiting, the app should immediately swap in that prefetched quote. Then, right after showing it, the app should go fetch the next one in the background again. At any point, we should only keep one “next quote” ready in memory. If the buffer is empty (for example, if a background request fails), the button should be disabled until a fresh quote is ready. If the background request fails, don’t throw away the current quote. Just show a small, lightweight message in the UI saying “Preparing next quote…” and retry fetching after a short delay (about a second). Make sure the requests are clean — don’t let multiple fetches pile up at once. If a new one starts, cancel the old one. And don’t forget to clean up properly if the component unmounts. Keep the look and feel exactly the same. The only thing the user should notice is that new quotes appear instantly when they click the button.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/open?id=1nVmFgHzXEO7kqEnMAjY8dbX4BRlWAM5u&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=19lki3F-vZgMBt07AO41ViR4rFXjEmBjH&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 1,
+                "documentation": 3,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Best model (A) — what’s good:Implements a true one-item buffer and instant swap on click.Keeps the button disabled when the buffer is empty or prefetching, preventing dead clicks. Cancels in-flight prefetches via an AbortController, retries after a short delay, and shows a subtle “preparing next quote…” message that keeps UX honest. Improvements for A: Add brief inline comments for abort/retry flow and state derivations.Consider validating the response shape and switching the API to HTTPS for production hardening (not strictly required by this prompt). What went wrong with the other model (B):Uses a separate buttonDisabled flag that can be out of sync with whether a prefetched quote exists; the button may appear enabled yet do nothing on click, violating “disable until buffer available.”Error/UX states are weaker; it relies on guards in the click handler instead of preventing the action via UI state."
+        },
+        {
+            "prompt": "The instant next-quote buffer is working well — quotes appear instantly when clicking the button and the buffer refreshes correctly. Now, refine the implementation to bring it closer to production-ready by addressing some missing pieces:Response Validation & SafetySwitch the API call to use https://api.quotable.io/random.Validate the response shape before using it: require both content (string) and author (string).If the response is missing or malformed, treat it as an error and retry once, rather than showing broken UI.Error Messaging UXReplace the generic “preparing” hint with clearer messages, e.g.:“Loading next quote…” (when prefetching normally)“Could not load next quote. Retrying…” (on a failed attempt)Keep messages subtle, but user-facing — avoid relying solely on console.error.Abort & Cleanup RobustnessConfirm that all in-flight requests are properly aborted when a new prefetch starts or the component unmounts.Add small helper functions (like startPrefetch or abortPrefetch) to make the flow clearer.Code Quality & DocumentationAdd brief inline comments explaining:Why we use AbortController here,The retry logic,The one-item buffer design.Use intent-revealing names consistently (bufferedQuote, prefetchError, retryTimerId).",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/open?id=1JtB7R1ymFRgUOYf5tJ2uJkORb9P-0VV9&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1Jtj8MezD7-taCUj3ZetSCFwz832HIgKo&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 0,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is the stronger submission. It properly validates responses, switched to HTTPS, improved user-facing error messages, and added robust abort/cleanup logic with retry protection. Its inline comments and helper functions make the code more maintainable and review-ready.\n\nModel B fell short. While it did add validation and HTTPS, its response validation is weaker, cleanup less safe, and documentation minimal. The retry/error handling isn’t as robust, and the code feels less modular."
+        },
+        {
+            "prompt": "The instant buffer is working, but before we call it production-ready, let’s harden it and clean up the design.Performance Make sure the button can’t be “double-clicked” into a bad state — if a swap just happened and no buffer is ready, it should stay disabled until the next buffer is filled.Pause prefetching when the tab isn’t visible, and resume when it comes back. This avoids wasting network calls in the background.Replace the fixed 1s retry with a smarter retry strategy: exponential backoff with jitter (e.g., ~300ms, 900ms, 1800ms, with small randomness), capped at 2s and max 2 tries.Add a fetch timeout (around 4s) so a stuck request doesn’t hang forever.Reduce extra re-renders by memoizing handlers and derived state.ArchitectureMove the network call into a small quotesApi.js file that just does: fetchRandomQuote({ signal, timeoutMs }). Keep validation there.Create a custom hook useQuoteBuffer() that handles all the buffer lifecycle: prefetch, swap, abort, retry, visibility pause. The hook should return { quote, author, status, swapToBuffered }.App.js should stay very lean: just render the current quote, show the status, and call swapToBuffered() when the button is pressed.Security & SafetyOnly use https:// for API calls.Validate the response so both content and author are non-empty strings. Reject bad responses.Render quotes as plain text, never as raw HTML.If you store the last shown quote in localStorage, wrap it in try/catch and ignore corrupted data.Code QualityUse clear, consistent names like bufferedQuote, status, startPrefetch, abortPrefetch.Replace scattered booleans with a single status enum: 'idle' | 'prefetching' | 'ready' | 'error'.Add small comments where things might be surprising (why we pause on tab hidden, why backoff is capped, why we use AbortController).Make sure effects are idempotent so StrictMode double-mounting doesn’t cause duplicate prefetches.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/open?id=19S6zJ7rRM3sHaX-7Xe2OpXqfkht4U4_a&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1hHhz-kMfmklBJ3iAxXExHcGBVHrwdJpZ&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 0,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A (winner): What’s good: clear separation of concerns (quotesApi + useQuoteBuffer), proper AbortController usage, capped exponential backoff with jitter, visibility-aware prefetch pausing, timeout handling, strict response validation, and safe localStorage helpers. App stays lean and only renders UI/state, with user-friendly status messages (\"Loading next quote…\", \"Could not load next quote. Retrying…\"). This is closer to production. Improvements for A: minor refactor to simplify status/message derivation and de-noise logging in recoverable paths. Model B (weaker): What went wrong: partial modularization with logic still leaking into UI, less robust retry/cleanup (risk of stray retries), and thinner validation/documentation, making failures and maintenance riskier."
+        }
+    ]
+}

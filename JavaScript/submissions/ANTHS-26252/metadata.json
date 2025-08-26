@@ -1,0 +1,100 @@
+{
+  "hfi_id": "dc91dc79-abc2-4003-bf7d-62df59dde191",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "57810f994f6a3862eedd2e3de88b9a3fc1356557",
+  "jira": "ANTHS-26252",
+  "root_gdrive": "https://drive.google.com/drive/folders/1l6VkNWN-MFDthOuYdNbc29J98ks0652l",
+  "final_codebase_link": "https://drive.google.com/file/d/1JgJ_Y3stx5ucWcDrUkEJVXcwTBfCIkj9/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+        "pros": "Single source of truth via Recoil atom (optionally persisted), BlockPalette is accessible (aria-pressed, labels) with robust shortcuts and cleanup, Clear texture mapping in Cube; easy to add new block types",
+        "cons": "Introduces Recoil dependency surface into tests/mocks, Slightly more boilerplate (atom, effect, mapping), Overlay CSS requires careful z-index/pointer-events tuning across viewports"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/satansdeer/minecraft-react",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Update src/state.js to add a Recoil atom for $selectedBlockType. Modify src/useCubeStore.js so new cubes are created with the currently selected type. Adjust src/Cube.js to pick textures by type. Create a new src/BlockPalette.js with buttons and keyboard shortcuts to switch between Dirt/Grass. Finally, render <BlockPalette /> inside src/App.js as a fixed overlay above the <Canvas>.",
+      "response_time_seconds": 650,
+      "pdf_link": "https://drive.google.com/file/d/1dqhHi-bRV7TpR5dINAY-LewbxGLtrixr/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19pt4Tm-QBrIiKwBAh1P4dLBzNSKFHav4?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is cleaner and production-ready, using a typed Recoil atom with optional localStorage persistence, a centralized texture map for easy extension, and a focused BlockPalette with accessible buttons and proper keyboard handling. It avoids prop drilling, manages event cleanup, and overlays cleanly above the canvas. Model A relies on local state, scattered conditionals, and messy event binding that cause prop threading issues and UI glitches, making Model B the stronger choice."
+    },
+	{
+      "prompt": "Add persistence, a11y, and leak-proof input handling: extend selectedBlockTypeAtom with a localStorage effect (SSR-safe guard), default/migration logic, and a public selector; rewrite BlockPalette to use aria-pressed, focus outlines, high-contrast states, and a single global key handler (1/2,d/g) with debounced repeats and full cleanup on unmount; fix overlay CSS (position:fixed, pointer-events:none on wrapper, pointer-events:auto on controls) so the <Canvas> orbit controls never get blocked; add tests for keyboard/touch flows, focus, persistence, and that listeners are attached once and removed.",
+      "response_time_seconds": 650,
+      "pdf_link": "https://drive.google.com/file/d/1hI0JDr4vUAmlxPOfRNYF5-Jz6Slrhx-K/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Mq0zazqTq_HeDanUXEjeJpNpcnRRvYL1?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is safer and production-ready, using a Recoil atom effect with SSR guard for persistence, a clean selector, and accessible BlockPalette buttons with aria-pressed, focus outlines, and high-contrast states. It registers a single debounced key handler with proper cleanup, layers the overlay correctly with pointer-events fixes, and includes thorough tests for keyboard, touch, persistence, and event listener cleanup. Model A directly uses localStorage without guards, binds multiple handlers, misses accessibility details, and causes camera conflicts, with only minimal smoke tests."
+    },
+	{
+      "prompt": "Make textures and creation truly type-safe and fast: introduce blockTypes.ts exporting a discriminated union and a central textureRegistry (lazy-loaded, memoized materials per type, with fallback), refactor Cube to resolve textures via the registry, and useCubeStore to always stamp the selected type on creation and on undo/redo replays; add performance guards (avoid new material per render, use refs/memo), plus tests that assert correct texture per type, no duplicate material instances after 100 placements, and undo/redo preserves types.",
+      "response_time_seconds": 490,
+      "pdf_link": "https://drive.google.com/file/d/1ypYKbinMKBhXphkY5usi5MvCcYDipRiI/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1AnZGtY68KQoDVLlCPVs1vn8qpTBAyXvA?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 7,
+        "naming_clarity": 5,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is safer and more extensible, defining block types as a strict union with type guards, using a Map-backed texture registry that memoizes materials, and resolving them once per type with safe fallbacks. Cube uses cached references to avoid reallocation, while useCubeStore stamps block types on both create and undo/redo, ensuring historical consistency. Its tests verify correct textures, prevent duplicate allocations after many placements, and confirm replay integrity. Model A relies on loose strings, recreates materials during renders, lacks a central registry, and doesn’t handle undo/redo properly, with only basic tests, making Model B faster, cleaner, and more reliable."
+    },
+	{
+      "prompt": "Productionize toolchain and docs: wire CI to run lint/typecheck/tests on Node 18/20/22 with ≥95% coverage (unit + a tiny Playwright run verifying palette overlay doesn’t steal pointer), add Storybook for BlockPalette (a11y addon, keyboard stories), document shortcuts/persistence and extension steps for adding new block types in README, and publish a small CONTRIBUTING.md with coding standards and commit/PR templates.",
+      "response_time_seconds": 640,
+      "pdf_link": "https://drive.google.com/file/d/1GtJr5swddRaWY0nAklNthffaCf9rgC0H/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1tLXX-MfjQ-xK2KrdBLMX2LxCB3doUCEb?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is the clear win, with a cross-OS Node 18/20/22 CI matrix, strict coverage gates, Playwright tests for palette/camera interactions, and Storybook wired with a11y and keyboard stories. Its README documents shortcuts, persistence, and extension steps, while CONTRIBUTING.md defines standards, checklists, and templates. Model A runs only one Node version, lacks coverage gates and Playwright, adds Storybook without a11y or keyboard stories, and has minimal docs, making Model B far more robust and contributor-friendly."
+    }
+  ]
+}

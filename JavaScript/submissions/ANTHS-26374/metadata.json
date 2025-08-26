@@ -1,0 +1,119 @@
+{
+  "hfi_id": "0116d308-552d-42bc-80a8-48eb114370b5",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "9da38a3ed7473897e501cd389d1b2c4efa487c06",
+  "jira": "ANTHS-26374",
+  "root_gdrive": "https://drive.google.com/drive/folders/1EzQe0T-hzN63dWcnonpQlrj8PM8VY6I0?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/10DPItvRgUEuhZEagXXIyw6qCe2SuSTKf/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model B uses a single-pass filter pipeline with strict AND semantics, normalizes inputs once, precompiles any regexes, and enforces a clear, deterministic grouping order before handing off to buildJsonResults.js. It also proves correctness with JSON snapshots and explicit XML parity checks, locks output down to stable keys and fixed time precision, and wraps formatter errors with helpful context—exactly the kind of determinism and debuggability CI needs. On the configuration side, Model B validates types and allowed values, applies sensible defaults, maps legacy keys with concise deprecation notes, and backs it all with targeted unit and end-to-end tests. Model A still adds value: it moves filtering and grouping into index.js, supports multiple formats at a basic level, cleans up code for readability, and (in the performance prompt) implements benchmarking and e2e runs while keeping logs quiet by default. In short, Model A provides a workable baseline, while Model B delivers the predictable behavior, strong guardrails, and repeatable outputs you want in large suites and automated pipelines.",
+    "cons": "Model A filters run in multiple passes without consistently enforcing strict AND semantics, grouping can be non-deterministic, JSON/XML parity isn’t guaranteed, output can vary across runs, and config validation is scattered with vague diagnostics—all of which make late failures and noisy diffs more likely. Model B’s approach is stricter and that has a tradeoff: the schema checks, deterministic outputs, and parity tests will surface misconfigurations earlier and may require teams to tighten configs and update a few tests; there’s also a bit more to learn for new contributors. Model A’s test coverage is narrower and misses key edge cases (invalid regex, zero-duration, missing suite, contract checks), while Model B’s broader coverage raises the maintenance bar—but it also prevents regressions. If these code paths must coexist, the safer long-term move is to align Model A’s patterns to Model B’s single-pass, deterministic, schema-validated model to avoid CI flakiness and maintenance debt."
+  },
+  "worker_id": "emmanuel.a@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/jest-community/jest-junit",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor index.js to implement the filtering and grouping logic, allowing users to define multiple filters (status, execution time, test name, test suite) and apply them simultaneously. Then, pass the filtered and grouped data to the buildJsonResults.js function for final report generation. Update the report generation process to support multiple output formats (JSON, XML, custom). Ensure seamless integration with jest.config.js, allowing users to easily configure the new features in their configuration file.",
+      "response_time_seconds": 474,
+      "pdf_link": "https://drive.google.com/file/d/1e8GqdTihJtIDtS4zNG9NKqd8kZ8sDeFZ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Q1ie0UV-QgpjiK4MtA3i-p9CAM9znKgk?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B follows the prompt more closely with a cleaner and more production-ready design. It uses a single filter pipeline where all conditions (status, time, name, suite) work together, adds clear grouping options, and supports multiple report formats like JSON, XML, or custom ones without overloading index.js. Its integration with jest.config.js is safer since it provides defaults, validation, and backward compatibility, making it easier to adopt.  Model A works, but its filtering is more scattered, grouping is limited, and its output options are basic. Overall, Model B is the stronger choice for real-world use and easier long-term maintenance."
+    },
+    {
+      "prompt": "Harden filter and grouping correctness: Apply all filters (status, execution time, test name, suite) with strict AND semantics in a single pass over testResults. Precompile any regex once per run, normalize inputs (trim strings, coerce numbers), and define inclusive boundaries for time ranges. Make grouping deterministic by documenting a stable sort order  before handing off to buildJsonResults.js. Add unit tests for empty filters, invalid regex, zero-duration tests, and missing suite values, and assert the payload contract to buildJsonResults.js remains unchanged.",
+      "response_time_seconds": 320,
+      "pdf_link": "https://drive.google.com/file/d/1DYchEhgK1RNuSMz9sFrep8iim0IfWK58/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1FfbnQZTV5OlL-ngNtPVAXToA5tOxnFi2?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A partially addressed the brief by applying filters but did so with ad-hoc, multi-pass logic and without fully enforcing strict AND semantics, whereas Model B implements a single-pass filter pipeline with AND semantics, normalizes inputs once, and exposes a clean predicate, which is the correct shape for scale and maintainability  . Model B also documents and enforces inclusive execution-time boundaries (min ≤ duration ≤ max) and handles zero-duration tests explicitly, reducing edge-case ambiguity during analysis . Beyond filtering, Model B’s grouping utilities define deterministic ordering—stable, alphabetized group keys and preserved intra-group order—so downstream reports are reproducible and diff-friendly, while Model A’s grouping is looser and more implicit . Critically, Model B maintains the payload contract handed to `buildJsonResults.js`, recalculates suite stats after filtering, and provides a small adapter to guarantee the expected shape, which prevents brittle report generation regressions . It also backs the changes with focused tests for empty filters, malformed regex, zero-duration, missing suites, and contract checks—evidence of production readiness that Model A lacks at parity . Final verdict: Model B is preferred because it satisfies the hardening prompt end-to-end with a single-pass, normalized, and deterministic pipeline plus comprehensive tests, yielding better correctness, performance characteristics, and long-term maintainability than Model A."
+    },
+    {
+      "prompt": "Retain the current formatter strategy but add snapshot tests to prove JSON correctness and validate that XML output yields identical record counts, group keys, and status tallies. Wrap formatter execution with contextual error messages (formatter name, output path) and rethrow to surface actionable failures without silent fallbacks. Make output deterministic by stabilizing key ordering and time precision so repeated runs are byte-identical. Add an end-to-end test that generates both JSON and XML from the same filtered input and verifies structural equivalence.",
+      "response_time_seconds": 335,
+      "pdf_link": "https://drive.google.com/file/d/138Rid3AkTiWbHep2wp-Kk94R7RhM3inR/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1kCHt_Z92Ty3oFjNknxYpa0E59Kb_V5oH?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A keeps the existing formatter strategy and adds light checks but lacks JSON snapshots, strong XML parity assertions, and deterministic output controls, so artifacts can vary between runs. Model B retains the strategy while adding JSON snapshot tests and explicit XML parity checks for counts, group keys, and status tallies. It makes results deterministic by sorting keys and fixing time precision, yielding byte-identical outputs. It also wraps formatter execution with contextual error messages (formatter name and output path) and rethrows, improving CI debuggability. An end-to-end test generates both JSON and XML from the same filtered input to verify structural equivalence and protect the buildJsonResults.js contract."
+    },
+    {
+      "prompt": "Validate types and allowed values for the existing configuration keys at runtime and apply sane defaults when fields are omitted. Map any legacy keys to the current names internally to preserve backward compatibility, emitting a concise deprecation warning only when needed. Produce clear diagnostics for invalid configs (unknown status value, negative time range, invalid regex) and exit with a nonzero code. Add tests that cover happy-path, defaulted, and invalid configurations to prevent regressions.",
+      "response_time_seconds": 267,
+      "pdf_link": "https://drive.google.com/file/d/1HdO0d-cwckkdxRGAYPZbrAND1zQ2Czjm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1eFDqHyhevJ6Am4mO5G7HQTqQe7coBzBA?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A tries to validate configs, but it does it piecemeal: defaults aren’t always applied, legacy keys don’t always map, and the error messages are vague, so issues can slip through or surface late. Model B takes a cleaner approach with a small schema that checks types and allowed values, then fills in sensible defaults when fields are missing. It also translates old keys to the new names and prints short, helpful deprecation notes only when needed. Model B is the better because stricter validation and backward-compatible key mapping."
+    },
+    {
+      "prompt": "Benchmark the single-pass filter pipeline using a large synthetic `testResults` fixture and ensure that regexes are not compiled repeatedly and that grouping does not perform redundant or quadratic work. Eliminate micro-inefficiencies discovered during profiling, such as repeated property lookups or per-item object allocations, while maintaining identical observable behavior. Add an end-to-end test that runs filters, grouping, `buildJsonResults.js`, and the formatter on the large fixture to detect performance regressions. Keep logs silent by default and only display timing diagnostics when a designated environment flag is already set.",
+      "response_time_seconds": 444,
+      "pdf_link": "https://drive.google.com/file/d/11OR_hgwS3c2oxZRdtZN7zrkSsGppOx9d/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19Y9MFEE7TAYhE9DjEN0KKn14POL5RpxK?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both models implemented the prompt correctly: they benchmarked the single-pass filter pipeline on a large synthetic `testResults` fixture, ensured regexes aren’t recompiled and grouping avoids redundant or quadratic work, and eliminated micro-inefficiencies without changing observable behavior. They also added an end-to-end test (filters, grouping, `buildJsonResults.js`, formatter) to catch performance regressions and kept logs silent by default, surfacing timing diagnostics only when the designated environment flag is set."
+    }
+  ]
+}
