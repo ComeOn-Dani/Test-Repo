@@ -1,0 +1,102 @@
+{
+    "hfi_id": "85256ddb-c063-4123-b6e6-8ad2a51bef77",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "668b576f790f7f159b4c0a0d2c3664b739a9ecb4",
+    "jira": "ANTHS-27383",
+    "root_gdrive": "https://drive.google.com/drive/folders/1S4kXWLEfPSXV9PWoi9KkOBNuI9EYISJk?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1lBA9-g7B9QnmC7TsiWSWAfoyTamyZliR/view?usp=drive_link",
+     "usecase": "feature_extension",
+     "final_comment": {
+        "pros": "The model meets the spec by filtering out closed jobs by default including filled postings.\nIt adds showClosed to opt in to viewing closed postings.\nIt keeps applyJob behind token validation which improves security.\nIt uses await on creation and surfaces server messages to the UI.\nIt implements clear disabled state and messaging on the apply page.",
+        "cons": "The model adds an unused isDeadlinePassed export which is dead code.\nIt initializes timeLeft with an empty string which can hide subtle SSR differences until the first tick.\nIt recalculates new Date() and parsing on every tick when some of that work can be memoized.\nIt uses N plus one countDocuments calls in list APIs."
+      },
+    "worker_id":"bereket.l@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/Abdullah-moiz/Job-Portal",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Add server side guards in pages/api/job/applyJob.js that reject applications when now is past job_deadline or when approved applications meet job_vacancy, compute isOpen and remainingVacancies in pages/api/job/getAllJobs.js and pages/api/job/getSpecifiedJob.js and filter out closed jobs by default, then show an Open or Closed badge and a countdown on components/JobsCard.jsx and disable the submit in pages/frontend/applyJob/[id].jsx with a clear message when the job is expired or filled. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1OG117muhjQu7fhMdY6svQHI2QSb7kSLn/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1w6POUgbBogXq_qK66pQlMFqAGXkBCzGX?usp=drive_link",
+             "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity":  6,
+                "interface_design":  6,
+                "error_handling": 5,
+                "documentation":  7,
+                "review_readiness":  6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models add the required server-side guards, compute isOpen and remainingVacancies, update the card with an Open or Closed badge plus a countdown, and disable the apply form when unavailable. Model B is better because it filters closed jobs by default, adds a showClosed override, and keeps the POST route behind token validation, whereas Model A does this differently by not filtering filled jobs by default and leaving token validation unclear. However, Model B still issues per-job queries causing an N plus one pattern, returns full documents instead of a minimal projection with computed flags, and renders the countdown when closed with inline time math rather than using a guarded formatTimeRemaining helper."
+        },
+
+        {
+            "prompt": "In getAllJobs.js, replace the per job countDocuments loop with one aggregation that returns approved counts for all listed jobs to remove the N plus one query pattern.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/1tOdiThyv5TZpiVAXNSKngMrJ7jt_0CQO/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ma9PoZLgNfg7hdj0DJCvpi10_SBGQ1ww?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic":  6,
+                "naming_clarity":  7,
+                "organization_modularity": 7,
+                "interface_design":  -1 ,
+                "error_handling":  -1 ,
+                "documentation":  1,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+             "comment": "Model B is better because it removes the N plus one pattern with a single aggregation and preserves pagination and filtering while keeping the diff minimal and focused. Model A introduces stray, unrelated lines that suggest a risky merge artifact, even though its central approach is the same."
+        },
+        {
+            "prompt": "Reduce list payload size in getAllJobs.js by projecting only fields needed for the card and appending computed fields. Use .select('title company job_type salary job_deadline job_vacancy user'), then add isOpen and remainingVacancies on the plain object, and leave a comment that details page should call getSpecifiedJob for the full record.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/1-cpf-v9p0Ky4Ka5RJK-HjuNgdqSAgwbV/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1aU6Hhg9u5Yj5Kks_iSCieIWNgC8tKDah?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  1,
+                "code_logic": 1,
+                "naming_clarity":  0,
+                "organization_modularity": 1,
+                "interface_design":  -1,
+                "error_handling":  -1 ,
+                "documentation":  6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+             "comment": "Model A is better because it follows the exact projection the task specifies including job_type, converts documents to plain objects before appending computed fields, and clearly documents that the details page must call getSpecifiedJob. Model B uses lean() and a tighter populate which is good for performance and payload size, but it drops job_type which violates the requirement and can break future card rendering."
+        },
+        {
+            "prompt": "Make the countdown rendering deterministic in JobsCard.jsx. Hide the countdown entirely when isOpen is false, move the time math into a pure formatTimeRemaining(deadline, now) helper that returns a stable string, and call it on an interval set to one minute with a safe window check to avoid server render issues.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1Skx8e8lpe3xofzzcL8A-hylzBmjMpoge/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1t_J4zXywFfag4U6OovnDqekgES7mfxpQ?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic":  6,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design":  -1 ,
+                "error_handling":  -1 ,
+                "documentation":  1,
+                "review_readiness":  7
+            },
+            "level_of_correctness": 2,
+             "comment": "Model B is better because it cleanly extracts a pure formatTimeRemaining into a reusable utility, gates client side updates with a mount flag, and conditionally renders only when isOpen which matches deterministic server rendering. Model A meets the core behavior but keeps the helper local, introduces a mount gate solely to enable rendering, and adds a duplicate helper in tests rather than importing production code which lowers test value."
+        }
+
+    ]
+}
