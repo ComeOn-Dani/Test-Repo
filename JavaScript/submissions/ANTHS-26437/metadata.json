@@ -1,0 +1,101 @@
+{
+  "hfi_id": "9fe893a8-032e-4465-9950-a8c9c878f21b",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "877f7167b4ee539c7777ea62ea784832b2f5418d",
+  "jira": "ANTHS-26437",
+  "root_gdrive": "https://drive.google.com/drive/folders/1hTUSoicujxk8Ua11ONnOqH5iSxWsrn_T",
+  "final_codebase_link": "https://drive.google.com/file/d/1v-kcyMshdIGdhKyy163Sk8q0toNy_SeE/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+        "pros": "Uses preload.js + contextBridge with isolation → better security posture,Async file ops with clear progress IPC events,Slightly fuller UI scaffold (App.js, separate public HTML/CSS).",
+        "cons": "Completely ignores minpath/minurl/minproc, exports maps, and path-utils spec.hips src.tar artifact; lacks CI and README migration notes.,README is more extensive and user-oriented."
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/williamnie/netSend",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Update src/main/db.js to add a small history store for sent files, then adjust src/main/service.js so each successful send writes a new entry with filename, size, recipient IP, and timestamp. Create src/renderer/components/History/index.js that shows the last 10 entries in a styled list, and update src/renderer/pages/index.js to include a button or tab that toggles the history panel so users can easily check recent activity.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1t5VRYW34D-iVlP8900DfcgkXDutCNoFF/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1mpxeoOo_DMxffl8JLF6JRJHMg_L1psgV?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Both miss the packaging brief (minpath/minurl/minproc aliases, exports, path-utils, 100% coverage) and are just Electron file-transfer apps. Model A is the safer base—contextIsolation:true, nodeIntegration:false, clean preload/IPC and non-blocking async I/O—while Model B has a slightly broader UI but risky window.require with nodeIntegration:true and no real tests. Verdict: choose Model A; then add aliases/exports, lib/path-utils.js, VFile routing through it, and strict coverage to meet the original spec."
+    },
+	{
+      "prompt": "Packaging, deps, and exports: finalize package.json to promote #minpath/#minurl/#minproc to dependencies, add conditional exports for “.” and “./path-utils.js” with dual ESM/CJS entry points, define subpath alias fields used by webpack/rollup/esbuild, set “types”, “files” whitelist, “sideEffects”: false, and a “browser” map that points Node-only paths to browser fallbacks; add npm scripts for typecheck, pack-dry-run, and bundler smokes; do not change public API signatures.",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1KlDpDGKR7rkluIWfAkuYYc1mBzC3pCCH/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/17dTJMxnzPaeWzeFTG_QwXsqaNRUi7xxo?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Both miss the packaging brief and instead ship Electron file-transfer apps. Model A is safer and cleaner (contextIsolation:true, nodeIntegration:false, narrow contextBridge preload, async IPC) while Model B has a broader UI/README but insecure renderer (window.require with nodeIntegration:true) and no real tests. Pick Model A, then add path-utils + exclusive VFile routing, conditional exports/aliases for #minpath/#minurl/#minproc with ESM/CJS interop, browser fallbacks for cwd and URL→path, and enforce 100% coverage."
+    },
+	{
+      "prompt": "Path-utils + VFile integration: implement lib/path-utils.js that exposes cwdSafe(), toPathFromUrl(), toUrlFromPath(), joinSafe(), normalizeSafe() with browser fallbacks; update lib/index.js to import and use these helpers; refactor VFile so all path mutations call path-utils exclusively; keep behavior 100% backward-compatible by running existing integration tests; add guard rails that throw PluginError with clear messages on unsupported URL/OS cases and export those messages from a single errors module.",
+      "response_time_seconds": 800,
+      "pdf_link": "https://drive.google.com/file/d/1DPcJptMVjiXAjoYOis1GKauN_tnfZT2U/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1XDltq-mB2R8uRnvpo_LeUVfQypnTpWCt?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Both add a proper lib/ surface and map #minpath/#minurl/#minproc with imports plus browser fallbacks. Model B has broader tests and a migration guide, but its bespoke runner lacks coverage gates, so 100% isn’t enforceable. Model A is leaner yet more production-ready: Jest with coverage (80%), dual ESM/CJS, and VFile routed only through path-utils. Both still need strict 100% coverage, explicit ESM/CJS interop tests, and a README migration note with exact helpers and sample errors. Verdict: choose Model A as the sturdier, enforceable base."
+    },
+	{
+      "prompt": "Tests, coverage, CI, and docs: add unit tests for ESM/CJS interop of lib/index.js and lib/path-utils.js, jsdom/browser tests for fallbacks, and regression tests proving legacy integrations are unchanged; wire nyc to enforce branches/functions/lines/statements at 100% and fail CI under threshold; create GitHub Actions to run lint/typecheck/tests on Node 18/20/22 for Linux and Windows, run bundler smokes (rollup/webpack/esbuild) with treeshake and no polyfill warnings, and run npm pack to block stray files; extend README with a concise “Using path-utils” section and a migration note listing each helper and sample error messages; bump minor version and add a short CHANGELOG entry.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1UovNZAWxNm39C_Vf-89Aqu0tUF2RgHqD/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ZIZOR0P7u-CMYxIJkqjOpQiQ7NNIPEBU?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Both miss the packaging spec entirely and are just Electron apps. Model A is safer and cleaner (contextIsolation:true, nodeIntegration:false, narrow contextBridge preload, async IPC), while Model B has a slightly broader UI/README but uses insecure window.require with nodeIntegration:true and no real tests. Pick Model A, then implement packaging exports/aliases for #minpath/#minurl/#minproc, add lib/path-utils.js with VFile routing through it, ensure ESM/CJS interop, add browser fallbacks for cwd and URL→path, and enforce true 100% coverage to meet the prompt."
+    }
+
+  ]
+}
