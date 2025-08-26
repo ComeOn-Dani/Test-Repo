@@ -1,0 +1,81 @@
+{
+    "hfi_id": "8693e967-44e1-4308-a26a-8bc79e760b76",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "7e4714d6542fe21cb70e5f37d6c55adfaeb538cc",
+    "jira": "ANTHS-27243",
+    "root_gdrive": "https://drive.google.com/drive/folders/1R9BiedlNNC-qywOcVmNgpGCUViA_zJ2C?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1rB4uGEbtZdzEB4Eu5sj1fsL77QJaPYdg&usp=drive_copy",
+     "usecase": "feature_extension",
+    "final_comment": {
+  "pros": "Model A modularized helpers, added async parsing, strong validation, non-blocking feedback, and solid tests/docs.",
+  "cons": "Model A's error feedback UI is still basic. Model B left logic inside the component, missed async parsing, weak validation, minimal error handling, and lacked tests/docs."
+}
+,
+    "worker_id":"prachi.s1@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/GermaVinsmoke/bmi-calculator",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Right now, the app tracks BMI entries (stored in state and localStorage) and caps history at 7 entries. There is also an “Undo” feature that restores the previous state. We want to extend this by letting users export their BMI history as a JSON file and later import it back.What to do:Export (Download JSON)- Add an Export button in the main App screen, near the Undo button.- When clicked, create a JSON file containing the current state array (id, date, weight, height, bmi).- Use the format bmi-log-YYYYMMDD.json for the filename.- Trigger a download in the browser (no new dependencies; just Blob/object URL).Import (Upload JSON)- Add an Import button with a hidden file input (accept .json).- On file selection:  - Save the current state into lastState (so Undo can restore).  - Parse the JSON, normalize records into {id, date, weight, height, bmi}.  - Recompute bmi from weight + height (like we do in handleChange). Drop invalid rows.  - Enforce the existing 7-entry rule → keep only the 7 most recent by date.  - Replace the state with this array, so charts/cards update naturally.UI/UX- Buttons should be accessible (labels: “Export” / “Import”).- Reuse the existing .calculate-btn styling for consistency.Persistence- Keep using the existing storeData / getData helpers. Import should automatically persist because of the existing effect in App.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/open?id=1nWv631LgEArQfWSPSOO1sQlms_mno8Xa&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1aXn1TahLrvVXGonh-zNTgrUpTFzFlnya&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 3,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is the stronger solution: it covers validation, BMI recomputation, the 7-entry cap, and provides tests and documentation, making it review-ready. Model B isn’t totally wrong — it tried to implement export/import — but it missed critical pieces like validation, tests, and proper state handling. That makes it incomplete and not suitable for production without major fixes."
+        }, {
+            "prompt": "Your previous implementation of the Export/Import BMI History feature works, but it is not yet fully production-ready. Please revise the code to address the following improvements:Error Handling & FeedbackReplace alert() calls with non-blocking, user-friendly error feedback (e.g., inline error messages or toast notifications).Ensure invalid or malformed JSON files do not break the app, and users get a clear message.Code OrganizationMove import/export logic (JSON parsing, BMI recomputation, Blob download) into a separate utility module (e.g., src/helpers/importExport.js) to keep App.jsx cleaner and easier to test.Ensure all utility functions are pure and unit-testable.Validation & ConsistencyStrengthen validation of imported records:Ensure weight and height are valid numbers within expected ranges (1–999).Ensure date values are valid and sortable.Always recompute bmi rather than trusting input data.Accessibility & UIMake sure Import/Export buttons are accessible (keyboard focusable, proper ARIA labels).Confirm error messages are screen-reader friendly.TestingAdd unit tests for the new utility functions (import/export helpers).Extend integration tests to cover error scenarios (e.g., invalid file upload, empty file).DocumentationUpdate the README or create a short markdown file documenting the Import/Export feature, including limitations, validation rules, and error handling strategy.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/open?id=1iZP7sYd8QGIUm2Ls3iCkwvNe6vkwzHVE&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1uWFys3NQlq100TrfxqFtuGaXAz_9VmWa&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  1,
+                "naming_clarity":  2,
+                "organization_modularity": 1,
+                "interface_design": 2 ,
+                "error_handling":  1,
+                "documentation": 2 ,
+                "review_readiness":  1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is the stronger, more production-ready solution. It successfully modularized the import/export logic, improved error handling with non-blocking feedback, and updated docs/tests. The only gaps are that the UI feedback system is very basic (could use toast notifications) and accessibility of error messages needs improvement.Model B isn’t totally wrong — it attempted some refactor and partial error handling — but failed to properly modularize, skipped key validations, and lacked documentation and full test coverage. It’s incomplete and not review-ready."
+        }, {
+            "prompt": "The Export/Import feature is working, but it still isn’t production-grade. We now need to harden it so it’s faster, safer, and easier to maintain. This task should stay scoped only to the Export/Import functionality — no new flows or unrelated refactors.What needs to be improvedPerformance Don’t block the UI while parsing JSON. Use FileReader asynchronously and show a lightweight “Parsing…” message until it’s done.Add a size guard: reject files larger than 1MB and show a clear error message instead of trying to parse.When updating state after import, build the final array first and then set state once (to avoid multiple re-renders).Memoize derived data (e.g. chart input) and use useCallback/React.memo so unnecessary re-renders don’t happen.ArchitectureMove all import/export logic into a dedicated helper file (e.g. importExport.js). Keep functions pure and small so they can be tested in isolation.Keep App.jsx focused on UI wiring (button clicks, calling helpers, showing messages). No parsing or validation logic should live in the component.Define a single BmiEntry type (via JSDoc typedef) so every helper function works against the same shape.Security & ValidationValidate imported JSON strictly: only accept arrays of objects with the keys id, date, weight, height, and bmi.Drop anything with unexpected keys or invalid values.Always recompute BMI from weight/height instead of trusting the file.Clamp weight/height to 1–999.If the JSON is not an array, or if it’s larger than 500 entries, reject it with a clear error.Make sure error messages are displayed as plain text (no dangerouslySetInnerHTML).Code Quality & UXReplace alert() with user-friendly, non-blocking feedback (inline message or toast).Messages should be accessible: use aria-live='polite' or role='status' so screen readers announce them.Keep names clear and action-oriented (e.g., parseAndNormalizeJson, exportToJson).Add JSDoc comments on helpers to explain inputs/outputs.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/open?id=1yqDuNaKez2rHvgh5TZT5l3lzTfQ3WxqD&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1f7YRj_4endlfeGIJJ39YGOkqcI9tPEcB&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":1,
+                "code_logic":  1,
+                "naming_clarity":  1,
+                "organization_modularity":1 ,
+                "interface_design": 2 ,
+                "error_handling": 1 ,
+                "documentation":  2,
+                "review_readiness": 1 
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is the clear winner here — it modularized the code properly, added async parsing, comprehensive validation, error handling, and documentation. It feels merge-ready. Model B isn’t a zero — it did attempt export/import, but left out critical improvements like async parsing, schema validation, and tests. The basics are there, but it’s not production-ready."
+        }
+    ]
+}
+
