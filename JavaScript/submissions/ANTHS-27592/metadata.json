@@ -1,0 +1,82 @@
+{
+    "hfi_id": "87495430-a74c-457a-88e8-9b4fc1ea930d",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "",
+    "jira": "ANTHS-27592",
+    "root_gdrive": "https://drive.google.com/drive/folders/1waHjsC-gM5KFf9EnME6B7AU-RqHuYWGB?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=14SUhpjBzp8pqOj8Z4iewE7nC4ipLY6Fx&usp=drive_copy",
+     "usecase": " optimization_testing",
+    "final_comment": {
+  "pros": "Model A is the clear winner — it uses fake timers correctly, includes stress testing with 100+ updates, adds negative checks for render stability, modularizes helpers, and provides strong documentation. Tests are deterministic and CI-ready.",
+  "cons": "Model A could add more failure-path tests (e.g., corrupted storage data). Model B missed edge cases, lacked proper use of fake timers, had weaker modularity, and minimal documentation, making it incomplete and not review-ready."
+}
+,
+    "worker_id":"prachi.s1@turing.com",
+    "build_creator": "default|worker",
+    "repo": {
+        "repo_link": "https://github.com/GermaVinsmoke/bmi-calculator",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "We want to make sure the BMI Tracker handles performance efficiently. The goal here is to add tests that confirm localStorage writes are not excessive and that components only re-render when necessary.Requirements1. Storage writesCreate a test that simulates several rapid BMI entries being added.Verify that localStorage writes are throttled/coalesced instead of happening on every single update, while still persisting the final state correctly.2. Re-render checksAdd a test for Info.jsx: when one card updates, others that haven’t changed should not re-render.Add a test for Bar.jsx: chart data and options should remain the same between renders if inputs don’t change (memoization).Use a simple counter or test-id approach to detect when components re-render.3. Scope controlNo changes to features like the 7-entry cap, BMI calculation, or Undo.No UI redesigns.No new runtime dependencies — stick with the current testing setup.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/open?id=14BVTo7DfkK3o8Z1y4WgSEb76wf8J9LfT&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1GbuYvRm9s9raNmWvRGIXDWI0FcZa1yQm&usp=drive_copy",
+             "issue_type": "",
+            "choices": {
+                "interaction_rating": 2 ,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity":2 ,
+                "interface_design": 1,
+                "error_handling":2 ,
+                "documentation":2 ,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A (winner) — Good: focuses squarely on the brief with throttled localStorage writes, memoized chart config, and targeted tests proving fewer writes and fewer re-renders; concise perf notes; no new deps. Could improve: make throttling window explicit in tests and add one negative test proving unchanged Bar/Info props don’t bump render counters.Model B — Miss: delivers a “production-hardened import/export” effort (new components, a11y flows, broad docs), which is quality work but off-scope for optimisation testing; the added breadth makes the PR harder to review and doesn’t directly answer the acceptance criteria for perf tests"
+        },{
+            "prompt": "We already have a good start on optimisation tests. Now we need to make them more precise and reliable, so we can be confident that throttled storage writes and memoized rendering behave exactly as intended.What to improve1. Make throttling tests more exactUse fake timers so we control time instead of waiting in real time.Set the throttle window clearly at 300ms.Simulate a burst of rapid updates (e.g. 5 quick submissions) and check that:localStorage.setItem only fires once or twice inside the window, not on every update.A final write still happens after the window closes.Add edge cases:A single update should only cause 1 write.Two bursts spaced apart by more than 300ms should each trigger their own writes.Confirm that timers/refs are properly cleaned up when the component unmounts (no dangling timeouts).2. Prove components don’t re-render unnecessarilyInfo cards: add a small test helper (like a render counter or spy). Update one entry and make sure the cards that didn’t change don’t re-render. Do the same for a delete.Bar chart: mock react-chartjs-2 so you can observe props. Check that chart data and options objects stay the same by reference across re-renders when inputs haven’t changed. Then add a negative test to prove they do change when inputs actually change.3. Keep it scoped and cleanDon’t add new features or change the UI — this is test-only.No new runtime dependencies. If you need tiny helpers (like a render counter), put them in a test utils folder.4. Documentation & clarityAdd a short TESTING_NOTES.md that explains:Why we picked a 300ms throttle window.How fake timers are being used.What the render-counter and memoization tests prove.Make sure the tests are fast, deterministic, and don’t rely on real timeouts.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/open?id=1Sp7WBWVTVf6co6NVaw5F15kaVe77TYAU&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1AGb6Sg4T2HP-gW6fyfSaeQmB815awG6R&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1 ,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+             "comment": "Model A (winner): Strong, focused optimisation tests. Correct use of fake timers, explicit throttle window, render counters demonstrate stability, and documentation explains the setup.Needs improvement: Could include an additional negative test to show that Bar chart data/options update when inputs change, ensuring full coverage.Model B: Did not consistently use fake timers, left gaps in edge-case coverage, and lacked documentation of the testing approach. Render checks are incomplete and tests are less deterministic."
+        },
+        {
+            "prompt": "We now want to take the optimisation tests a step further. The current tests cover the basics, but they need to be more robust, maintainable, and precise. The scope is still only optimisation testing — no feature changes or new runtime deps.What to improve1. PerformanceUse fake timers consistently so tests don’t rely on real time delays.Add a stress test with 100+ rapid updates to confirm writes are still coalesced and the final state is saved.Add a “negative” check: prove that when inputs change, Bar and Info actually re-render or rebuild data, while unchanged pieces stay stable.2. Structure & ArchitectureMove small test helpers (render counters, spies, etc.) into a __tests__/utils/ folder so they can be reused.Keep assertions focused on what’s visible from the outside (calls, props, renders) — don’t dig into internal state.Centralize fake timer setup/teardown in a common place so each test stays clean and simple.3. Safety & Guard RailsAdd a test for unusually large update sequences to confirm no unbounded timers or memory leaks, and that everything is cleaned up on unmount.When building fixtures, stick to expected keys only; drop anything extra so we don’t accidentally allow bad patterns into test data.Make sure tests never use risky APIs like eval or dangerouslySetInnerHTML.4. Code Quality & DXMake test names read like behaviour descriptions (e.g. “coalesces writes within 300ms and persists final state”).Expand TESTING_NOTES.md to explain:Why we use 300ms,How fake timers are configured,What the stress test proves,What the memoization and render checks guarantee.Strip out any real setTimeout usage in tests — rely only on fake timers for determinism.",
+            "response_time_seconds": 660,
+            "pdf_link": "https://drive.google.com/open?id=1Av1toKXLBd-xuQf97xG6w7JkHod6Db-J&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1iKCMZBKATRHw5koivFtv0z55kqtHWRY6&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  1,
+                "code_logic": 1 ,
+                "naming_clarity":  2,
+                "organization_modularity": 1,
+                "interface_design":  1,
+                "error_handling": 2 ,
+                "documentation": 1 ,
+                "review_readiness":  1
+            },
+            "level_of_correctness": 2,
+             "comment": "Model A (winner)Pros: Thorough use of fake timers, stress testing with 100+ updates, clear negative checks for render stability, helpers modularized, strong documentation. Tests are deterministic and CI-ready.Needs Improvement: Could add one or two extra failure-path tests (e.g., intentionally corrupted localStorage data) to strengthen safety.Model BCons: Incomplete coverage of edge cases, weaker use of test utilities, less structured, and lacking in detailed documentation. Doesn’t fully satisfy the acceptance criteria for performance and safety."
+        }
+    ]
+}
+
