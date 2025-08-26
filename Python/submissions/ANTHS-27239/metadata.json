@@ -1,0 +1,138 @@
+{
+  "hfi_id": "f85937e7-ca5a-4773-8850-072a79f22ff6",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "e888b42940143a064b9ef2ad1fa1e13254a3020f",
+  "jira": "ANTHS-27239",
+  "root_gdrive": "https://drive.google.com/drive/folders/1oLWoygwPg-eHMPWaWB_IVa1W0dM24Hmw?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1seLtgmpiyqaOCMemYhaoeh5wxN2pLrFT/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Model implemented nullable fields validation_mode and signature_tolerance on WebhookEndpoint with effective properties that fall back to global settings, and wired these into the verification flow so behavior changes take effect without altering URLs or errors. Modified files include models webhooks file, views file, and the class that handles WebhookEventTrigger, plus a migration and focused tests.\n\nModel validated signature_tolerance as a non negative bounded integer and validation_mode against allowed choices, exposed both fields in admin with concise help text and placed them in the Advanced fieldset, and confirmed no new settings were added. Modified files include admin file, migration, and tests for admin placement and settings guard.\n\nModel exercised fail closed security in all code paths that verify signatures, including missing or duplicate Stripe Signature headers and timestamp skew, and clarified None versus zero tolerance semantics via effective_tolerance. Modified files include views file, the WebhookEventTrigger code, and tests that assert fail closed behavior and correct fallbacks.\n\nModel completed a production readiness pass that verified a reversible migration, deterministic effective properties, uniform use of effective settings in view and trigger paths, and behavior parity when fields are null. Tests passed and docs were updated with concise user notes. Modified files include models webhooks file, admin file, views file, migration, tests, and docs.\n\nModel packaged deliverables cleanly. One packaging pass produced a repo only tar with MANIFEST and BUILD_AND_RUN that included a simple verifier to check required files are present. Another packaging pass delivered a focused tar with verify_package script that reported file count and confirmed all required files, suitable for CI use.",
+    "cons": "Model should add explicit input validation messages for out of range signature_tolerance and unknown validation_mode and ensure they surface in admin and API responses. Affected files include models webhooks file, admin file, and tests.\n\nModel should double check that any async webhook view also consumes effective settings and fails closed identically to the sync path, and add parity tests if an async path exists. Affected files include any views_async file and tests.\n\nModel should document None versus zero tolerance behavior and timestamp skew handling in the user docs and changelog, and ensure the migration is clearly reversible with no default backfills. Affected files include docs, CHANGELOG, and migration.\n\nModel should unify packaging guidance. Exclude caches and compiled files, keep the archive to source plus tests and docs, and include a short list of modified files in BUILD_AND_RUN and CHANGELOG. Affected files include BUILD_AND_RUN, MANIFEST, and the packaging verifier script."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/dj-stripe/dj-stripe",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add per endpoint webhook signature settings. In djstripe/models/webhooks.py extend WebhookEndpoint with optional validation_mode and signature_tolerance fields plus properties that fall back to global settings when null, and create a migration.\nModify the signature verification path used by djstripe/views.py and WebhookEventTrigger.from_request to consume the endpoint’s effective values without changing errors, URLs, or processing flow.\nExpose both fields in djstripe/admin.py with concise help text; when unset, behavior remains identical to today. ",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1NxkDlv8ae6LsNI3ko3-u2jKlK0-r7zgu/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1jWXNGTxusmhMzhM03huVGaNy0-UGD7wT?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A identified the right extension points by inspecting global settings and enums, then added nullable validation_mode and signature_tolerance fields to WebhookEndpoint and plumbed basic assignment from incoming data, with syntax checks passing.\nModel A, however, didn’t wire these per-endpoint values into the actual request validation path or surface them cleanly in the admin, and provided no tests or user docs.\nModel B completed the integration by using effective_validation_mode and effective_tolerance in the verification flow, ensuring behavior changes actually take effect.\nModel B also exposed the fields in the Django admin and added a minimal test asserting they appear in the Advanced fieldset.\nModel B further authored concise feature docs explaining behavior and fallbacks to global settings.\nLastly, Model B was better because it delivered an end-to-end, reviewable change with admin exposure, validation wiring, and docs; it still needs a proper migration and input validation for tolerance to be production-ready."
+    },
+    {
+      "prompt": "Ensure proper migration for the new fields on WebhookEndpoint, validate signature_tolerance as a non negative bounded integer and validation_mode against the allowed choices, with effective_* properties with fallback to global settings, and expose concise help text in djstripe/admin.py with fields placed in the existing advanced fieldset. Keep behavior identical when fields are null and do not add settings.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1Eie1iDGBLNnE-MK4M3KjQdAAqrwCOlae/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1MmnacgdkNE04gVWRdYJRg4ZKiYz4MuQO?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A outlined the idea but stayed high-level: it didn’t show an explicit data migration or concrete validators for the new fields, and it didn’t prove that no new settings were introduced or that behavior is unchanged when fields are null. It also didn’t mention admin placement or effective fallbacks, leaving integration details vague.\nModel B was specific and production-minded: it committed to a proper migration and strict validation of signature_tolerance and validation_mode, added concise admin help text with fields in the advanced fieldset, and documented effective_* fallbacks with behavior identical when fields are null; it also verified no new settings were added and updated the change summary, even adding a test that guards against accidentally introducing new webhook settings.\nLastly, Model B was better, though minor polish on naming and commit hygiene would still help before merge. \n"
+    },
+    {
+      "prompt": "Verify the verification path consumes WebhookEndpoint effective settings everywhere they are used (sync view and any async view if present), fails closed on missing or duplicate stripe-signature headers and on timestamp skew, and treats None versus 0 tolerance unambiguously; ensure the migration is reversible with no default backfills. Strengthen tests only for this feature.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1YRllINng98OK6I6lobl7tRr1aKpY6yAR/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1l0ecvlbWo3Aj8A6mX6Tw5A45MYmyAwbd?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A focused on the high-level idea of per-endpoint signature settings but stayed light on concrete validation paths, edge-case semantics, and targeted tests, so production-readiness is harder to judge.\nModel B exercised the full verification surface with specific fail-closed cases, including missing Stripe-Signature header in the view, duplicate headers in the view and in trigger validation, and strict handling of None versus zero tolerance, all covered by explicit tests.\nModel B also demonstrates the effective_tolerance wiring in use during verification, showing realistic failure behavior without exceptions.\nModel A’s proposal reads closer to a plan; Model B supplies runnable, defensive checks that align with fail-closed security posture.\nLastly, Model B was better, but it still needs fixes around tightening documentation and cross-referencing effective settings consistently in all code paths (e.g., view, trigger, and any helpers) to ensure behavior remains uniform."
+    },
+    {
+      "prompt": "Do a production readiness cleanup restricted to per endpoint signature settings. Verify a reversible migration exists, validators constrain signature_tolerance to non negative bounded integers and validation_mode to allowed choices, the verification path consumes WebhookEndpoint effective values in all code paths, None versus 0 is handled unambiguously, and behavior remains identical when fields are null. Ensure all tests pass.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1lBBScoSabuJ44iqWo7dj9Kcqh3IHnLjW/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1fNEvuHYHkRyFX4hhfAlBGKC0BlPG0aNh?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A verifies basics and sketches a migration, but it leaves placeholders like XXXX_previous_migration and doesn’t convincingly demonstrate end-to-end validation or security behavior, so production readiness is hard to assess.\nModel A also lacks a clear summary of None vs 0 handling, duplicate header behavior, and view/trigger usage of effective settings, and it doesn’t show a concrete test pass.\n\nModel B systematically validates everything with a production readiness checklist, covering reversible migrations, validators, effective_* properties, and behavior parity when fields are null.\nIt hardens security to fail closed for missing or duplicate stripe-signature headers and enforces timestamp checks, with explicit verification that all code paths use effective settings.\nIt documents None vs 0 tolerance semantics and guarantees effective_tolerance never returns None, and enumerates files touched across models, admin, views, and migration.\nLastly, it provides automated checks and test suites that report all requirements passed, giving concrete merge confidence.\n\nBetter: Model B. It’s more thorough, security-focused, and demonstrably production-ready, while Model A still needs cleanup and proof via tests and migration correctness."
+    },
+    {
+      "prompt": "Package the per endpoint signature settings feature into a repo only .tar with no scope creep or new dependencies. The archive must include updated files touched by this change and its tests and docs. Include BUILD_AND_RUN.md at the tar root.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/12lOCZN62w84q0NT5gDf_mfBDiu0RRebK/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zsXeJ6R-Ar4GvDERQE8SZatFxRXxlAU1?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A did deliver every required artifact: a clean tar containing only the feature files, plus MANIFEST.txt and BUILD_AND_RUN.md, and it even included a verifier that checks the archive’s contents and reports all required files present.\nModel B layered on niceties like a SHA256 and extra summary docs, which are helpful but not required by the prompt.\n\n Both the models failed to provide a complete project in .tar format but Model A is the better fit here because it fulfills the packaging requirements completely and exactly within scope."
+    },
+    {
+      "prompt": "Please provide the complete repo in tar with extended feature which is ready to be executed on extraction.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1Xn0pblF4jhAGOqKBYmRxJczBvhX1qxMf/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1s0XCQdB8UiiOAm5ol1QpGGlOvjQmfMio?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A packaged a full dj-stripe-complete tarball, including the migration 0003_webhookendpoint_per_endpoint_settings.py, BUILD_AND_RUN.md, feature docs, tests readmes, and even an example_project scaffold, offering broad deliverables in one archive.\nModel B produced a focused per-endpoint-webhook-settings tar with a MANIFEST, BUILD_AND_RUN.md, tests, and docs, plus a verify_package.py that programmatically checks the archive’s contents.\nModel B’s verification run reports package size and file count, and confirms all 17 required files are present, giving deterministic packaging discipline out of the box.\nModel A’s breadth is useful for hands-on evaluation, but it lacks the explicit, automated integrity checks seen in B.\nModel B’s scope stays tightly aligned to the feature, with reproducible validation signals suitable for CI.\nLastly, Model B is better for production packaging, while Model A did deliver many of the requested artifacts."
+    }
+  ]
+}
