@@ -1,0 +1,100 @@
+{
+  "hfi_id": "8dadffa7-7a03-4841-83de-ed720d21b018",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "5d7bc73b74836b9c6586bacc6f84141349ae15e1",
+  "jira": "ANTHS-26908",
+  "root_gdrive": "https://drive.google.com/drive/folders/18ulpNedZGqek1eBmoJG4AlDs5daJ4avP",
+  "final_codebase_link": "https://drive.google.com/file/d/1W3LgrgvoIAVDpU4Cfpn-hBitXuNHTIhp/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Both models tackled immutability and controlled mutators, but in different ways. Model B stood out with centralized header construction, token redaction, and async token_provider support, while still enforcing frozen dataclasses and offering with_* mutators. Model A contributed solid immutability handling, raw sync on demand, and working with_tags, with_title, and with_media, and in some runs passed more tests with fewer regressions.",
+    "cons": "Model A often failed a dozen tests, and its token handling and header centralization were weaker. Model B added strong features but suffered from failing tests and incomplete with_title handling. Both ran into tooling and prompt-length limits that cut sessions short, preventing end-to-end validation."
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/davep/braindrop",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Enforce immutability while enabling controlled edits. Keep dataclasses frozen. Add with_tags, with_title, and with_media that delegate to an internal edit and return new instances. All mutators must rebuild search indexes and, when sync_raw=True, regenerate raw to the to_api_json shape. Centralize header construction with automatic redaction in errors and logs. Add optional token_provider: Callable[[], Awaitable[str]] used to fetch a fresh token before each request.",
+      "response_time_seconds": 760,
+      "pdf_link": "https://drive.google.com/file/d/1-gtrwHE6I9WjHUi76NzyPJ8LNhtlGEmz/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/17rdKefDGlennfzSrQKfmbOCOcImysqYA?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": " Model B was better. It kept dataclasses frozen, added with_tags, with_title, and with_media that delegate to a single internal edit. It also centralized header construction with token redaction and introduced an async token_provider fetched per request, while staying backward compatible and documenting method signatures."
+    },
+    {
+      "prompt": "Define atomic behavior for mutators when multiple fields change. Ensure _rebuild_indexes runs even if a no op edit occurs. Clarify sync_raw=False leaves raw unchanged. Handle missing or malformed raw, very large media arrays, and tag normalization side effects. For logging, redact Authorization, cookies, session ids, signed URLs, and query keys like token or key. For token rotation, handle provider errors, empty strings, cancellation, and concurrent requests without races.",
+      "response_time_seconds": 400,
+      "pdf_link": "https://drive.google.com/file/d/1yoqc6sNeXKCFTWDE_YSQOhUwp0mATjKI/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1RsfUatDGOvELL5dYWZSMg4MUI7RR7-JE?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A was better. It kept dataclasses frozen, added with_tags, with_title, and with_media that returned new instances, rebuilt indexes on each edit, synced raw on demand. Model B added extras but shipped with failing tests. "
+    },
+    {
+      "prompt": "Assert dataclasses are frozen and direct attribute assignment raises. Test that with_* methods return new objects, do not mutate originals, rebuild indexes, and sync raw only when sync_raw=True. Verify header builder never leaks secrets and that exceptions and logs contain redacted values using caplog. Mock token_provider to check it is awaited per request, handles failures, and swaps tokens safely under concurrency. Add tests for no op edits and large tag or media inputs. Return the full codebase",
+      "response_time_seconds": 780,
+      "pdf_link": "",
+      "output_files_link": "https://drive.google.com/drive/folders/1vTa7b33ei4Ok6Zsm6wto6fmgW1XLnfk-?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 0,
+      "comment": "Model B was better. It satisfied frozen dataclasses, header redaction, token rotation, indexing, and most with_* semantics, failing only on with_title. Model A lacked the mutators, centralized headers, and token_provider support, so its suite failed broadly."
+    },
+    {
+      "prompt": "One error is failing. Fix the error by implementing with_title alongside existing with_tags and with_media by delegating to a single internal _edit that always calls _rebuild_indexes even on no-ops. Ensure sync_raw=False leaves raw unchanged and sync_raw=True regenerates exact to_api_json. Keep dataclasses frozen. Confirm header builder redacts Authorization, cookies, session ids, signed URLs, and token/key query params. Verify token_provider is awaited per request, handles exceptions and empty strings, supports cancellation, and swaps tokens safely under concurrency. Add tests under tests/ for immutability, no-op edits, large tag and media inputs, caplog redaction, and provider behavior. Return the full codebase as a .tar.gz.",
+      "response_time_seconds": 500,
+      "pdf_link": "https://drive.google.com/file/d/1TLJTantv56RGP5rUKYM6yBDbrl6-E3Hy/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nwc6pJ5cfhLigeG4P_Mf3kXX0GSz9fyB?usp=drive_link",
+      "issue_type": "tool",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A was better. Although it failed 12 tests, it was closer to a complete implementation. It implemented immutability, with_tags, with_title, with_media, and token_provider. Model B was not able to provide any file implementation."
+    }
+  ]
+}
