@@ -1,0 +1,100 @@
+{
+  "hfi_id": "76ad1f21-59c7-42b7-a5e7-238bc26a6e14",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "329fb34f777034345f4d3f4def4dc3bcc300cc2e",
+  "jira": "ANTHS-24728",
+  "root_gdrive": "https://drive.google.com/drive/folders/1zjepcuL3NuwejUq5xYFnMmKzdRglYA-I",
+  "final_codebase_link": "https://drive.google.com/file/d/13VGv8T7NacH5-9lJd5oToCAe_Z4lLBaI/view?usp=sharing",
+  "worker_id": "adan.a@turing.com",
+  "usecase": "code_refactor",
+  "build_creator": "default",
+  "final_comment": {
+    "pros": "Model A is lean and preserve existing behavior and bundle size, that make it easier to review and integrate with lower risk. Model B has holistic improvements with stronger architecture, broader test coverage, and clearer documentation that increase long-term maintainability and robustness.",
+    "cons": "Model A has under addressed edge cases, defered structural fixes, and left gaps in testing. Model B has a very large size and maintenance overhead."
+  },
+  "repo": {
+    "repo_link": "https://github.com/michalsnik/aos",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "We need to write Jest tests to check that AOS.refresh() and AOS.refreshHard() correctly handle visible elements, newly added or removed data-aos nodes, and scroll/resize events. These tests should confirm that animation classes and event tracking update as expected, no leftovers remain after removal, and aos:in /aos:out events fire only once per element when they enter or leave the viewport.",
+      "response_time_seconds": 1213,
+      "pdf_link": "https://drive.google.com/file/d/1O4OjsYYPTTJxkXbqZKNA9ZaCDhJC1cBz/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1cWh_ntHMGmxCFTOVTzEy2Zg0QY0IQ5-7?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A created a custom mock DOM and a validation script that asserts AOS states and events (e.g., visibility-triggered animation, refresh vs refreshHard reset, event dedup, memory cleanup). It’s good for scenario coverage but is adhoc. Model B used conventional Jest + JSDOM suite with spec-style tests, checks for event dispatch, and a proper test suite (package.json, setup). This makes Model B extendable while still catching edge cases like refreshHard resetting state followed by re-animation on visibility. And therefore, it's preferable."
+    },
+    {
+      "prompt": "Refine the existing AOS refresh test suite by adding rapid scroll direction change tests. Also, streamline the JSDOM setup and simplify mocks without losing coverage, and replace performance thresholds with more realistic benchmarks while keeping the integration flow intact.",
+      "response_time_seconds": 889,
+      "pdf_link": "https://drive.google.com/file/d/1jTpYwmmm3EfD-kxHOggsSoIsguVBQy5y/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/13HhZs1pxnTG8fv3tbK_IyiBmnzlKY4o-?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A added the right tests and performance checks but left two concrete gaps, first, of the scroll-reversal event test reported a missed aos:in at 400px, showing incomplete state transition coverage, and second, cleanup relied on AOS.refresh() so stale elements persisted after integration runs.  Model B corrected cleanup by switching to AOS.refreshHard() in both the test body and final verification, tightened assertions, and re-ran the suite, improving determinism under stress. It also added a refined README and production-readiness summary, which improves maintainability. Therefore, Model B is the stronger choice."
+    },
+    {
+      "prompt": "Ensure strict error handling for extreme DOM states (like no scrollable elements or dynamically removed containers), also unify variable and function names for more clarity, and get repeated JSDOM setup logic into a single reusable helper for avoiding duplication issues.",
+      "response_time_seconds": 787,
+      "pdf_link": "https://drive.google.com/file/d/19Km9CEocryMHtLPx_bAl5AtIZPH2JtzE/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1-Vjf0u89jRUP4tI3IUUCi93Krub69UOe?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 7,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A added fallback DOM scaffolding, but it leaves edge-case coverage and cleanup guarantees incomplete. Model B directly added strict guards and recoverability inside the AOS core (try/catch around per-element updates, error counters, and auto-untracking of bad nodes, also null/destroyed-node filtering), which makes refresh/refreshHard resilient under extreme DOM states.  It also adds explicit tests for “no scrollable elements” and “destroyed container” scenarios (assertNoThrow on refresh/refreshHard) and shows they pass. Along with this, Model B unifies naming and consolidates setup into a single reusable helper (UnifiedDOMEnvironment / DOMSetupConfig; unified utilities & runner), which removes duplication and clarifies the test surface. Overall, Model B is better here."
+    },
+    {
+      "prompt": "We need to improve documentation for the JSDOM setup helper with clear inline comments and a usage guide. Also combine the performance metrics logger into a shared utility module for easier reuse and ensure consistent logging format across all DOM state checks.",
+      "response_time_seconds": 1104,
+      "pdf_link": "https://drive.google.com/file/d/1Xn8m8CSFmMlFscfFJjkzKmgsR-SSpyiD/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1adCvaBVgLrbnWhKIigk4khIEmZGhZ4_b?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better overall because it integrates a unified performance logger with structured enums, stats, and history while connecting the monitor into start/end measurement flows (e.g., measurement IDs and threshold checks). Model B’s DOM helper adds real type validation for attributes via a dedicated validator and routes failures through a clear handler, improved resilience under bad inputs. In contrast, Model A’s element creation path mostly stringifies values and sets attributes directly, which works but skips type checks and structured recovery paths, leaving edge cases weaker. Both models improve setup and performance logging around DOM initialization, but Model B’s logging/threshold use is more consistent and explicit (setup timings, threshold comparisons). So Model B is preferred."
+    }
+  ]
+}
