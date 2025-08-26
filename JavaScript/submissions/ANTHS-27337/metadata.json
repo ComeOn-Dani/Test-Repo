@@ -1,0 +1,123 @@
+{
+    "hfi_id": "630430a4-7ae2-4719-8ab7-9a278d027ec3",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "4d7da66a135472e54272d1f2ca354f4a8e7b43fd",
+    "jira": "ANTHS-27337",
+    "root_gdrive": "https://drive.google.com/drive/folders/1i83E_jDHAtlgv8YKzIE6No9XU8LCSPhW",
+    "final_codebase_link": "https://drive.google.com/file/d/1S1ELaT19GIubLr5cjOzhKcJSbxgqPi7Q/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The model keeps the public surface area stable, avoiding wide API/typing changes and tends to rely on the HTTP client’s native capabilities for cancellation/timeout, which reduces custom logic and potential defects. Another model implements abort and timeout for both APIs, aiming for feature parity and provides comprehensive typings (options interfaces), improving discoverability and IDE help.",
+        "cons": "The model doesn't not cover both API variants uniformly (primary vs. MET), leading to inconsistent user experience. Another model overloaded existing parameters with an options object can create confusing precedence and edge cases; better to standardize on a single options object."
+    },
+    "worker_id": "jeong.k@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/plainheart/bing-translate-api",
+        "codebase_category": "small",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement AbortSignal and per-call timeout support for both the primary API and the MET variant. Extend the optional options parameter of translate in src/index.js, but do the same for MET’s translate in src/met/index.js.",
+            "response_time_seconds": 559,
+            "pdf_link": "https://drive.google.com/file/d/1hqbqqDOhcdRJwL3dwFGtCvR4xarLF1_Q/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1uZMG8FWT89yETdZ-xrplt_dulbOCnJrm?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic":  5,
+                "naming_clarity":  5,
+                "organization_modularity":  4,
+                "interface_design":  6,
+                "error_handling":  4,
+                "documentation":  6,
+                "review_readiness":  5
+            },
+            "level_of_correctness": 2,
+            "comment": "Response A is scoped and surgical. It implements only what’s needed: AbortSignal + per-call timeout, threaded through all internal HTTP calls, with clean typings and backward-compatible signatures. Response B adds Promise.race wrappers, helper functions, many extra files (examples, README, tests, docs). Some are useful, but the custom timeout/abort plumbing duplicates what got already does, which adds complexity and risk."
+        },
+        {
+            "prompt": "Double-check there are no event-listener leaks when an abort occurs (especially across retries). Ensure listeners are removed or one-shot.",
+            "response_time_seconds": 247,
+            "pdf_link": "https://drive.google.com/file/d/1AHeQ6FKj3LgYVWVuBJTc-cUmV7uknas0/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1XojyylKxg4J1D_HGl_Zc98d06LnweqmR?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  1,
+                "naming_clarity":  3,
+                "organization_modularity":  3,
+                "interface_design":  4,
+                "error_handling":  1,
+                "documentation":  4,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+             "comment": "Both address leaks, but response A guarantees cleanup via a finally path (removes listeners, clears timers). Response B relies on { once: true } without removing listeners when no abort occurs (e.g., timeout/success), so potential residue remains."
+        },
+        {
+            "prompt": "Please ensure that only one resolution/rejection occurs when abort and timeout race; add an assertion in tests to catch double-settle or unhandled rejections.",
+            "response_time_seconds": 253,
+            "pdf_link": "https://drive.google.com/file/d/1AGf5cUz0goZgdGxLe8on9AQ07KmAlTSW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1PJhpACEc9Cng_khXC5saBqhdsX5G80kC?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  5,
+                "code_logic":  6,
+                "naming_clarity":  5,
+                "organization_modularity":  4,
+                "interface_design":  4,
+                "error_handling":  6,
+                "documentation":  4,
+                "review_readiness":  5
+            },
+            "level_of_correctness": 2,
+             "comment": "Response B cleanly centers the “single-settlement” goal, shows a coherent approach across both modules, and explicitly prevents unhandled rejections. Response A tracks single-settlement with flags and adds tests, but does not attach .catch() to the losing promises, leaving a realistic risk of unhandled rejections in some environments."
+        },
+        {
+            "prompt": "Now, add an assertion in tests that request.cancel() is invoked at most once per operation (use a spy/wrapper or counter).",
+            "response_time_seconds": 312,
+            "pdf_link": "https://drive.google.com/file/d/1oajRoTgcR0On5CAtSw0SzCeb8gTdydg9/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1saLnE99Dzp7gVJ1QO2ALftyHG2NQap94?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  2,
+                "naming_clarity":  3,
+                "organization_modularity":  4,
+                "interface_design":  3,
+                "error_handling":  2,
+                "documentation":  3,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A both adds focused tests and tightens the implementation with a one-time cancel guard, keeping the race logic coherent. Response B adds lots of auxiliary tests and spies, but the monkey-patching/proxying of got and module cache fiddling looks brittle and noisy."
+        },
+        {
+            "prompt": "Now, build the codes including all the changes. Confirm if it builds successfully or not.",
+            "response_time_seconds": 247,
+            "pdf_link": "https://drive.google.com/file/d/1vrJNPvnw5XuCumf6NLbgka_YobmWUx-t/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1_HncBFy1Jc_xqMM-okshITzjCHrhuuoA?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic":  5,
+                "naming_clarity":  5,
+                "organization_modularity":  6,
+                "interface_design":  5,
+                "error_handling":  6,
+                "documentation":  5,
+                "review_readiness":  6
+            },
+            "level_of_correctness": 2,
+            "comment": "Response B sets up a fuller CI-style build verification: dependency snapshot (npm list --depth=0), runtime module loads via require, d.ts content checks, config & docs validation, and a non-network build-verification script. Response A does some of this but stumbles (async/await fix mid-run, network-dependent check that fails) and leans more on narrative than repeatable checks."
+        }
+        
+    ]
+}
+
+
+
