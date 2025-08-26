@@ -1,0 +1,119 @@
+{
+  "hfi_id": "bc305898-7286-44ec-8ce3-0fbea31d3aae",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "453c6e38a51e9d1d5a2aa5fb7f1014a711913397",
+  "jira": "ANTHS-26816",
+  "root_gdrive": "https://drive.google.com/drive/folders/1_07qO6bCoyS8lhQJtYw5Lcvn-9NoY52k?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1_q0-GPJBgLXQ7abauIIc0C77eMSZ_I2L/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Both models stayed on-stream with the feature_extension goal: adding an opt-in compute_miou that leaves default runs unchanged. They routed the flag cleanly through DetectionValidator, handled edge cases, and converged on clear logging that became standardized (metrics/meanIoU=<value>) and surfaced the same key in results_dict for automation. Backwards compatibility and non-intrusive integration were generally respected, and final packaging steps showed care to include source, configs, docs, hidden files, and tests.",
+    "cons": "There was intermittent verbosity and occasional scope creep (extra docs/tests beyond the prompt's constraints). A few changes risked duplication or muddled separation of concerns (e.g., redundant mean-results entries), and non-regression assurances were sometimes claimed rather than minimally evidenced. In packaging, one model altered the repo before archiving (violating “exact as it exists”), while the other produced the wrong format (.tar.gz vs required .tar)."
+  },
+  "worker_id": "afif.s3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/THU-MIG/yolov10",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "In the YOLOv10 repository, extend the functionality in ultralytics/nn/tasks.py to allow evaluation with an additional metric: mean IoU (Intersection over Union) across all classes. Integrate this into the validation loop so that when a config flag compute_miou is set, the mean IoU is calculated and logged alongside existing metrics. Ensure default runs remain unchanged when the flag is off. Update tests to validate that the new flag produces the expected output and confirm no regressions in existing metrics.\n",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1mnbrnjwHCqRD9hJHG5IN9AYvYJ79Ad4Y/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/17UX58jlZXMBQNq4IOqMu_P1336QqW8Ef?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better as it integrates the compute_miou flag cleanly into the validation pipeline, ensuring default runs remain unchanged while correctly wiring the logic through DetectionValidator, handling IoU accumulation, and logging only when enabled. Model A contributed by sketching IoU computation with box_iou, but its implementation was incomplete, not properly isolated under the flag, and lacked clear integration or test coverage. The key shortfall in Model A is poor integration discipline that risks altering default behavior, while Model B's main gap is limited testing rigor, as it didn't extend coverage to validate both CLI and Python API paths with the flag toggled."
+    },
+    {
+      "prompt": "In DetectionValidator, refine the compute_miou integration to ensure the metric is only calculated when valid matches exist, and confirm that default metrics remain unchanged when the flag is off. Add clear, concise logging for metrics/meanIoU so its presence or absence is unambiguous in output.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1LSVVPpQ1LGzRjB0c_dPDuI5moowTspGR/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/16MaERk7XYIHIimuN7AGL3D-ijg706mNt?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 7,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better because its refinements to DetectionValidator and compute_mean_iou deliver a clean, production-ready solution: mean IoU is only computed with valid matches, logging is clear and unambiguous, and default metrics remain untouched when the flag is off. This closely matches the prompt's requirement for robustness and backward compatibility. Model A also attempted validation and logging, but its approach was more verbose, introduced redundant logic, and lacked proper separation of concerns, making it less maintainable. The main shortfall in Model A is weaker preservation of default behavior, while Model B's only limitation is occasional verbosity in logging, which, although not harmful, could be refined for conciseness."
+    },
+    {
+      "prompt": "Streamline the logging in DetectionValidator and compute_mean_iou so messages remain clear but more concise. Remove redundant or overly verbose logs, keep only essential status and summary outputs, and ensure default behavior and metric integrity remain unchanged.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1kLvI2T3EvtS3pny2pT2Rjj4-PC0bMUlt/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1XbAOSV7-yzbTlf9Qya2d8s-9i6AsjzY4?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better because it streamlined logging effectively while keeping essential warnings and a concise summary line, ensuring mean IoU results remain clear and default behavior unchanged. Model A went too far in silencing, removing useful cues and even adding extra scripts outside scope. Model B's shortfall is that while logging is concise, the summary could be more standardized and machine-readable for easier downstream parsing."
+    },
+    {
+      "prompt": "Refine the DetectionValidator logging so the mean IoU summary line is standardized and machine-readable. When compute_miou=True and results exist, log metrics/meanIoU=<value> in a single line and add the same key/value to the returned results_dict. Keep default behavior and all other outputs unchanged when the flag is off.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1MGxjQvqITXZ8P7zoQ1MerbSocmmN3fcx/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1EY-P7QHD0vOAKUPB-DlMtQME3QgncshN?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better because it refined the logging to be standardized, machine-readable, and consistent while also ensuring the metric is added to results_dict. This aligns perfectly with the prompt, making the output both automation-friendly and backward compatible. Model A also worked toward the same goal, but its edits introduced duplication in mean_results and unnecessary test scaffolding, making it less clean and maintainable."
+    },
+    {
+      "prompt": "Provide the complete codebase bundled as a .tar archive. The archive must include every file and folder from the repository — source code, tests, documentation, configuration files, setup scripts, and any hidden files. Nothing should be left out, and the .tar must represent the full project exactly as it exists.",
+      "response_time_seconds": 120,
+      "pdf_link": "https://drive.google.com/file/d/1am1ePKDbug09FNv-MMp3HXx_h-v59Jya/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1s0lie33EajHoK0pLK6uvJyMqcVutZpSh?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B is better because it preserves the repository state and demonstrates end to end packaging checks without mutating the codebase; however, it delivers a .tar.gz instead of the required .tar. Model A gets the format right (.tar) and shows solid visibility (counts, hidden files), but it alters the repo by creating CHANGES_SUMMARY.txt and re-archiving—violating and represent the full project exactly as it exists."
+    }
+  ]
+}
