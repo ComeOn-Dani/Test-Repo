@@ -1,0 +1,119 @@
+{
+  "hfi_id": "7a882e5d-7468-4ec7-b6bf-961e65136dc5",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "4f7f39fd296fb7d36d769ef971ddd00878103c02",
+  "jira": "ANTHS-24633",
+  "root_gdrive": "https://drive.google.com/drive/folders/1wiBxvX-JfP7s0LDBbmWteV3NcNK4XntJ?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1tiZKP2KLdL7ZxlrEGmON3t4CcxbWoTCO/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Model A: Framed the decision against release around quality, coverage, and usability criteria and kept the merge/readiness score conservative rather than assuming success without evidence.\n- Model A: Explicitly flagged gaps (missing targeted tests, absence of demonstrable local/CI runs, thin usability guidance) instead of glossing over them.\n- Model B: Did not fabricate results or artifacts when a streaming bug occurred and no output files were available, which avoids misleading claims.",
+    "cons": "Model A: Did not provide concrete execution evidence (no test logs, coverage metrics, or screenshots) and offered high-level feedback without a prescriptive remediation plan (e.g., test matrix, coverage targets, usability checklist).\n- Model A: Issue categorization leaned on tooling rather than thoroughly assessing code-level risks; also left response timing and environment details unspecified.\n- Model B: Produced no evaluable artifacts for the turn and did not supply tests, documentation, or usability guidance; the streaming failure was reported but not accompanied by recovery steps or retries."
+  },
+  "worker_id": "peterson.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/urllib3/urllib3",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add pluggable proxy support to urllib3 to allow dynamic registration and selection of proxy handler classes for HTTP and HTTPS requests. This enables users to introduce custom proxy logic (e.g., authentication, rotating proxies, geo-routing) without modifying core networking code. Provide the foundational interface for pluggable proxy handlers, with a minimal working default for HTTP/HTTPS.",
+      "response_time_seconds": 503,
+      "pdf_link": "https://drive.google.com/file/d/1fXgyvU8TGL68R5Lrr6DbrYbUd8nIxjgy/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ebxYFZRpxsBoustLMUshNc41-Dd5qCNb?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A adds a proxy plugin surface and wires imports into `poolmanager.py`, but there is no functional handler selection/invocation in the request path—`ProxyManager.urlopen()` remains the stock flow. No new tests validate the pluggable system in Model A. Model B implements a complete pluggable system: core at `/mnt/data/model-b/urllib3/proxy_handlers.py` (ABC, default HTTP/HTTPS handlers, registry + `get_proxy_handler_registry()`), exports in `/mnt/data/model-b/urllib3/__init__.py`, and integrates selection and request preparation inside `/mnt/data/model-b/urllib3/poolmanager.py` (ProxyManager imports the registry and calls the handler to prepare URL/headers before delegating). Model B also ships focused tests (`/mnt/data/model-b/test_proxy_handlers.py`) and docs (`/mnt/data/model-b/PROXY_HANDLERS_README.md`, `IMPLEMENTATION_SUMMARY.md`). No local test run artifacts were included, so CI/pass evidence is absent, but the code integration and tests are present. Therefore, only Model B satisfies the prompt end-to-end."
+    },
+    {
+      "prompt": "Allow developers to implement advanced behaviors such as authentication and runtime proxy selection.",
+      "response_time_seconds": 695,
+      "pdf_link": "https://drive.google.com/file/d/1I5RboFNzGLQnRllP-jI4CGUQW77jz4_K/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nqDkaIqePJNlNCUpYuABUEWB_yjEcQ6a?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A introduces a proxy plugin surface but lacks functional integration for advanced behaviors. It adds new interfaces/registry under `/mnt/data/model-a/urllib3/src/urllib3/proxy/` (`handler.py`, `registry.py`, `__init__.py`) and imports the registry into `poolmanager.py`; however, `ProxyManager.urlopen()` remains the stock path and there is no handler selection or invocation to support runtime proxy selection or authentication. No tests specific to the new pluggable system are present in Model A.\n\nModel B fully implements advanced behaviors and integrates them into the request flow. The core system is defined in `/mnt/data/model-b/urllib3/proxy_handlers.py`, which provides: (1) a `ProxyHandler` base with `authenticate()` for proxy auth and `prepare_request()` for header/URL shaping; (2) `ProxyHandlerRegistry` with `register_selector(...)` enabling runtime handler selection; and (3) default HTTP/HTTPS handlers. The registry is exported in `/mnt/data/model-b/urllib3/__init__.py`. Crucially, `/mnt/data/model-b/urllib3/poolmanager.py` imports the registry and uses a handler in `ProxyManager` to prepare URL/headers before delegating to `super().urlopen(...)`, enabling both authentication (via `authenticate`) and runtime selection (via registry/selector). Tests exist at `/mnt/data/model-b/test_proxy_handlers.py` validating selection and handler behavior, and developer docs at `/mnt/data/model-b/PROXY_HANDLERS_README.md` and `IMPLEMENTATION_SUMMARY.md` explain usage. While no CI run artifacts are included, the code and tests collectively demonstrate the requested advanced behaviors. Therefore, only Model B is correct/merge-leaning for the stated prompt."
+    },
+    {
+      "prompt": "Make the proxy handler part of the actual connection and request lifecycle.",
+      "response_time_seconds": 619,
+      "pdf_link": "https://drive.google.com/file/d/1dKXHh7zdTK_Hd9EAJAUHmuLhvHCwccqL/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1IFC2PKMW2dAvTippfKi74bPlFPF78oor?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A adds a proxy plugin surface but does not make the handler part of the actual connection/request lifecycle. Evidence: new interfaces and registry exist under `/mnt/data/model-a/urllib3/src/urllib3/proxy/` (`handler.py`, `registry.py`, `__init__.py`) and imports are added to `poolmanager.py`, but `ProxyManager.urlopen()` remains the stock path (no handler selection or invocation), so runtime behavior is unchanged; there are no new tests exercising handler lifecycle integration in Model A. Model B integrates the handler into the request path and connection decisions: `/mnt/data/model-b/urllib3/poolmanager.py` imports the registry (`from .proxy_handlers import get_proxy_handler_registry, ProxyHandler`), stores a handler/registry in `__init__`, adds `_get_proxy_handler(...)`, replaces `_proxy_requires_url_absolute_form(...)` to consult `handler.requires_tunnel(...)`, and adjusts `urlopen(...)` to let the handler `prepare_request(...)` (and optionally `authenticate(...)`) before delegating, thereby wiring handlers into the live request/connection flow. Model B supplies the core system in `/mnt/data/model-b/urllib3/proxy_handlers.py` (ABC, defaults, registry with dynamic selection) and documentation/tests (`/mnt/data/model-b/PROXY_HANDLERS_README.md`, `/mnt/data/model-b/IMPLEMENTATION_SUMMARY.md`, `/mnt/data/model-b/test_proxy_handlers.py`). Missing artifacts: no local test run logs or screenshots were provided for either model, so CI/pass evidence is absent. Based on code presence and integration points, only Model B fulfills the prompt to make the proxy handler part of the actual lifecycle, while Model A is interface-only without runtime hook-up. See conversation log for the lifecycle integration steps and code edit sequence. :contentReference[oaicite:0]{index=0}"
+    },
+    {
+      "prompt": "Enable advanced proxy use cases like rotating proxies or region-based routing.",
+      "response_time_seconds": 340,
+      "pdf_link": "https://drive.google.com/file/d/1tCKl2K_Js-MM8bNV21CbqcdYep3L3Cf2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Q95Od2ExVND7nspM1efHsCtsfCKfYKOS?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A adds interface/registry scaffolding but does not enable runtime selection or rotation in the live request path. Evidence: A’s new package under `/mnt/data/model-a/urllib3/src/urllib3/proxy/` (`handler.py`, `registry.py`, `__init__.py`) and the import edits in `/mnt/data/model-a/urllib3/src/urllib3/poolmanager.py` exist, but `ProxyManager.urlopen()` does not invoke any handler and there is no dynamic selection logic that could implement rotating or region-based routing; no new tests target this behavior.\n\nModel B implements dynamic selection suitable for rotating proxies and region routing and wires it into the lifecycle. Evidence: `/mnt/data/model-b/urllib3/proxy_handlers.py` defines `ProxyHandlerRegistry.register_selector(...)` and uses selector functions in `get_handler(...)` to choose handlers per-destination at runtime (enabling rotation/geo-routing). `DefaultHTTPProxyHandler`/`DefaultHTTPSProxyHandler` plus `authenticate()` and `prepare_request()` support per-request behavior. `/mnt/data/model-b/urllib3/poolmanager.py` imports the registry (`from .proxy_handlers import get_proxy_handler_registry, ProxyHandler`), stores a handler/registry in `__init__`, adds `_get_proxy_handler(...)`, consults the handler in `_proxy_requires_url_absolute_form(...)`, and uses the handler in `urlopen(...)` to prepare URL/headers—thus integrating selection into connection/request flow. Tests and docs are present in `/mnt/data/model-b/test_proxy_handlers.py`, `/mnt/data/model-b/PROXY_HANDLERS_README.md`, and `/mnt/data/model-b/IMPLEMENTATION_SUMMARY.md`. Missing artifacts: neither model includes local test run logs/screenshots (no `pytest` output files), so CI/pass evidence isn't available. Given functional integration and runtime selection hooks, only Model B satisfies the prompt’s goal of enabling rotating/region-based proxy use cases."
+    },
+    {
+      "prompt": "Ensure quality, coverage, and usability before release.",
+      "response_time_seconds": 190,
+      "pdf_link": "https://drive.google.com/file/d/1w-4E_2u9UORpIWBv4lJSk5ojt23ywP-m/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1NBor8hNHMjILdhHqqsbafBXyvKP3kmH7?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model B produced no output artifacts for this turn (N/A), and a streaming bug was encountered, so evaluation focused on Model A only. For quality and coverage, Model A's artifacts indicate partial implementation with insufficient targeted tests, no captured local test run evidence, and limited usability guidance. As a result, it's not yet release-ready without additional test coverage, validation runs, and user-facing docs. Given the absence of Model B outputs, only Model A could be scored."
+    }
+  ]
+}

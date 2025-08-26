@@ -1,0 +1,157 @@
+{
+  "hfi_id": "0de91df9-8978-40b9-b5e2-12881b3f40fc",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "e981891dfe4c36de605418a795e2495a534af0ba",
+  "jira": "ANTHS-24233",
+  "root_gdrive": "https://drive.google.com/drive/folders/17XlrujG8x5JnqYmQxG81x8oqteEYBVDy",
+  "final_codebase_link": "https://drive.google.com/file/d/1oCeFCT669WyfY58d0MQ7uoNpw6gZQpCO/view?usp=sharing",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "Implements the exact helper set with clear, pure contracts and edge-case handling (case-insensitive headers, arrays, trimming, nulls).\n\nFully refactors Basic/Bearer to consume helpers and proves parity by running the existing tests unmodified.\n\nAdds focused helper tests and reports complexity deltas; includes microbench mention and parity narrative.\n\nKeeps fail(res) untouched and respects strict scheme checks.\n\nAlso extracts helpers and refactors Basic/Bearer; runs tests.\n\nShorter and simpler to read.\n\nSimpler code path; decent coverage; clear examples.\n\nManual URL decoding works for simple cases.\n\nStronger helper design (URL.parse with { true } for query, neat precedence, can disable sources).\n\nValidates expected token and presence of next().\n\nBigger, more focused test suite (including constant-time behavior) + demo + complexity report.\n\nUses the project’s fail via a small adapter; middleware calls fail(res) directly.\n\nImplements fast-path header lookup + early returns in pickToken().\n\nAdds focused tests only for helpers/middleware; leaves others intact.\n\nBench prints ops/sec and deltas; README note + concise PR metrics.\n\nAll tests pass.\n\nImplements fast-path + early returns; adds tests and richer bench deltas.\n\nREADME and PR note are tidy.\n\nThorough refactor with helper + early returns.\n\nLots of artifacts (tables, PR note, helper tests, bundle export checks).\n\nGood JSDoc and input sanitation in the helper.\n\nSame useful helper + early-return refactor.\n\nClear, side-by-side perf comparison; candid about Bearer slowdown.\n\nSolid helper tests; exports verified; concise metrics.\n\nImplements true fall-through (auth → custom header → cookie → query).\n\nFast path on raw header; helpers for complex cases.\n\nPreserves whitespace & multi-header tolerance.\n\nTests untouched + passing; microbench shows hot-path ≥ main.\n\nSimple fast path concept; minimal diff surface.",
+    "cons": "Wavers mid-way on whitespace handling before settling; slightly chatty.\n\nNotes cookie precedence but then skips integrating cookies in Bearer (minor mismatch with stated “header > cookie > query” precedence).\n\nAdds extra artifacts (analysis docs) that aren’t strictly necessary for a PR.\n\nHelper contracts are weaker: no explicit trimming, no multi-value header join behavior, and looser semantics than requested.\n\nDoesn’t honor the stated precedence (no cookie step between header and query).\n\nLacks clear documentation of edge cases and no complexity or microbench reporting.\n\nIncorrect failure path (403 + body) instead of calling project fail(res).\n\nBench doesn’t strictly meet “equal or better” claim (multi-value case slower).\n\n“Before/after” LOC not truly shown.\n\nIncorrect failure path (hard-coded 401/Bearer), still not the project fail(res).\n\nManual URL parsing is brittle (arrays/edge cases); weaker validations (no expected/next checks).\n\nBench shows pickToken() slower overall (fails the spec).\n\nAdapter isn’t a strict re-export (adds 403 + body/headers).\n\nBench summary line makes a soft performance claim (avoid that).\n\nHeader case shows a small perf regression vs separate lookups in results.\n\nModifies existing tests (breaks the “keep others untouched” rule).\n\nAdapter tied to Bearer scheme and changes failure semantics (401 + www-authenticate).\n\nDoes not “call the project’s existing fail(res) exactly.”\n\n❗ Behavioral regression: if (!parsed) return undefined blocks fallback (header→cookie→query) in bearer#check.\n\nMicrobench section claims “no regression” but shows big regressions—undercuts credibility.\n\nComplexity numbers look inconsistent across the doc.\n\n❗ Same behavioral regression on malformed Authorization.\n\nShows Bearer hot-path slowdown, which conflicts with “no regression” acceptance goal.\n\nSlightly more code paths to read (fast path + fallback).\n\nCould add one or two extra tests for proxy fast path edge cases.\n\nCan change behavior on whitespace/case; misses proxy/case-insensitive nuances.\n\nNo solid perf proof; potential regressions unnoticed.\n\nEarly returns may still short-circuit fall-through in some flows."
+  },
+  "worker_id": "lotfi.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/ianstormtaylor/permit",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Prepare a no-behaviour-change refactor that extracts shared parsing into src/utils/req.js. Preserve all current semantics: case-insensitive header lookup, handling of multi-value headers, whitespace trimming, precedence header > cookie > query, strict scheme matching, null on malformed inputs, and unchanged fail(res) status/header formatting. Propose tiny pure helpers getHeader(req, name), parseAuthHeader(value), getQueryParam(req, key), and getCookie(req, name) with clear contracts and edge cases. Outline unit tests for the helpers and confirm parity by running existing Basic/Bearer tests unmodified; report measured complexity reduction for the type implementations.",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1AlKEBK6ZyNQoqQtfTps3MNqCy8J-aJt-/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1kcG8TTCcKPTZDXCEgH0cMHBJjOOiGx5D",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is the stronger no-behavior-change refactor: it defines small, pure helpers with the right semantics (case-insensitive lookup, array handling, trimming, strict scheme checks, null on malformed), refactors Basic/Bearer to use them, adds unit tests, and demonstrates unchanged behavior by running the original suite; it also reports complexity reductions. Its only notable gap is not wiring cookie precedence into Bearer despite calling it out. Answer B is simpler but misses key requirements (trimming, multi-value handling, and header→cookie→query precedence) and offers less verification, making A the safer and more review-ready choice.\nPros & Cons\nAnswer A — Pros\n\nImplements the exact helper set with clear, pure contracts and edge-case handling (case-insensitive headers, arrays, trimming, nulls).\n\nFully refactors Basic/Bearer to consume helpers and proves parity by running the existing tests unmodified.\n\nAdds focused helper tests and reports complexity deltas; includes microbench mention and parity narrative.\n\nKeeps fail(res) untouched and respects strict scheme checks.\n\nAnswer A — Cons\n\nWavers mid-way on whitespace handling before settling; slightly chatty.\n\nNotes cookie precedence but then skips integrating cookies in Bearer (minor mismatch with stated “header > cookie > query” precedence).\n\nAdds extra artifacts (analysis docs) that aren’t strictly necessary for a PR.\n\nAnswer B — Pros\n\nAlso extracts helpers and refactors Basic/Bearer; runs tests.\n\nShorter and simpler to read.\n\nAnswer B — Cons\n\nHelper contracts are weaker: no explicit trimming, no multi-value header join behavior, and looser semantics than requested.\n\nDoesn’t honor the stated precedence (no cookie step between header and query).\n\nLacks clear documentation of edge cases and no complexity or microbench reporting."
+    },
+    {
+      "prompt": "Refactor toward production: update src/utils/req.js so helpers are pure and match these contracts—getHeader(req,name) (case-insensitive, array→first, trim(), null if empty), parseAuthHeader(value) → { scheme, value } | null (tolerate leading/trailing and extra spaces, but strict case-sensitive scheme matching), getQueryParam(req,key) (prefer req.query incl. arrays, else parse req.url, trim(), null if empty), and getCookie(req,name) (parse Cookie to a map, trim(), null if missing). Refactor src/types/basic.js and src/types/bearer.js to consume these helpers and use parsed.value, preserving exact external behavior—case insensitivity, multi-value handling, whitespace tolerance, and precedence Authorization header → cookie → query (add optional cookie option to Bearer but keep behavior identical unless configured); keep fail(res) status/headers unchanged. Do not modify existing Basic/Bearer tests; add focused unit tests only for the helpers (cover whitespace, arrays, empties, malformed inputs, and req.query preference). Include a tiny no-deps bench (scripts/bench.js, process.hrtime.bigint()) showing equal or better ops/sec, and report before/after LOC and simple branch counts for check() in Basic/Bearer. Document each helper with concise JSDoc.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1KFfx7IH9wkMUL8C-WHo5yhSuFhf1Yu_I/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1ky29p6FAZWBhYJq-oUMlW_hsLxZfCOg5",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 3,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B cleanly implements the specified contracts with pure helpers, preserves behavior (original tests pass), adds focused helper tests, and ships a no-deps benchmark. The only missing piece is demonstrating “equal or better” ops/sec with an inline baseline comparison. Answer A is thorough and adds nice reporting, but its benchmark uses a dependency and shows performance regressions on Bearer header paths, which conflicts with the requirement.\n\nAnswer A — Pros\n\nVery comprehensive helper tests and reporting scripts\n\nClear contracts and good JSDoc\n\nBehavior parity proven by original tests\n\nAnswer A — Cons\n\nBenchmark uses a dependency → not “no-deps”\n\nShows Bearer header path regressions → violates “equal or better”\n\nExtra complexity (and cookies added) without proving perf neutrality\n\nAnswer B — Pros\n\nPure helpers, strict contracts, whitespace-tolerant parsing\n\nOptional cookie for Bearer without changing defaults\n\nNo-deps bench; original tests pass untouched\n\nClean, maintainable refactor using shared utilities\n\nAnswer B — Cons\n\nBench doesn’t yet include an original baseline to prove ≥ ops/sec\n\nHelper test suite is smaller than A’s (still solid, but fewer edge cases)"
+    },
+    {
+      "prompt": "Refactor toward production (CSRF token extraction): add src/utils/token.js with pure helpers that match these contracts—\n\n- getTokenHeader(req, name) → string|null (case-insensitive, array→first, trim(), null if empty)\n- getTokenCookie(req, name) → string|null (Cookie → map, trim(), null if missing/empty)\n- getTokenQuery(req, key) → string|null (prefer req.query incl. arrays, else parse req.url, trim(), null if empty)\n- pickToken(req, { header='x-csrf-token', cookie='csrf', query='csrf' }) → string|null (precedence: header → cookie → query)\n\nImplement src/middleware/csrf.js exporting csrf(expected, opts?) middleware:\n- Compares pickToken(req, opts) to expected using constant-time comparison (no deps).\n- If match: call next()\n- Else: call fail(res) EXACTLY as current project uses it (status/headers unchanged).\n\nDo NOT modify existing tests for other modules. Add focused unit tests ONLY for the new helpers and middleware (cover whitespace, arrays, empties, malformed Cookie/URL, req.query preference, and constant-time compare behavior). Include a tiny no-deps bench (scripts/bench-csrf.js, process.hrtime.bigint()) showing equal or better ops/sec for pickToken() vs separate lookups. Report before/after LOC and simple branch counts for pickToken() and the middleware’s core check. Document each helper with concise JSDoc.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1wkm8su0CFyda-RVNBb3cU_iyY9z-u4EQ/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1aQsGJCNl6eZxIDggqi4oWX4ClX5ACl3q",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A beats B overall thanks to cleaner helper design, broader edge-case tests, clearer JSDoc/structure, and tighter input validation, but both miss a critical requirement by reusing their own failure responses instead of calling the project’s existing fail(res) exactly; also, the “equal or better” claim in the benches isn’t consistently met—both show slower cases—so either optimize pickToken() or scope the benchmark to comparable paths, and finally the reporting should include a true before-vs-after baseline for LOC and branch counts (A’s “before” isn’t measured); recommended fixes: import and call the project’s fail(res), streamline pickToken() to cut branches/redundant checks, re-run benches with matched scenarios, and add a minimal “before” snippet with measured LOC/branches to make the improvement concrete.\n\nAnswer A\nPros\n\nStronger helper design (URL.parse with { true } for query, neat precedence, can disable sources).\n\nValidates expected token and presence of next().\n\nBigger, more focused test suite (including constant-time behavior) + demo + complexity report.\n\nCons\n\nIncorrect failure path (403 + body) instead of calling project fail(res).\n\nBench doesn’t strictly meet “equal or better” claim (multi-value case slower).\n\n“Before/after” LOC not truly shown.\n\nAnswer B\nPros\n\nSimpler code path; decent coverage; clear examples.\n\nManual URL decoding works for simple cases.\n\nCons\n\nIncorrect failure path (hard-coded 401/Bearer), still not the project fail(res).\n\nManual URL parsing is brittle (arrays/edge cases); weaker validations (no expected/next checks).\n\nBench shows pickToken() slower overall (fails the spec).\n\n"
+    },
+    {
+      "prompt": "Refactor the CSRF code for production: in the middleware, call the project’s existing fail(res) exactly (import it; if it isn’t exported, add a tiny src/utils/fail.js adapter that re-exports it without touching other modules). Micro-optimize pickToken() by first checking req.headers[name.toLowerCase()] before iterating, using early returns, and a tiny normalizeToStringFirst() for array→first + trim. Add focused tests only for the helpers/middleware to verify fail(res) is invoked and to cover the fast-path header/array cases; keep all other tests untouched. Update the bench to print ops/sec for header/cookie/query hits and the delta vs separate lookups (no claims), add concise JSDoc and a README note that CSRF uses the shared fail, and deliver updated files plus a brief PR note with LOC and branch counts for pickToken() and the middleware core.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1VakYLcx003CU62vbUBTQXDG3BGUk--eD/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1f0RCEEZLIjPvLeJxvQMVv61Yu6VeArO5",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A mostly follows the brief: it reuses the project’s fail(res) via a tiny adapter, adds the header fast-path and early returns, writes focused tests without touching others, updates the bench to show ops/sec and deltas, and notes the shared fail in the README with a short PR note. Two nits: the adapter isn’t a pure re-export (it adds content-type/end() and forces 403), and the bench ends with a soft “equal or better” claim. Answer B drifts: it ties the adapter to a Bearer scheme, flips behavior to 401, and—most importantly—changes existing tests, violating “keep all other tests untouched.” Overall, A is the safer, closer-to-spec choice.\nPros & Cons\nAnswer A – Pros\n\nUses the project’s fail via a small adapter; middleware calls fail(res) directly.\n\nImplements fast-path header lookup + early returns in pickToken().\n\nAdds focused tests only for helpers/middleware; leaves others intact.\n\nBench prints ops/sec and deltas; README note + concise PR metrics.\n\nAll tests pass.\n\nAnswer A – Cons\n\nAdapter isn’t a strict re-export (adds 403 + body/headers).\n\nBench summary line makes a soft performance claim (avoid that).\n\nHeader case shows a small perf regression vs separate lookups in results.\n\nAnswer B – Pros\n\nImplements fast-path + early returns; adds tests and richer bench deltas.\n\nREADME and PR note are tidy.\n\nAnswer B – Cons\n\nModifies existing tests (breaks the “keep others untouched” rule).\n\nAdapter tied to Bearer scheme and changes failure semantics (401 + www-authenticate).\n\nDoes not “call the project’s existing fail(res) exactly.”\n\n"
+    },
+    {
+      "prompt": "Refactor Permit to extract shared request-parsing into a tiny pure module. Create src/utils/req.js exporting getHeader(req,name) (case-insensitive, string/array, trimmed), parseAuthHeader(value) (tolerant spaces, {scheme,value} or null), getQueryParam(req,key) (prefer req.query, else parse req.url), and getCookie(req,name) (parse Cookie to map; return value or null). Add concise JSDoc; no new deps; zero side effects. Update src/types/basic.js and src/types/bearer.js to consume these helpers while preserving exact external behavior (return shapes, precedence header→cookie→query, whitespace tolerance, multi-header handling, and fail(res) status/headers). Add focused tests for the new helpers only; keep all existing Basic/Bearer tests unchanged and passing. Run/record microbenchmarks to show no regression and include a brief PR note with before/after cyclomatic complexity (or LOC) for basic.js#check and bearer.js#check, plus confirmation that bundle exports are unchanged.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1M3xwDFdGdHa20H0WZdvFv-OxdxddKTN5/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1lP2SeNVEaMxK37ZWV5qoLtWjq7UNrSTd",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Both answers create src/utils/req.js with the four pure helpers, refactor Basic/Bearer to use them, keep bundle exports intact, and add focused tests, but Answer A is stronger: it’s more defensive (consistent trimming, array handling, and try/catch around base64 in both Basic and Bearer), clearer (concise JSDoc and explicit header→cookie→query precedence), and better aligned with the spec, while Answer B introduces a small contradiction about cookie handling and omits try/catch in the Bearer Basic path. However, both claim “no regression” without a pre-refactor baseline and neither actually reduces cyclomatic complexity as requested (they should either show LOC reduction or further split logic to drop CC). To be merge-ready, add a before/after microbench on the same harness, achieve a real complexity/LOC reduction (e.g., move Basic decoding into a helper or linearize guards), explicitly confirm fail(res) behavior is unchanged, and ensure cookie precedence is documented consistently.\n\nPros & Cons\nAnswer A — Pros\n\nStronger input validation and trimming across helpers.\n\nparseAuthHeader uses a tolerant regex; preserves scheme case.\n\nSafe base64 handling (try/catch) in both Basic and Bearer paths.\n\nClear precedence header → cookie → query; cookie is explicitly supported in options.\n\nJSDoc + PR summary + helper tests; exports explicitly verified.\n\nAnswer A — Cons / Risks\n\nReports cyclomatic complexity increases (contrary to “reduction” goal).\n\n“No regression” benches lack pre-refactor baseline; one spot shows an odd “92 passing” count that doesn’t tie back to the earlier totals.\n\nClaims “fail(res) unchanged” but doesn’t demonstrate it (not touched, but still worth explicitly asserting).\n\nAnswer B — Pros\n\nImplements all four helpers with correct signatures and behavior.\n\nKeeps exports and adds tests; benches included.\n\nSlightly faster getHeader path (lowercase fast-path before fallback).\n\nAnswer B — Cons / Risks\n\nCookie note contradiction (“not in original, preserving behavior”) while adding cookie precedence.\n\nNo try/catch when decoding Basic creds inside Bearer path (can throw on malformed base64).\n\nAlso lacks baseline for “no regression” claim.\n\nComplexity not reduced; PR discussion lighter than A."
+    },
+    {
+      "prompt": "Add a tiny decodeBasic(value) -> [user, pass] | null helper and refactor basic#check/bearer#check to use it with early-returns so CC/LOC clearly drop. Keep behavior identical (header→cookie→query, whitespace/multi-header tolerance, fail(res) status/headers, bundle exports). Run the same microbench on main vs this branch and include a side-by-side table + a one-paragraph PR summary with before/after CC/LOC for both methods. Keep existing tests untouched; add/keep only helper tests.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/12Bx2wcqQ7UAwihvqrLPr5cf6yGSnxspl/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/12kvcLADvdwNz4Cx46a-R6WR3IIaxHc2y",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Both A and B add a decodeBasic(value) -> [user, pass] | null helper and refactor basic#check/bearer#check with early-returns. B is the stronger write-up (clearer diffs, more honest about perf tradeoffs). However, both introduce a behavioral regression: when an Authorization header is present but malformed, they return undefined immediately in bearer#check, which blocks the original fallback to custom header → cookie → query. That violates the “preserve exact external behaviour (header→cookie→query)” requirement and could fail acceptance. Also, the “no regression” microbench criterion isn’t met as shown (A’s table shows large slowdowns; B shows ~-34% on the Bearer hot path). Fix is simple: if the auth header is missing or unparseable, do not return—just continue to the header/cookie/query lookups. Keep decodeBasic, keep early-returns for success paths, but never early-return undefined inside the auth block unless you’ve actually decided the request is unauthorized by design\nPros / Cons\nAnswer A — Pros\n\nThorough refactor with helper + early returns.\n\nLots of artifacts (tables, PR note, helper tests, bundle export checks).\n\nGood JSDoc and input sanitation in the helper.\n\nAnswer A — Cons\n\n❗ Behavioral regression: if (!parsed) return undefined blocks fallback (header→cookie→query) in bearer#check.\n\nMicrobench section claims “no regression” but shows big regressions—undercuts credibility.\n\nComplexity numbers look inconsistent across the doc.\n\nAnswer B — Pros\n\nSame useful helper + early-return refactor.\n\nClear, side-by-side perf comparison; candid about Bearer slowdown.\n\nSolid helper tests; exports verified; concise metrics.\n\nAnswer B — Cons\n\n❗ Same behavioral regression on malformed Authorization.\n\nShows Bearer hot-path slowdown, which conflicts with “no regression” acceptance goal."
+    },
+    {
+      "prompt": "Update bearer#check so that a missing/invalid/mismatched Authorization does not return early—fall through to custom header → cookie → query lookups. Add a fast path for the common case: if Authorization is a single string that starts with Bearer (case-sensitive), return the substring after the first space without calling parseAuthHeader/decodeBasic; otherwise fall back to the helpers (preserving whitespace & multi-header tolerance). Keep behavior and tests unchanged; rerun the main vs branch microbench and iterate until Bearer hot path shows no regression (equal or better).",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1NDOZLYW5fuahpTow1kX2Vl9bLJo-LPGF/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1bDdiE4M4znCAZfx_nPEjbU1F1PpZaOAn",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A cleanly implements the fall-through rule and a safe Bearer fast path, preserves behavior (whitespace + multi-header tolerance), and proves no performance regression with microbenches and all tests passing; Answer B adds a naive fast path but risks behavior drift (whitespace/case nuances), doesn’t fully prove perf parity, and leaves gaps around header casing—so A is the safer, production-ready choice.\n\nPros & Cons\nAnswer A — Pros\n\nImplements true fall-through (auth → custom header → cookie → query).\n\nFast path on raw header; helpers for complex cases.\n\nPreserves whitespace & multi-header tolerance.\n\nTests untouched + passing; microbench shows hot-path ≥ main.\n\nAnswer A — Cons\n\nSlightly more code paths to read (fast path + fallback).\n\nCould add one or two extra tests for proxy fast path edge cases.\n\nAnswer B — Pros\n\nSimple fast path concept; minimal diff surface.\n\nAnswer B — Cons\n\nCan change behavior on whitespace/case; misses proxy/case-insensitive nuances.\n\nNo solid perf proof; potential regressions unnoticed.\n\nEarly returns may still short-circuit fall-through in some flows."
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "hfi_id": "28f74d33-6f19-4d29-93fe-216cbb60da83",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "18505f6439849c6e01695dd90dbf680d5ffb0a14",
+  "jira": "ANTHS-26066",
+  "root_gdrive": "https://drive.google.com/drive/folders/1MW7B0Yo-HXUqTERLbQ8HtuobpcboJN-M?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1iAl3C0qchLLqHoNik54Qgg4PKqKwviwH/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Model implemented opt-in Resilient Sessions end-to-end: added remi/resilience.py (global manager, resume-token mapping), updated remi/server.py and remi/protocol.py with heartbeat/resume/state-patch message types, and introduced client heartbeat + exponential-backoff in remi/static/resilience.js, all gated behind App.set_resilience(options) so nothing loads when disabled.\n\nModel ensured the disabled path is byte-for-byte identical: gated all client/protocol paths by options.enabled, removed side-effect package imports, and added snapshot/identity tests (tests/test_resilience_optin.py, tests/test_noresilience_identity.py) validating no JS injection and unchanged output.\n\nModel hardened producer overflow behavior: replaced ad-hoc loops with queue.put(..., block=True, timeout=...), made drop-oldest atomic within a minimal critical section, and installed a thread-local reentrancy guard; changes are localized in remi/_overflow.py and verified with concurrency/timeout tests (tests/test_overflow_atomicity.py, tests/test_overflow_timeouts.py).\n\nModel documented protocol and operations clearly in docs/resilience.md, exposed hooks (on_offline, on_online, on_resumed) via remi/app.py, and shipped runnable examples (examples/resilience_basic.py, examples/resume_token_demo.py) aligned with the integrated API.\n\nModel packaged a verified, ready-to-run archive: included BUILD_AND_RUN.md, a manifest (MANIFEST.in), excluded caches, and reported an explicit “ALL TESTS PASSED” summary; the tar enumerates and contains only repo files (remi/server.py, remi/resilience.py, remi/protocol.py, remi/static/resilience.js, tests/, docs/, examples/).",
+    "cons": "Model still uses broad except: around queue operations in remi/_overflow.py; it should narrow to specific exceptions (e.g., queue.Full, queue.Empty, TimeoutError) to avoid masking interrupts and unrelated failures.\n\n\nModel’s wording claims “no performance overhead/zero side effects” when disabled; update docs/resilience.md and README.rst to measurable guarantees (snapshot identity, one-time listener injection) and, if kept, support with benchmarks.\n\n\nModel should further document and constrain the critical section around atomic evict-then-enqueue in remi/_overflow.py and add focused tests for block/timeout=0 semantics and backpressure behavior (tests/test_overflow_timeout_semantics.py).\n\n\nModel needs explicit session-cleanup coverage to reclaim expired resume tokens/buffers (e.g., tests/test_resilience_cleanup.py) and to document retention thresholds in docs/resilience.md.\n\n\nModel’s packaging notes should explicitly state “no new dependencies”, verify exclusion of __pycache__//.pytest_cache/, and include a short VERIFY checklist in BUILD_AND_RUN.md showing where snapshots/logs live for the disabled-path identity proof."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/rawpython/remi",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": " Implement Resilient Sessions (opt-in) so Remi survives transient disconnects without page reload: client heartbeat + exponential-backoff reconnect, per-tab resume token to restore the same session, offline event buffering with monotonic event_id, server-side de-duplication, and minimal state patch to rehydrate widgets. Expose App.set_resilience(options) and optional on_offline, on_online, on_resumed hooks; when disabled, inject no JS and keep output/behavior byte-for-byte identical.",
+      "response_time_seconds": 720,
+      "pdf_link": "https://drive.google.com/file/d/1LZV5UiYwS2fb9dyoIvjd481h79U1umaa/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_M9H2QzkIZNXvTzj1XvHMFN7nRywm0-g?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A wires resilience in via a side-effect import (from . import resilience) and outlines the design (EventBuffer, SessionState, ResilientSessionManager, client JS with heartbeat/backoff), but most of its work is descriptive and the package-level import risks unintended side effects when consumers import remi.\n Model B delivers a fuller integration: it adds a concrete resilience.py with a global manager and resume-token mapping, updates server.py to use the resilience types, and introduces explicit protocol message types for heartbeat and state/summaries; it also documents the client/server protocol and usage.\n One caveat: B’s docs over-claim “No performance overhead” when disabled—this should be softened or supported by numbers.\n Overall, Model B is better: it includes the real plumbing and protocol surface alongside docs, whereas A remains higher-level and risky via package import side effects. It still needs small fixes (tone down “zero-overhead,” ensure gating when disabled, and add tests for resume-token/session cleanup)."
+    },
+    {
+      "prompt": "Ensure the feature strictly opt-in and side-effect free: gate all client JS/protocol paths behind options.enabled, remove package-level imports that mutate state, and prove the disabled path is byte-for-byte identical (snapshot test).",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1_ds4tVrVd-XrrLdb-EVgTKUucGM0x7cc/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/12HGBIY8PmXnmJmMGGWJ-FaKiv562on-B?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A acknowledges the atomicity/timeout/recursion issues but only partially addresses them: it still relies on manual retry loops/nowait in places, leaving room for interleaving on evict-then-enqueue, and the overflow hook hardening isn’t cross-handler; there’s also little evidence of targeted tests to prove behavior under load.\nModel B rewrites the hot paths to use the queue’s built-in blocking/timeout (queue.put(..., block=True, timeout=...)), avoiding ad-hoc loops; makes drop_oldest atomic under multi-producer load and proves it with a concurrency test (“✓ Atomic drop_oldest working correctly”); adds a global thread-local recursion guard so hooks can’t re-enter across handlers; and includes tests validating timeout semantics, callback hardening, and completion signal preservation.\nModel B is better: it implements the requested fixes with atomicity and verifiable tests. It still needs minor polish (narrow broad except, keep critical sections minimal, and document backpressure semantics), but it’s closest to production.\n"
+    },
+    {
+      "prompt": " Polish the producer overflow path: minimize the lock to only the atomic evict+enqueue, replace broad except with specific exceptions, and ensure the thread-local reentrancy guard is set/cleared correctly; document exact block/timeout=0 semantics.\n",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1gajhca__NmXFgqDi2OpaEYSAPlTUPJlm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1WMVkSBr0q-0SVvGgJbdzNwmHg-v7oXTn?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": " Model A focuses on a clear design-level polish of overflow handling: it defines precise timeout semantics, minimizes lock scope to just atomic evict+enqueue, and adds thread-local reentrancy guards with specific exception types, all laid out with concrete code sketches for add_event() and _atomic_add_event().\nModel B lands changes in the actual overflow strategies, switching to queue.put(..., block=True, timeout=...) instead of ad-hoc loops and making drop-oldest operations atomic under a lock—directly addressing multi-producer correctness and timeout semantics in _overflow.py.\nHowever, Model B still uses broad except: blocks around queue operations, which risks swallowing KeyboardInterrupt and other critical exceptions and should be narrowed to the specific queue errors.\nModel B is better overall for production readiness thanks to concrete, minimally invasive code changes that align with the requested atomicity and timeout behavior."
+    },
+    {
+      "prompt": "Package the Remi Resilient Sessions feature into a single .tar containing the entire repository only (no caches), so after extraction it’s immediately testable via BUILD_AND_RUN.md.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/18Nvig-z--kV0-SlicPkUVGk4C2c46V2T/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1gLPqJkHhBAx22Qh4wSfvYy9L_evv2uX4?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A produces a BUILD_AND_RUN guide and packaging steps, but includes a red flag like suggesting pip install threading (a stdlib module), which signals lower rigor in env/setup guidance and risks confusing users. The response reads more like a how-to than a verified release; there’s no consolidated test summary or explicit validation pass shown in that segment.\nModel B delivers a fully validated, ready-to-run tarball with clear quick-start steps, a manifest of contents, and verification results (“ALL TESTS PASSED”, strict opt-in behavior, polished overflow handling) alongside concrete test counts and gating guarantees. It also documents immediate extraction/install/run flow and enumerates core files and docs, with the package validator confirming required files and clean packaging.\n Model B is better: it ships a validated, test-proven package with precise run/verify steps; minor polish remains (e.g., temper “zero side effects” phrasing to “no observable differences when disabled”) to match the evidence presented."
+    }
+  ]
+}

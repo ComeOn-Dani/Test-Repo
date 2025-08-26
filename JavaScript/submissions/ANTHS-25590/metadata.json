@@ -1,0 +1,119 @@
+{
+  "hfi_id": "06697cce-b51a-46a8-9a16-93e7b8bc2253",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "bb8c5555f010326e425bf3af093ec3247d584c9b",
+  "jira": "ANTHS-25590",
+  "root_gdrive": "https://drive.google.com/drive/folders/1bodSsD66KcjA-OXPtd88fPwtbfg0VeZL",
+  "final_codebase_link": "https://drive.google.com/file/d/1KTqX-GEbx_chwh_cwM4uaIsOeuNjETrS/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "(1) The model achieved progressive, non-breaking modularization. From the beginning onward, the model systematically carved the 800-line 'opa.js' into focused helpers while guaranteeing public-API parity and unchanged test behavior. (2) The model consistently hardened runtime safety. It introduced typed Error subclasses, replaced ad-hoc string throws, wrapped JSON.parse in a catch, and fixed the dispatcher shadowing bug, eliminating several crash sources and giving downstream code predictable error contracts.",
+    "cons": "(1) The model briefly mis-identified which markdown files were present, and created an unnecessary helpers/index.js, indicating imperfect tracking of the artifacts."
+  },
+  "worker_id": "young.c@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/open-policy-agent/npm-opa-wasm",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Review ‘~/src/opa.js’ and identify its major responsibilities: string decoding, JSON load/dump, built-in dispatch, import-object construction, policy preparation/loading, and the LoadedPolicy class. First, extract each of those responsibilities into its own helper module under ‘~/src/helpers/’ (e.g. ‘~/src/helpers/decoder.js', ‘~/src/helpers/jsonIO.js', ‘~/src/helpers/dispatcher.js', ‘~/src/helpers/importObject.js', ‘~/src/helpers/policyLoader.js', ‘~/src/helpers/LoadedPolicy.js'), and update the ‘~/src/opa.js’ file to orchestrate calls to these new modules without changing any public API or test behavior. Don’t run any tests for now.",
+      "response_time_seconds": 227,
+      "pdf_link": "https://drive.google.com/open?id=16o-oIwp-CvqyX6bySMZ6XlmULsnODkxx&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=11WH5xLT5HJucpRUF6fYbAc0e7x9a2lC1&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 3,
+        "naming_clarity": 4,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is slightly better. Both submissions extract the same six concerns into helper modules and preserve the public API, but B introduces slightly clearer names (createImportObject vs importObject) and exports the helper class with a named export ({ LoadedPolicy }), making import patterns more explicit."
+    },
+    {
+      "prompt": "Tighten the refactor with the following targeted edits. (1) Fix the dispatcher shadowing bug : in '~/helpers/dispatcher.js', the top-level 'require('../builtins/index')' is named 'builtIns', but then the 'builtinCall' parameter 'builtins' shadows it, so the look-up for the actual implementation table is lost. Rename the import to 'builtinFuncs', and use it to resolve the JS implementation while keeping the 'builtins' parameter for the 'id --> name' map. (2) Standardize error handling : every < throw 'string' > or < throw { message: … } > should become a proper 'Error' subclass. To be more specific, create '~/helpers/errors.js' file, exporting 'JsonParseError', 'BuiltinNotImplementedError', and 'AbiVersionError'. And then replace the ad-hoc throws in all the modules under '~/helpers/', with these typed errors and update call-sites accordingly. Don’t run any tests for now. Provide created/modified files for downloadable output files. Remove node_modules folder to not include it in output files.",
+      "response_time_seconds": 204,
+      "pdf_link": "https://drive.google.com/open?id=1IgO8vCRugSzmehL88DNSSlA3bzLwwWtp&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1OeQo0g_DpxTMt57R4kx2V3YIo-cLF6k6&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 2,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is slightly stronger, even though both answers fix the variable-shadowing bug and introduce a shared 'errors.js' module, because it goes a bit further by cleanly separating entry-point errors into two specific classes ('InvalidEntrypointError' and 'InvalidEntrypointTypeError'), which yields clearer intent and lets downstream code catch the two cases independently."
+    },
+    {
+      "prompt": "Please tidy the repository by removing refactor-side artefacts only, no code changes, as below. (1) Delete all Markdown documentation you generated. (2) Remove all the verification/test files you generated. Remember, this is ultra important, DO NOT touch anything that is not generated by you. After cleanup, print the list of files you deleted, so I can confirm nothing critical was lost.",
+      "response_time_seconds": 92,
+      "pdf_link": "https://drive.google.com/open?id=1-Ig9Pqmvk5yFVDy7r-Xf_8h1OMb01M3i&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1v-SsELsbDZql0xeuHqKTJs3vlXuaK-Uw&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is preferable, as it shows a bit more thoroughness (it explicitly lists all remaining .md files, including those inside the examples/ tree)."
+    },
+    {
+      "prompt": "Tighten the codebase once more according to below instructions. (1) Extract roundup into a shared utility : Extract 'roundup' function from '~/src/helpers/LoadedPolicy.js' file, into a shared utility, as a new file, '~src/helpers/util.js'. (2) Reuse encoder/decoder instances : In '~/src/helpers/jsonIO.js', keep a module-level 'const encoder = new TextEncoder();' and const 'decoder = new TextDecoder();', instead of instantiating new objects on every call. Update 'loadJSON' and 'dumpJSONRaw' accordingly. Don't forget to provide modified files as downloadable output files, but please don't include 'node_modules' folder.",
+      "response_time_seconds": 159,
+      "pdf_link": "https://drive.google.com/open?id=16T12XaeutOTpkAHY8B824IfQ8hd9NBJq&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1WPkBreR07q92WZzQffgkfPI9quqv4jJH&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer A is slightly better, as it goes one step further by re-using a module-level TextEncoder in LoadedPolicy.js, eliminating per-call allocations that B still performs (new TextEncoder() inside evaluate), while both answers correctly move roundup into util.js and share encoder/decoder instances in jsonIO.js."
+    },
+    {
+      "prompt": "Please make these final production-readiness touch-ups (no new APIs, no unrelated edits): (1) In '~/src/helpers/dispatcher.js' file, change 'builtinCall' function to use a rest-parameter signature, e.g., 'function builtinCall(wasmInstance, memory, builtins, customBuiltins, builtinId, ...addrArgs)'; iterate over 'addrArgs' instead of slicing arguments. Remove the obsolete 'Array.prototype.slice' line. (2) In '~/src/helpers/jsonIO.js' file, harden JSON parsing by wrapping the 'JSON.parse' inside 'dumpJSONRaw' function with a try/catch; on failure re-throw new 'JsonParseError()' so parse errors are handled consistently. Don't forget to provide modified files as downloadable output files, but please don't include 'node_modules' folder.",
+      "response_time_seconds": 94,
+      "pdf_link": "https://drive.google.com/open?id=1SZE99dNJsKhBiMB39vIlKrBzLVgSr1E_&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=16Q0OjY0xL45W836P773WolwxM2i6kQM3&usp=drive_copy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Answer B is slightly preferable. Both updates satisfy the two requested touch-ups, but B improves error ergonomics by passing the original JSON.parse failure message into the new JsonParseError, giving downstream callers more context, while A always discards that detail."
+    }
+  ]
+}

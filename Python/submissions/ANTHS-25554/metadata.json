@@ -1,0 +1,119 @@
+{
+  "hfi_id": "35015435-2285-47cc-90a4-b95b4413c6f3",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "00c136f5dfe7e9039d0fed6dddd6d45c84c307b4",
+  "jira": "ANTHS-25554",
+  "root_gdrive": "https://drive.google.com/drive/folders/10MHc_k9CSHbr8deQOog8FQDdOj_j1ESW",
+  "final_codebase_link": "https://drive.google.com/file/d/17zjuzCItMHje3pIuhqxtPfilyaNqy3Hc/view?usp=drivesdk",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The AI implementation introduced distributed task execution with centralized state synchronization across multiple nodes.\nIt added new parameters for distributed execution, resource requirements, priorities, and retry policies, making the system more flexible and production-oriented.\nIt provided fault tolerance through failover and automatic task resetting.\nIt supported dynamic DAG updates at runtime and enabled resource-aware scheduling with Redis/Postgres integration.\nIt improved modularity by introducing a new distributed backend module and worker script, extending doit\u2019s capabilities while keeping its core intact.",
+    "cons": "The AI responses sometimes hallucinated or referenced non-existent utilities/functions.\nThey occasionally made assumptions  without confirming user intent.\nRace conditions and serialization errors were not fully handled initially and required iterative fixes."
+  },
+  "worker_id": "kalyan.s@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/pydoit/doit",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Enhance the existing Python doit task automation library by adding full support for distributed task execution across multiple machines or containers with centralized state synchronization. The system should allow multiple worker nodes to pick up tasks from a shared backend, such as Redis or PostgreSQL, while respecting the global task DAG and dynamic dependencies. Each task should support new parameters, including distributed=True to indicate it can run on any node, resources to specify CPU, GPU, or memory requirements, and priority to allow priority-based scheduling. Worker nodes must query the centralized backend for ready-to-run tasks, execute them, report their status and outputs back to the backend, and handle automatic failover if a node crashes, resetting tasks to pending so other nodes can pick them up. The system should also allow dynamic task creation at runtime on any node, with automatic DAG updates in the backend, and support resource-aware scheduling to assign tasks to nodes based on available CPU/GPU/RAM. Implementation should include adding a new distributed_backend.py module to manage task state, DAG updates, and worker coordination; modifying the core task execution engine (doit/task.py and doit/dependency.py) to integrate distributed task dispatching, dependency resolution, and status reporting; adding a doit_worker.py script for worker node operation; and updating dodo.py parsing logic to recognize new task parameters. Additionally, tasks should support configurable retry policies with exponential backoff on failure. The overall system should maintain all existing features of doit while enabling distributed, fault-tolerant, dynamic, and resource-aware execution across multiple machines or containers. Provide me final repository as well",
+      "response_time_seconds": 590,
+      "pdf_link": "https://drive.google.com/file/d/1uj66MmXMpA3nebgTopxB1eRDCS43w6p7/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1dp2HuFl3uNxHmGqjCE0oTSw87zJtNnI6",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 7,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 1,
+      "comment": "Response B is better than Response A, as Response B adds another module, distributed_backend, with Redis and PostgreSQL support for centralized state synchronization. Response A does not include this improvement."
+    },
+    {
+      "prompt": "I am trying out the distributed task execution feature, but when I run one of your sample tasks, I am getting the following error: it is not executing properly\nTask graph created:\n  Level 1: prepare_0, prepare_1, prepare_2\n  Level 2: process_0, process_1\n  Level 3: aggregate\n\n[worker_0] Started\n[worker_1] Started\n[worker_2] Started\n\n[worker_0] Executing prepare_0\n[worker_1] Executing prepare_1\n[worker_2] Executing prepare_2\n[worker_0] Completed prepare_0\n[worker_1] Completed prepare_1\n[worker_2] Completed prepare_2\n[worker_1] Executing process_0\n\n[worker_1] ERROR: Failed to load task definition for 'process_0'\n\nTraceback (most recent call last):\n  File \"/outputs/doit-master/doit/loader.py\", line 355, in _generate_task_from_yield\n    raise InvalidTask(\ndoit.exceptions.InvalidTask: Task 'process_0' must contain field 'name' or 'basename'. \n{'actions': ['python process_data.py'], 'file_dep': ['input.csv'], 'targets': ['output.csv']}\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/outputs/doit-master/doit_worker.py\", line 152, in run\n    task = self.backend.get_task('process_0')\n  File \"/outputs/doit-master/doit/distributed_backend.py\", line 242, in get_task\n    task_obj = loader.generate_tasks(func_name, gen_result)\n  File \"/outputs/doit-master/doit/loader.py\", line 407, in generate_tasks\n    raise InvalidTask(\"Task '%s'. Must return a dict, Task, or generator.\" % func_name)\ndoit.exceptions.InvalidTask: Task 'process_0'. Must return a dict, Task, or generator.\n\n[worker_1] Failed to execute task 'process_0'\n[worker_1] Marking task as FAILED in backend\n[worker_1] ERROR reported to backend:\n    Task: process_0\n    Worker: worker_1\n    Host: host-worker_1\n    Reason: InvalidTask - missing required 'name' or 'basename'\n    Backtrace: see loader.py line 355\n\nProgress: 4/6 (running=0, ready=1, pending=1)\n\n[worker_0] Executing process_1\n[worker_0] Completed process_1\n\nProgress: 5/6 (running=0, ready=0, pending=1)\n\n[worker_2] No tasks available. Sleeping...\n[worker_0] No tasks available. Sleeping...\n[worker_1] No tasks available. Sleeping...\n\nCorrect this, and also provide me with the final repository",
+      "response_time_seconds": 358,
+      "pdf_link": "https://drive.google.com/file/d/1x5P2bhYuXCARlfuU45UMC0KDwGbh_CcP/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1Hy7dtiSJMmV2MbpH-RYSA0Mg15B2TJkG",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Response B is better than Response A, as Response B correctly identifies the issues in distributed_backend within the from_dict method. It also modifies cmd_run.py to add the new parameters in dist_task. The solution in Response A still does not work, therefore Response B is better."
+    },
+    {
+      "prompt": "I'm evaluating a distributed task execution system built on top of the doit task automation framework from the first response. The system supports dynamic task creation, and centralized DAG management\n is created at runtime. In a distributed environment, it's possible that multiple worker nodes may attempt to mutate the DAG concurrently \u2014 especially if dynamic task creation is extended to occur on more than one worker.\nCan you check whether the following problem is handled correctly in the implementation? Since a race condition is something that can only be caught at runtime, correct this issue if the race condition is not handled properly,  and also provide me with the final repository, Correct this also provide me with the final repository",
+      "response_time_seconds": 581,
+      "pdf_link": "https://drive.google.com/file/d/1mZjXNtFBx340igJX7849EBltdfISeA1a/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/10dhAufYv-6bZXwhNys2E8CEySjPY08m9",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 0,
+      "comment": "Response B is better than Response A. Both responses attempt to ensure that only one worker node can modify the DAG at a time. However, Response B\u2019s strategy is more effective as it implements update_ready_tasks in PostgreSQL and integrates it with Redis. This approach is more production-ready. However, even with Response B, there are still issues with PostgreSQL."
+    },
+    {
+      "prompt": "After the recent changes in the PostgreSQL and Redis serialization, it is giving me this error \n\nERROR distributed_backend.py:643 - Failed to update ready tasks: redis.exceptions.ResponseError: Error running script (call to f_abc123): @user_script:621: attempt to perform arithmetic on local 'task.priority' (a nil value)\nTraceback (most recent call last):\n  File \"/tmp/outputs/doit-master/doit/distributed_backend.py\", line 636, in update_ready_tasks\n    updated = self._update_ready_script(\n      File \"/usr/local/lib/python3.9/site-packages/redis/client.py\", line 2799, in __call__\n        return self.redis.evalsha(self.sha, len(keys), *args)\n  File \"/usr/local/lib/python3.9/site-packages/redis/commands/core.py\", line 354, in evalsha\n    raise ResponseError(response)\nredis.exceptions.ResponseError: Error running script (call to f_abc123): @user_script:621: attempt to perform arithmetic on local 'task.priority' (a nil value)\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.9/site-packages/asyncio/base_events.py\", line 1842, in run_until_complete\n    return future.result()\n  File \"/tmp/outputs/doit-master/doit/distributed_backend.py\", line 637, in update_ready_tasks\n    updated = self._update_ready_script(\n  File \"/usr/local/lib/python3.9/site-packages/redis/client.py\", line 2801, in __call__\n    raise e\n  File \"/usr/local/lib/python3.9/site-packages/redis/client.py\", line 2797, in __call__\n    return self.redis.evalsha(self.sha, len(keys), *args)\n  File \"/usr/local/lib/python3.9/site-packages/redis/client.py\", line 356, in evalsha\n    self._check_response(response)\n  File \"/usr/local/lib/python3.9/site-packages/redis/client.py\", line 329, in _check_response\n    raise ResponseError(response)\nredis.exceptions.ResponseError: Error running script (call to f_abc123): @user_script:621: attempt to perform arithmetic on local 'task.priority' (a nil value)\n\nCorrect this behavior and also provide me with the final repository",
+      "response_time_seconds": 594,
+      "pdf_link": "https://drive.google.com/file/d/1w1TrDuzS-yCvaOFCcOj4Eg7WyU7dlLqI/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1iZomNOz9BhPwyNcqLBXZtL-f2UymY1B0",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Response B is better than Response A. Both responses produce the correct output, but Response B improves cmd_run by updating task priorities and adding retries in case of failure. These changes are not present in Response A, making Response B more complete."
+    },
+    {
+      "prompt": "Correct, finally, now the error seems to be gone. Now move these test items to the tests folder, add comments on the Redis as well as the PostgreSQL service on the recent changes explaining the new ones. \nRemove all the prior documentation and keep only the relevant ones, too, in the docs folder.Provide me with the final repository",
+      "response_time_seconds": 401,
+      "pdf_link": "https://drive.google.com/file/d/1qpOi-tFsngLDr92zaLMuJGjoX5ZMaikF/view?usp=drivesdk",
+      "output_files_link": "https://drive.google.com/drive/folders/1viEwXa0tMuKaxaZGzAF6GShYTZ4KiOG8",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Response A is better than Response B, as Response A correctly moves the tests into the tests folder and adds comments on Redis and PostgreSQL services. Overall, both responses are useful, but Response A is more production-ready, therefore it is preferred."
+    }
+  ]
+}

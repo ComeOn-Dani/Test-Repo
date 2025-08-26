@@ -1,0 +1,100 @@
+{
+  "hfi_id": "b645e0b6-fb23-44ec-b707-58149cbec034",
+  "task_type": "rework",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "e6fe4e089ba869f5e2abdee9b308baa42ff7b1c5",
+  "jira": "ANTHS-24843",
+  "usecase": "code_refactor",
+  "root_gdrive": "https://drive.google.com/drive/folders/1v5-eqetNCsszhwzwASBASZb_7s1fDsG6",
+  "final_comment": {
+    "pros": "- The model correctly created a Plugin interface with the required lifecycle methods (init, renderPage, cleanup) and strong TypeScript typing, making sure all plugins follow the same structure.\n- DOCX and PPTX renderers were separated into their own modules and use Office Online for clean, simple embedding.\n- The PDF rendering logic was moved into its own @react-doc-viewer/plugin-pdf package, improving maintainability and keeping concerns separate.\n- Dynamic imports are supported through a loader, allowing plugins to be loaded only when needed, which can help reduce bundle size.",
+    "cons": "- In the model DOCX and PPTX plugins are still loaded statically by default in ViewerCore instead of dynamically, which can unnecessarily increase the bundle size.\n- The PDF plugin’s worker URL is hardcoded to an external CDN, making it less flexible for offline or self-hosted setups.\n- The model PluginLoader.validatePlugin only checks if required fields exist at runtime and doesn’t verify the full typing or method signatures, so partially incorrect plugins could slip through.\n- The PDF plugin is always statically loaded in ViewerCore, meaning it’s included in the bundle even if it’s never used."
+  },
+  "final_codebase_link": "https://drive.google.com/file/d/1Fydz8coxukR85hjlq90ln3QA4htdXUvF/view?usp=drive_link",
+  "worker_id": "prajjwal.s@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/cyntler/react-doc-viewer",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Define a Plugin interface (init, renderPage, cleanup), extract the PDF handler into its own @react-doc-viewer/plugin-pdf module, and update ViewerCore to load it statically. Also, generalize core loading logic, extract DOCX/PPTX handlers and wire up dynamic imports.",
+      "response_time_seconds": 240,
+      "issue_type": "",
+      "pdf_link": "https://drive.google.com/file/d/1BxiwoFkvEAbazxuVUWkc7q_EqVP30hpm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/12xPSCbx4tiVeXLqQcUgBzk1jFHqyqaa-?usp=drive_link",
+      "level_of_correctness": 2,
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "comment": "Both the model have successfully implemented a plugin architecture for the react-doc-viewer project, featuring centralized management with file type mapping and a priority-based selection system, along with graceful degradation and proper loading state handling. Overall, Model B is better with clearer explanations and a more complete implementation."
+    },
+    {
+      "prompt": "Please fix this: In the current DocViewer implementation, DOCXPlugin and PPTXPlugin are statically imported alongside PDFPlugin. According to the requirement, only PDF should be statically loaded, and DOCX/PPTX should be loaded via the dynamic import mechanism in usePluginLoader.  Please remove the static imports for DOCX/PPTX from DocViewer, add them to the config.plugins.dynamic default configuration, and ensure that they are dynamically loaded when needed based on file type. After doing the changes please provide a .tar file of the full codebase, without including node_modules.",
+      "response_time_seconds": 180,
+      "issue_type": "code_correctness",
+      "pdf_link": "https://drive.google.com/file/d/1-D7rfujne6Oc1uoorfN6qkpObTV7PQmK/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1WyrP25ImWqhyGX7oyPxKVhNX99vxRxBc?usp=drive_link",
+      "level_of_correctness": -1,
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 1,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "comment": "Both models have successfully corrected the plugin architecture implementation according to the requirements — the PDF plugin is now statically imported and loaded immediately at startup, while Office documents are loaded via dynamic imports only when needed. This implementation correctly follows the specification where only PDF is statically loaded, and DOCX/PPTX are dynamically imported based on file type detection, ensuring optimal loading performance and bundle size. However, Model B has a Vite error where the Storybook build attempts to dynamically import a module that doesn’t exist at the given path ../../packages/plugin-msdoc/src. Overall, Model A is better as it achieves the same functionality without any errors."
+    },
+    {
+      "prompt": "Let's fix the following issues in the files we have changed in this conversation: Remove unnecessary comments and code lines, Remove leftover debugging files(if present).",
+      "response_time_seconds": 520,
+      "issue_type": "",
+      "pdf_link": "https://drive.google.com/file/d/1SX8smmqk1-039EvGEtl0nPa1BCsGY4nc/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1JPnRjRfR0fb_flNOvZa4Ti0nNhJf9XiI?usp=drive_link",
+      "level_of_correctness": 2,
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "comment": "Both models have successfully cleaned up all the files modified during this conversation, removed unnecessary spacing and redundant declarations, and eliminated development-related TODO notes from the plugin packages. Overall, Model A is better because it achieves the same cleanup quality, ensuring a cleaner and more stable codebase."
+    },
+    {
+      "prompt": "Lets remove all the extra documentation(.md) files that you've created and consolidate every details in one single documentation file, if applicable keep it in README.md. Remove all the other documentation file and make sure not to keep duplicate details of same thing in this final documentation file. After doing the changes please provide a .tar file of the full codebase, without including node_modules.",
+      "response_time_seconds": 280,
+      "issue_type": "",
+      "pdf_link": "https://drive.google.com/file/d/1XjDRtF8T-WC03azzUi-sOqpSBkgn_C96/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19AjA4ANjZ8cDo56s7T2c1JuJhTRwsN4O?usp=drive_link",
+      "level_of_correctness": 2,
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "comment": "Both models have successfully removed IMPLEMENTATION_SUMMARY.md and PLUGIN_ARCHITECTURE.md, integrating all plugin architecture documentation into the main README.md and have also added plugin information to relevant sections without duplication. The updated documentation is now more user-friendly, focusing on the simplicity of the new system while still providing detailed guidance for advanced users who wish to create custom plugins. Overall, Model A has a better implementation, with clearer explanations and a more cohesive integration of the documentation."
+    }
+  ]
+}

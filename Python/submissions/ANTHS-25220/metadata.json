@@ -1,0 +1,119 @@
+{
+    "hfi_id": "1196ad14-2ddb-4822-abaf-bacddcc114b8",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "146bae2f97f5d19a1d683a5087c2832cf832651a",
+    "jira": "ANTHS-25220",
+    "root_gdrive": "https://drive.google.com/drive/folders/1cfdu2snjSbfNrwfYWV59gD_L3Qw4EMZJ?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1CW6N1jwsY1K3kJJ2fg487458MmsSORrx/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Across turns 1–4, the solution converged on a clean, thread-safe retry feature for you-get: a single helper path applied uniformly to prepare/extract/download and playlists; kwargs-threaded configuration (no globals); exact logging lines (“retry {i}/{N} after: {error}” then “giving up”); KeyboardInterrupt never retried; non-negative sanitization and delay only between failed attempts; defaults (retry=0, delay=0) preserve original behavior; scope limited to common.py and extractor.py with consistent CLI help.",
+        "cons": "Turn 5 failed to return any files and instead produced a broken partial output/‘More’ button artifact, violating the requirement to provide only modified/new files; without final artifacts, we cannot conclusively verify no double-wrapping in all nested paths, argparse rejection of non-integers, preserved exit codes on final failure, or exact delay semantics under real error conditions."
+    },
+    "worker_id": "ahmed.a@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/soimort/you-get",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement a --retry option in the main CLI of the you-get project that retries failed downloads up to a specified number of times, with an optional delay between attempts. Apply this logic across all extractors without altering default behavior when the option is not provided. Output only the required new or modified files with full contents—no extra commentary. Avoid adding new dependencies unless strictly necessary. Follow the project’s style and lint rules.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1JI0FsOSuEkHm1k5hP1-HE0aKEYh0zgLm/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1stICZP4NR_MDwiBgfInzr7FhptwP-zk8?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it offers more complete retry coverage (prepare/download phases, playlist handling) with modular design and explicit KeyboardInterrupt handling. Model A adheres better to “no extra files,” but relies on globals and a single-location loop, making it less robust across extractor flows. The downside for Model B is introducing an extra README and possibly unnecessary files, which hurt adherence to constraints."
+        },
+        {
+            "prompt": "Using the stronger solution as a base, streamline the implementation to comply strictly with the constraints: keep the retry logic but remove any non-essential files; only modify common.py and extractor.py and delete any added README or package-initializer files; replace any global variables with argument-threaded configuration to ensure thread-safety; ensure --retry and --retry-delay affect single URLs and playlists consistently via a shared helper (function or small internal decorator) defined in common.py and used by any_download/any_download_playlist and the extractor prepare/download paths; preserve default behavior when options are absent; keep help text concise and consistent with existing CLI style; add clear, non-noisy logging on retries and final failure; maintain Python version compatibility used by the project; acceptance criteria: (1) running without --retry is behavior-identical, (2) --retry N --retry-delay S retries both single and playlist downloads up to N times with S seconds between attempts, including prepare/metadata phases, (3) no new top-level modules beyond common.py/extractor.py, (4) no extra files introduced. Return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 650,
+            "pdf_link": "https://drive.google.com/file/d/1l2HXO8PhHExbV0Q3e_xAIhJuc_O7imWf/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1HDwGNOVaa4K0-tiEyJhI_o2DBTG6zfuN?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it explicitly handles KeyboardInterrupt, cleanly threads retry parameters via kwargs, and aligns tightly with the acceptance criteria while keeping changes scoped to common.py and extractor.py. Model A’s note about proxy setup/teardown is a nice touch, but it doesn’t match B’s error-handling clarity."
+        },
+        {
+            "prompt": "Build on the current implementation to polish behavior and consistency: in common.py and extractor.py only, ensure the retry helper is the single path used for all retryable phases (prepare/extract/download) without duplication; guarantee that --retry defaults to 0 and --retry-delay defaults to 0 with no behavior change when omitted; confirm delays use time.sleep(delay) only when delay > 0; keep logging concise in the existing project style (one line per attempt like “retry {i}/{N} after: {error}” and a final “giving up” line), and make sure KeyboardInterrupt is never retried and immediately aborts; for playlists, apply retries per item while continuing to the next item on final failure (preserving existing overall playlist behavior and exit codes); pass retry settings via kwargs end-to-end with no globals; keep CLI help text succinct and consistent with current options; acceptance criteria: (1) behavior is identical with no flags, (2) --retry N --retry-delay S retries per phase up to N attempts with S-second pauses, (3) playlist processing continues across items with per-item retries, (4) logging matches the described format without extra noise, (5) no new modules or files beyond common.py and extractor.py. Return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 800,
+            "pdf_link": "https://drive.google.com/file/d/12I8Uii9jvtKZKZjwIPbRHCg0imeOlLWh/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1xqGqE-QGU30Ws2btZn6HL-33xLcgQgZY?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it cleanly satisfies the acceptance points without introducing extra behaviors (e.g., message truncation), keeps a single retry path, and clearly states KeyboardInterrupt handling. Model A is solid, but truncating error messages could hide useful diagnostics and slightly diverges from the requested logging format."
+        },
+        {
+            "prompt": "Using the current implementation as the base, refine common.py and extractor.py only to guarantee no double-wrapping or redundant retries anywhere in the call stack, validate that --retry and --retry-delay are non-negative integers (coerce negatives to 0) while preserving default behavior when omitted, ensure the retry helper returns the original exception type after the final attempt so existing exit codes and error handling remain identical, and keep logging exactly one line per attempt in the format retry {i}/{N} after: {error} plus a final giving up line with no truncation; for playlists, continue processing items after a final failure on one item; acceptance criteria: (1) behavior is identical with no flags, (2) no duplicate retries on any phase, (3) parameters are sanitized to non-negative values, (4) KeyboardInterrupt is never retried and immediately aborts, (5) logging matches the exact strings above without extra noise, (6) only common.py and extractor.py are modified. Return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 250,
+            "pdf_link": "https://drive.google.com/file/d/1wZfW15YaAZw8zmR4m-7vw-v-neBBAywe/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1AJyjJhMCDbiE7K3Ql62tbnPxmdTFWKAO?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it introduces a clear _retry_handled guard to prevent double-wrapping, preserves original exceptions, and strictly matches the requested logging format. Model A meets the criteria, but it doesn’t describe a concrete mechanism to guarantee no duplicate retries across nested calls."
+        },
+        {
+            "prompt": "Using the current implementation as the base, finalize polish in common.py and extractor.py only: ensure the _retry_handled guard (or equivalent) is scoped so it prevents duplicate wrapping within a single call path but never suppresses intended retries across distinct phases; validate CLI parsing so non-integer inputs for --retry/--retry-delay are rejected by argparse with existing style messages, and sanitize negatives to 0 post-parse; guarantee delays occur only between failed attempts (not before first or after last), attempt numbering is 1..N, and the retry helper always re-raises the original exception type on final failure; keep logging exactly one line per attempt as retry {i}/{N} after: {error} and one final giving up line without truncation or extra noise; confirm playlist processing continues per-item on failures with no change to existing exit codes; keep help text concise and placed with the current download options; acceptance criteria: (1) behavior identical with no flags, (2) no duplicate retries anywhere, (3) argparse rejects non-integers and negatives are coerced to 0, (4) delay semantics and attempt numbering as specified, (5) exception type preserved, (6) logging strings match exactly, (7) only common.py and extractor.py are modified. Return only the modified/new files with full contents—no extra files.",
+            "response_time_seconds": 200,
+            "pdf_link": "https://drive.google.com/file/d/1Nv0zZfhwJDx3an0k7Po2RQOOmyY0Ar3B/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1OznzN2U5C1Oaruo36NPFZJtNZ21J1SSX?usp=drive_link",
+            "issue_type": "tool",
+            "choices": {
+                "interaction_rating": 4,
+                "code_logic": -1,
+                "naming_clarity": -1,
+                "organization_modularity": -1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": -1,
+                "review_readiness": -1
+            },
+            "level_of_correctness": 0,
+            "comment": "Model B is better because, although both failed to deliver files and crashed with an unclosed XML tag, B’s partial common.py progresses further and is more coherent (e.g., a more complete save_cookies construction), whereas A truncates earlier. That said, both violate the turn’s requirements, so this turn is a failure for both."
+        }
+    ]
+}

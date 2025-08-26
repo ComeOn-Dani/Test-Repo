@@ -1,0 +1,100 @@
+{
+  "hfi_id": "65901e1f-6267-49af-a641-fae4e55b9d81",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "4e7944b64c350318779ac87f6282ed63a2f8ea71",
+  "jira": "ANTHS-25408",
+  "root_gdrive": "https://drive.google.com/drive/folders/1Jspwq2XexUBm7O29kR_HWUUDdbx_tFE4?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/190n_vmTnImjCqtaqIqjUgA-7p5F_Sk9j/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_implementation",
+  "repo": {
+    "repo_link": "https://github.com/colin-kiegel/rust-derive-builder",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "The model adapted quickly to your evolving requirements, stayed aligned with the original plan constraints, and accepted targeted prompts without scope creep. It produced span-accurate, user‑facing diagnostics with stable error codes, and then iterated to cover uniform quote_spanned! usage across emitters. On the code side, it eliminated panic paths (unwrap/expect) with a clean PmResult<T> flow, centralized errors (errors.rs with DB001–DB009), and added precise validations (strip_option, each, alloc checks, duplicate attrs, crate path, incompatible options). It also correctly generalized each to Option<Collection> and generated robust get_or_insert_with(Default::default) code paths, preserving no_std compatibility and public API stability. Tests (unit + compile‑fail) were introduced/updated thoughtfully, improving maintainability and regression resistance.",
+    "cons": "Early on, it needed explicit nudges to wire e.write_errors() at the macro boundary and to apply uniform span rules across every emission site; initial claims of “complete” sometimes preceded full propagation. It also required a focused prompt to handle Option<Collection> in each validation/codegen, suggesting its type‑introspection logic was correct but not initially comprehensive. Some steps leaned on documentation assertions rather than immediately verifiable code diffs, and the model occasionally bordered on over‑confidence before final test passes confirmed integration. Overall, accuracy landed strong—just not strictly “first‑try complete” without your concise follow‑ups."
+  },
+  "prompts": [
+    {
+      "prompt": "Extension: Replace panic-based error handling in the proc-macro with structured, span-accurate diagnostics (eliminate .expect()/.unwrap() in macro paths).\n\nCurrent State: Several code paths in derive_builder_core/src/macro_options.rs (and helpers like change_span.rs) use .expect()/.unwrap() for AST shapes and attribute validation, causing compiler panics and imprecise error locations.\n\nProposed Enhancement:\n\nCentralize error creation in a small errors.rs module returning darling::Error with precise spans and short, stable error codes.\n\nRefactor parsing/codegen functions to return Result<T, darling::Error>; replace all panics with early Err(...) using the offending attribute/field span.\n\nUse quote_spanned! consistently so emitted errors highlight the exact attribute/meta that’s wrong (not the whole item).\n\nBackward Compatibility:\nMust maintain existing API\nMust not break existing functionality\nMust provide migration path if needed\n\nImplementation Requirements:\n\nCreate derive_builder_core/src/errors.rs:\n\nDefine error codes (e.g., DB001 NOT_A_STRUCT, DB002 TUPLE_STRUCT_UNSUPPORTED, DB003 STRIP_OPTION_NON_OPTION, DB004 EACH_ON_NON_COLLECTION, DB005 ALLOC_REQUIRED, DB006 DUPLICATE_FORWARD_ATTR, DB007 INVALID_CRATE_PATH, DB008 INCOMPATIBLE_OPTIONS).\n\nAdd helpers returning darling::Error with spans:\n\nerr_not_a_struct(item_span)\n\nerr_tuple_struct(fields_span)\n\nerr_strip_option_non_option(attr_span, ty_desc)\n\nerr_each_on_non_collection(attr_span, ty_desc)\n\nerr_alloc_required(attr_span)\n\nerr_duplicate_forward_attr(attr_span, name)\n\nerr_invalid_crate_path(attr_span, detail)\n\nIntroduce a simple alias in core (e.g., pub type PmResult<T> = Result<T, darling::Error>;).\n\nIn derive_builder_macro/src/lib.rs:\n\nWrap entry point:\n\n#[proc_macro_derive(Builder, attributes(builder))]\npub fn derive_builder(input: TokenStream) -> TokenStream {\n    match derive_builder_impl(input.into()) {\n        Ok(ts) => ts,\n        Err(e) => e.write_errors().into(),\n    }\n}\n\n\nIn derive_builder_core/src/macro_options.rs (and any other parser):\n\nReplace take_struct().expect(\"Only structs supported\") with a match returning err_not_a_struct(item.span()).\n\nFor tuple/unit structs, return err_tuple_struct(fields.span()).\n\nWhere attribute options are validated:\n\nIf strip_option on non-Option<T> → err_strip_option_non_option(attr_span, ty_desc).\n\nIf each = \"...\"\n\nOn non-collection type → err_each_on_non_collection(attr_span, ty_desc).\n\nIf validate = ... while cfg!(all(not(feature=\"std\"), not(feature=\"alloc\"))) → err_alloc_required(attr_span).\n\nDuplicate forwarded attrs → err_duplicate_forward_attr(attr_span, \"attr_name\").\n\nInvalid #[builder(crate = \"...\")] resolution → err_invalid_crate_path(attr_span, detail).\n\nChange function signatures to PmResult<_> and propagate with ?.\n\nIn derive_builder_core/src/change_span.rs and any utilities:\n\nRemove .unwrap() on span/paths; return PmResult<_> with appropriate errors::*.\n\nSpan selection rules (apply uniformly):\n\nAttribute errors: use the attribute/meta span (meta.path().span() or the NameValue/List span).\n\nField-shape errors: use the field ident span.\n\nItem-shape errors (not a struct): use the item ident span.\n\nEmission sites:\n\nUse quote_spanned!(attr_span => /* generated tokens that reference offending config */); to localize notes.\n\nMinimal type-introspection helpers (shared, no panics):\n\nfn is_option(ty: &Type) -> bool\n\nfn is_collection_like(ty: &Type) -> bool (cover Vec<_>, VecDeque<_>, HashMap<_, _> when each_type provided)\n\nfn type_to_string(ty: &Type) -> String (for readable diagnostics)\n\nCrate-path handling:\n\nWhen resolving #[builder(crate = \"...\")], validate early; on failure return err_invalid_crate_path(attr_span, \"unresolvable path\").\n\nKeep generated code unchanged on success paths; only failure paths now return structured diagnostics.\n\n- After making changes to the codebase, you must provide a downloadable .tar archive that includes all new modifications properly integrated.\n- Commit your changes at logical points in the development process to ensure clear and traceable version history.\n- If you build or test the project, ensure the /target directory is deleted before creating the archive. This directory contains large binaries and build artifacts that can significantly inflate the archive size.\n- Do not delete the .git directory. Git history must be preserved as part of the project. Removing /target alone is sufficient to keep the archive size manageable.",
+      "response_time_seconds": 1800,
+      "pdf_link": "https://drive.google.com/file/d/1QrhML8DDLS3ObmMvleJUuywTFGt38F41/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/16JQ_SntsEjTUQa0YHMF_kbWeM2qoVQsj?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B implements a refactor that consolidates error handling into a centralized errors.rs module, adopts PmResult-based flows, introduces targeted validations, and replaces macro panics with span-accurate diagnostics tied to stable error codes. These changes improve clarity and consistency in error reporting. However, several macro paths in the original implementation still rely on unwrap/expect, the proc-macro boundary may not reliably emit darling::Error instances via write_errors(), and full, uniform quote_spanned! coverage across all code generators has not yet been confirmed."
+    },
+    {
+      "prompt": "Go through all macro code paths in derive_builder_core to replace any remaining .unwrap()/.expect() with PmResult<T> and span-accurate errors from errors.rs. In derive_builder_macro/src/lib.rs, wrap derive_builder_impl(..) so darling::Error is returned via e.write_errors().into(). Implement crate-path validation (DB007), duplicate forwarded attribute check (DB006), and incompatible options check (DB008) with proper spans. Ensure quote_spanned! is used at all emission sites.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1K9Kl_v-iHIfa1vqux4yxad-3H_IDFN6V/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1pA4wiCltFMZCgSbhFWkhKAjPIc9Ptw9V?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B delivers a fully centralized diagnostics system in errors.rs with stable error codes (DB001–DB009), converts all macro paths to use PmResult, and ensures the proc-macro boundary reliably emits darling::Error instances via write_errors(). It adds targeted validations for strip_option, each, allocation requirements, duplicate attributes, invalid crate paths, and incompatible options, all backed by compile-fail tests. The changes preserve public APIs and pass the full suite of existing tests, ensuring backward compatibility while strengthening diagnostic coverage. Overall, Model A fell short of Model B in both completeness and robustness of implementation."
+    },
+    {
+      "prompt": "Go through all code-generation emission sites and ensure uniform span rules (attribute/meta, field ident, item ident) with quote_spanned! so diagnostics always point to the precise origin. Keep DB006/DB007/DB008 validations active and covered by compile-fail tests, and maintain the derive_builder_macro boundary using e.write_errors() for any darling::Error.",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1-ebmdXg7J8eourXiA3-72X9BQUQQjyZY/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1qjW7sUuPN4_U24ZxmQ9c6hWTbgspeDdh?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 4,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B centralizes diagnostics in errors.rs with stable error codes (DB001–DB009), converts all macro paths to use PmResult, and ensures the proc-macro boundary reliably emits diagnostics via e.write_errors(). Uniform span rules are applied across all generators using quote_spanned!. The implementation includes validations for strip_option, each, allocation requirements, duplicate attributes, invalid crate paths, and incompatible options, all verified through compile-fail tests. All existing tests pass without introducing API breaks. Model A had several gaps in comparison, leaving its implementation less complete and consistent."
+    },
+    {
+      "prompt": "Fix derive_builder/tests/setter_extend.rs so each works on Option<Collection> types.\n\nUpdate is_collection_like to treat Option<Vec<_>>, Option<VecDeque<_>>, and Option<HashMap<_,_>> as collections.\n\nAdjust Field::resolve() so DB004 only triggers for true non-collections (keep span on field.ty.span()).\n\nIn setter codegen, generate each methods for Option<Collection> that get_or_insert_with(Default::default) before push/insert.\n\nDo not break DB004 for String.\n\nEnsure LoremBuilder, DolorBuilder, and IpsumBuilder compile.\n\nAll tests must pass with cargo test --workspace.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1oV4psAnVSD4eoWvaI-XrfNXfKShy5vhu/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1vrJZ3eD4fSkK_8lECzn81lMS4XL78pgi?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A produced an error-free codebase after addressing all the issues specified in the prompt, delivering a clean and accurate implementation. Model B also achieved an error-free build but introduced additional, unnecessary code that was not requested, adding avoidable complexity to the solution."
+    }
+  ]
+}

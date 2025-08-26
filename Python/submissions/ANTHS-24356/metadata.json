@@ -1,0 +1,119 @@
+{
+  "hfi_id": "9d33b3ed-d516-4f24-a53a-2770f5579b20",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "b37a78d29625f7428116e01a36a2a400254cc8a2",
+  "jira": "ANTHS-24356",
+  "root_gdrive": "https://drive.google.com/drive/folders/13mj2_NlhADPjAh5OvTNmrecaloHElOOQ?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1FRVbXEYxZ6fYiC_CYqd1_KTZlcFvW5If/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model A improved inline documentation and added session checks. Model B added thorough docstrings and faithfully preserved original exception semantics.",
+    "cons": "Model A did not fully preserve exception semantics. Model B only handled a limited set of known exceptions."
+  },
+  "worker_id": "mohammed.a3@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/pywebio/PyWebIO",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a record/replay session event shim (CASER — use the brand-new feature) for PyWebIO. Modify only pywebio/session/base.py. When PYWEBIO_CASER=record:<path>[?filters=<json>]&strict=1, capture inbound client events and outbound task commands to JSON Lines with monotonic timestamps, deterministic key ordering, and deep redaction of secrets (e.g., password, Authorization, token); if strict=1, fail on non-JSON data. When PYWEBIO_CASER=replay:<path>, feed next_client_event() from the trace non-blocking, preserving original exceptions/semantics; when unset, CASER is inert (zero behavior change). Support both coroutine and thread sessions via base hooks, avoid blocking I/O (buffer + batch flush), add logs only when enabled (prefix [CASER]), introduce no new public APIs or dependencies. Acceptance: with CASER off, behavior/logs/timing are identical across at least two backends; with CASER record→replay, UI is identical and there are no input waits; replay exhaustion and strict-serialization errors raise clear SessionExceptions. Output only a valid unified diff (diff --git, -U3) for pywebio/session/base.py. Stay strictly within this scope—do not add unrelated features or tooling.",
+      "response_time_seconds": 540,
+      "comment": "Model A adheres closely to the CASER spec with correct capture, JSON Lines formatting, deterministic ordering, redaction, non-blocking replay, and scoped changes; its main gaps are the lack of monotonic timestamps and an edge-case in strict=1 parsing. Model B records events but misses on deep redaction, non-blocking replay, buffering, and consistent strict/error handling. I prefer Model A, it is substantially compliant and closer to review-ready with small, well-bounded fixes remaining.",
+      "level_of_correctness": 0,
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 2
+      },
+      "pdf_link": "https://drive.google.com/file/d/1FtCI58MHcaRslyWCHBFpQeksRbib1RRn/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1eikYH3khAneVlOrycpVYralCnY3z4xy1?usp=drive_link"
+    },
+    {
+      "prompt": "I notice in pywebio/session/base.py you used time.time() for CASER events; this should be switched to time.monotonic_ns() to meet the monotonic timestamp requirement. Provide complete updated project in a single .tar file (avoid .tar.gz).",
+      "response_time_seconds": 1380,
+      "comment": "Both models switched to time.monotonic_ns(), but both failed by producing multiple .tar files instead of one. Model A added unnecessary CASER complexity, while Model B kept it simple. I prefer Model B.",
+      "level_of_correctness": 0,
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 5,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "pdf_link": "https://drive.google.com/file/d/101lBymxqiVN9DCZUTmYIkrmm81Ej6dAt/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1-_tyi3GOi4Aw-9f_SoYqkPfWNBgUmqkk?usp=drive_link"
+    },
+    {
+      "prompt": "You missed handling cases where strict=1 is provided without filters in pywebio/session/base.py; please make sure strict mode is recognized consistently for ?strict=1, ?filters=...&strict=1, and &strict=1 formats. Also ensure single .tar output as requested.",
+      "response_time_seconds": 120,
+      "comment": "Both models fixed strict=1 handling and gave single .tar file. Model A added extra strict=true support, but Model B is better as it matched the prompt exactly.",
+      "level_of_correctness": 2,
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 3,
+        "naming_clarity": 6,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "pdf_link": "https://drive.google.com/file/d/1B_01eK9kBwfjUck2fu-xbj2PYb371ehJ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1EHZgLa7hTJCPIOXNO_8cPIxCsV700rzM?usp=drive_link"
+    },
+    {
+      "prompt": "I notice in pywebio/session/base.py that the buffered flush is still synchronous, which can block under load; please adjust it to remain non-blocking with batched writes.",
+      "response_time_seconds": 180,
+      "comment": "Both models achieved non-blocking batched writes with background threads. Model A implemented a more complex buffer+queue design, but created multiple tar outputs missed to follow previous prompts. Model B used a simpler queue-only architecture, cleaner shutdown, and gave a single tar deliverable. Model B is preferable, it matches the prompt efficiently, is simpler, and packaged cleanly.",
+      "level_of_correctness": 2,
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 3,
+        "naming_clarity": 6,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 6
+      },
+      "pdf_link": "https://drive.google.com/file/d/1OMzI3x8VQvGaxAXyAASp7aJBUEjkaizB/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1yy0e3p7vv93wi91jktHMHlVq7iYLEZHL?usp=drive_link"
+    },
+    {
+      "prompt": "You missed adding clear inline documentation in pywebio/session/base.py for helper methods like _redact_secrets, and replay currently bypasses some backend exceptions, please preserve original exception semantics more faithfully and add concise docstrings.",
+      "response_time_seconds": 120,
+      "comment": "Model A only partially preserved exceptions, while Model B recorded and re-raised them faithfully, also handling exhaustion properly. Both models added docstrings. Model B is better because it fully matched both requirements with clean documentation and exception handling.",
+      "level_of_correctness": 1,
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 2,
+        "naming_clarity": 6,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "pdf_link": "https://drive.google.com/file/d/1dQLVvUH-H67wh_KZUnBgdiwlb6x_GZ6y/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1U4pbyBRxbhvxheYX0yNnVj_MCmlFNmzW?usp=drive_link"
+    }
+  ]
+}

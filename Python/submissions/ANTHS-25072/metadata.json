@@ -1,0 +1,81 @@
+{
+  "hfi_id": "67effcdd-5ff8-4148-a467-3a47f6e1870f",
+  "task_type": "rework",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "6f5317c490b4657df1aa949b32b85ab727689eb7",
+  "jira": "ANTHS-25072",
+  "root_gdrive": "https://drive.google.com/drive/folders/1PzNlRAsKKFxVLT_XAPR5vDfJiTSIMh-k?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1GoJSWCSoa7KQr8uwqrKRMenq-NKzoy85/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Progressively shaped a resilient TypeScript codegen pipeline: moved logic under reflex/workflow, organized generation into clear phases, added guarded discovery to avoid brittle imports, minimized the public export surface to what actually ships, and made index/outputs deterministic (sorted keys and stable artifact set like types/api/events/utils/index). Documentation and examples increasingly aligned with the emitted artifacts, improving CI-friendliness and developer adoption.",
+    "cons": "Early versions imported non-existent modules and assumed all workflows were valid, causing import-time crashes; scope creep introduced a duplicate top-level workflow/ package and out-of-scope tests that referenced missing symbols; docs/tests over-claimed unimplemented features; determinism was initially inconsistent; and some environment assumptions (e.g., `process` in generated api.ts) plus stray/unused imports could still break consumers unless tightened."
+  },
+  "worker_id": "timothy.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/reflex-dev/reflex",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement a **Workflow Orchestration & Saga Engine** for Reflex that lets developers model complex, long‑running business processes as **typed state machines/statecharts** with **steps, timers, retries, compensations, and external signals**, then run them reliably across the Reflex Python backend and the generated frontend (for human‑in‑the‑loop steps). Provide a declarative Python DSL, visual editor/inspector in DevTools, durable persistence, idempotent execution, and codegen of TypeScript types/events. Include end‑to‑end tests, load tests, and migration tooling.\n**Return only the changed files (no `.tar` archive) and summarize what was added and where**",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/13drNRV1MolVz_rwId73AXM1Vn12vamKb/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1VPIBpj7ZXR4CZCZGgTfQ9cX2Vcuuo5tm?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "\"Pros:\\nThe model delivered a concrete TypeScript code generator that enumerates declared workflows and emits strongly-typed client code, moving the design toward a practical DevTools/TS interop.\\nIt organized generation steps into clear phases (base types, per-workflow types, utilities, index), which helps deterministic output and testing.\\nIt positioned code under reflex/workflow, making future wiring into Reflex feasible.\\nCons:\\nIt imported non-existent modules (e.g., .types, .decorators), guaranteeing import-time failures in incomplete trees.\\nIt assumed all workflows from list_workflows() resolve to valid definitions, so generation crashes instead of reporting actionable errors when metadata is missing.\\nDocs/tests referenced DSL and persistence pieces not present in the submitted files, creating divergence and likely CI failures.\\nThe generator lacks guards and fallbacks for partial projects, reducing robustness."
+    },
+    {
+      "prompt": "Your workflow submission is close but it still imports symbols from modules that weren’t actually added and it assumes all workflows are present/valid, which causes import-time crashes and breaks the CLI/dev-server path; make the codegen resilient (lazy importlib lookups with guards, skip missing/invalid definitions, and error aggregation), align the public exports to what actually ships, and trim the docs/tests to the implemented API without expanding scope by editing only these files: reflex/workflow/codegen.py (replace direct .types / .decorators imports with guarded dynamic discovery; tolerate absent workflows; keep generation idempotent), reflex/workflow/__init__.py (export only the modules that exist today), docs/workflow.md (update examples and API surface to match the shipped modules and generator output), tests/test_workflow_codegen.py and tests/integration/test_workflow_end_to_end.py (ensure tests construct a minimal dummy workflow inline and assert generator output without importing missing modules), and do not touch unrelated files; You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.\n",
+      "response_time_seconds": 800,
+      "pdf_link": " https://drive.google.com/file/d/1fVjF1ANfuNMuLbiHma2xnZTguvs80wlt/view?usp=drive_link",
+      "output_files_link": " https://drive.google.com/drive/folders/1FyBXH3pyb7yZGBgd453lUvN1N9p1gxga?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 6,
+        "review_readiness": 4
+      },
+      "level_of_correctness": -1,
+      "comment": "Pros:\\nThe model used guarded discovery for workflows and concentrated logic in reflex/workflow/codegen.py, which reduces brittleness and aligns to a minimal export surface.\\nIt added a clear basic usage section in docs and produced a consistent file set (types/api/events/index plus per-workflow) that frontend teams can adopt quickly.\\nIt attempted to keep __init__ exports limited to the codegen entry point rather than exporting non-existent modules.\\nCons:\\nIt added a duplicate top-level workflow/ package that imports non-existent modules (engine/persistence), which will crash on import and confuse consumers.\\nIt created out-of-scope tests under tests/workflow/ that import missing symbols, causing CI failures and violating the constraint to avoid importing non-existent modules.\\nThe documentation over-claims features and performance results that aren’t part of the resilient codegen scope, risking user confusion.\\nDeterministic/idempotent ordering is not enforced in the generator, leading to potential diff churn across repeated runs."
+    },
+    {
+      "prompt": "Your codegen work is on the right track but it still adds a second top-level workflow/ package that imports modules which don’t exist, introduces out-of-scope tests that pull in missing symbols, and the docs/export surface over-promise relative to what actually ships, which together cause import-time crashes and non-idempotent output; tighten the implementation by keeping only resilient codegen and minimal exports, deleting the stray package and extra tests, making discovery and index exports deterministic, and trimming docs/tests to exactly what’s implemented without adding scope by editing only these files: reflex/workflow/codegen.py (keep guarded importlib discovery, ensure idempotent outputs via sorted keys/consistent ordering, and generate index exports only for files you actually wrote), reflex/workflow/__init__.py (export only TypeScriptCodeGenerator and generate_typescript_types or the codegen module — no speculative modules), docs/workflow.md (limit to the codegen API you ship and remove claims/features not present), tests/test_workflow_codegen.py and tests/integration/test_workflow_end_to_end.py (define a minimal in-test dummy workflow and assert generator output without importing non-existent modules); additionally delete the extraneous workflow/__init__.py and the entire tests/workflow/ directory you added, and do not modify any other files; You must return the tar file containing only the changed files, properly nested as they would be in the actual project folder (the folder shouldn't contain files you didn't update), and print out the list of any deleted files/folders.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/14yYtJ_E7qIUSBJROU6Ml50BSs70Vq-Wi/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1zVJAorqzlv99LYwE0GOSgwTshXTWouxf?usp=drive_link",
+      "issue_type": "other",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": -1,
+      "comment": "Pros:\\nThe model minimized its public surface to the actually implemented codegen API and made index exports deterministic, which reduces import-time failures and improves reproducibility.\\nIt replaced direct imports in tests with `from reflex.workflow import ...` and ensured the base artifacts (`types.ts`, `api.ts`, `events.ts`, `utils.ts`, `index.ts`) are always emitted, which makes CI friendlier.\\nIts code paths for generating step/context/state types use sorted keys and names, leading to idempotent TS output across runs.\\nCons:\\nIt still emits `baseUrl: process.env.NEXT_PUBLIC_WORKFLOW_API_URL || \\\"/api/workflow\\\"` in `api.ts`, which can throw when `process` is undefined outside Next.js.\\nThe documentation continues to reference `createWorkflowAPI` even though the generator doesn’t produce that helper, which will confuse consumers.\\nSome examples and tests import unused modules and could be tightened to match the emitted API exactly, leaving a little papercut polish work."
+    }
+  ]
+}

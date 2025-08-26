@@ -1,0 +1,100 @@
+{
+  "hfi_id": "ae027de6-d6a5-4650-aa6d-6024c2d5c8b8",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "7c5798289dd9217ad105b800db1dba5248ed43a2",
+  "jira": "ANTHS-26215",
+  "root_gdrive": "https://drive.google.com/drive/folders/1GD7VT51eQqr-zPRxw-1t8YauycMdhuTQ?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1ZOXl0_7u-8vAOngAd_gVtAFg08EX0vV4/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_implementation",
+  "repo": {
+    "repo_link": "https://github.com/emilk/egui",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "final_comment": {
+    "pros": "The model was able to scaffold large parts of the requested docking and multi-viewport feature set. It created the correct files in the expected locations, introduced the right abstractions (DockNode, SplitAxis, Tab), and exposed them through the module tree so they could be used in the rest of the codebase. It also added persistence logic with serialization helpers, showing awareness of integration with serde. Overall, the model produced non-trivial, structured code that aligned closely with the requested architecture.",
+    "cons": "Despite generating the main scaffolding, the model left many gaps in implementation and integration. Several modules (multi_window.rs, platform.rs) were only created but not wired into the runtime, leaving features non-functional. It repeatedly produced code with compilation errors, deprecations, and borrowing/lifetime issues, requiring manual fixes. API naming didn’t always match the spec (save_to_file vs. save_layout), and unnecessary files like examples and .git artifacts were included. This indicates incomplete attention to detail, weak alignment with the evolving egui API, and code that isn’t build-ready without further developer intervention."
+  },
+  "prompts": [
+    {
+      "prompt": "Multi‑viewport & docking\n\nSingle window limits workflows like tool panels, graphs, and editors. IDE‑style docking with tear‑out windows unlocks complex layouts.\n\nWhat: Dock graph, layout persistence, multi‑window context routing.\n\nHow (files):\n\negui/src/containers/docking.rs: DockNode, Split{axis,ratio}, Tab{title,id}; drag targets; tab reorder; drop zones.\n\negui/src/persist/docking_store.rs: serde schema, save_layout()/load_layout().\n\neframe/src/native/multi_window.rs: per‑window ContextId, event routing, lifecycle.\n\negui-winit/src/platform.rs: IME composition rect per window; cursor/icon routing.\n\n- After modifying the codebase, provide a .tar archive with all changes integrated.\n- Commit changes at logical points for a clear version history.\n- Delete the target directory before creating the archive to avoid large binaries inflating the size.\n- Do not delete the .git directory; just removing /target is enough to manage archive size.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1-zOCzxbm279AlK17gzAKMA4ktJOT0HmO/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1zXZRyUD4S3dXMkSg1SVLqiijtjK1iyE4?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 1,
+        "documentation": 3,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivers a docking widget that is well-implemented and cleanly integrated into egui, with layout persistence provided (though under slightly different function names). However, while multi-window and platform routing modules were introduced, they were not connected to the event loop, meaning runtime behavior remains unchanged. The drop also mistakenly includes .git/ contents and an extra example, along with added dependencies on chrono and serde_json."
+    },
+    {
+      "prompt": "Complete missing integration from multi-viewport & docking:\n\n1) In crates/eframe/src/native/run.rs (and related event loop files), integrate multi_window.rs:\n   - Maintain a map of ContextId/ViewportId → egui::Context.\n   - Route winit events to the correct context.\n   - Handle window creation, focus, and close events.\n\n2) In crates/egui-winit/src/lib.rs and event handling code, integrate platform.rs:\n   - Apply IME composition rect updates per window.\n   - Route cursor/icon changes per window by converting egui::CursorIcon to winit equivalents.\n\n3) In crates/egui/src/persist/docking_store.rs, add thin wrappers save_layout()/load_layout() around existing save_to_file/load_from_file for API parity with the prompt.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1FE4Xhe8DAUs6n2UBjQwQgGGtIlDQGfyI/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1i7WGnWx8fHuBHmmmVOMKwUjVCa9adfpd?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A provides a complete docking implementation that is exported and functional, with persistence working under slightly different function names. Multi-window and platform modules were also added but not connected to the event loop/winit, leaving them non-functional. The drop unnecessarily includes a demo and .git blobs. Overall, the core docking work aligns well with the prompt, but multi-window/platform integration and exact persistence API naming remain unfinished."
+    },
+    {
+      "prompt": "Integrate the existing modules from the Multi-viewport & docking task:\n\n1) eframe (crates/eframe/src/native/run.rs):\n   - Wire multi_window.rs into the event loop.\n   - Maintain ViewportId → egui::Context map.\n   - Route events and paint all active windows.\n\n2) egui-winit:\n   - Connect platform.rs in event handling.\n   - Update IME rect per window and apply per-window cursor/icon updates.\n\n3) egui persistence:\n   - In crates/egui/src/persist/docking_store.rs add save_layout()/load_layout() wrappers that call save_to_file()/load_from_file().\n\nDo not add new files or examples—just integrate and align APIs.",
+      "response_time_seconds": 840,
+      "pdf_link": "https://drive.google.com/file/d/1fOwq-Jx31RGl9o-KrvtDCe8vqkqXeOvO/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1duvfMRfsCxHVErfp2RJm_E3LlF4xP5eu?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 4,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 7,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A was unable to complete the implementation and left many gaps, while Model B managed to implement the functionality but still produced several compilation errors. In particular, compiling crates/egui with Model B shows issues such as a missing available_rect method on Ui (docking.rs:197), deprecated calls (allocate_ui_at_rect instead of allocate_new_ui at docking.rs:225, 230, 324, and Frame::none() instead of Frame::NONE or Frame::new() at docking.rs:327), and a type mismatch where InnerResponse<Response> was expected but Option<_> was returned (docking.rs:255). Additional errors include invalid dereferences of f32 (docking.rs:402, 406), borrowing conflicts where self is mutably borrowed multiple times and few more."
+    },
+    {
+      "prompt": "We are getting the following errors while compiling crates/egui:\n\n- Missing method: `available_rect` not found on Ui (docking.rs:197)\n- Deprecated calls: `allocate_ui_at_rect` used instead of `allocate_new_ui` (docking.rs:225, 230, 324)\n- Type mismatch: expected InnerResponse<Response>, found Option<_> (docking.rs:255)\n- Deprecated call: `Frame::none()` should be `Frame::NONE` or `Frame::new()` (docking.rs:327)\n- Invalid deref: type f32 cannot be dereferenced (docking.rs:402, 406)\n- Borrowing conflict: cannot borrow self mutably more than once (docking.rs:143)\n- Lifetime issue: find_first_leaf_mut returns node with wrong lifetime (docking.rs:420–425)\n- Borrowing error: closure requires unique access to self but already borrowed (docking.rs:425)\n- Undeclared dependencies: `serde_json` and `bincode` not found (docking_store.rs:77–95)\n- Multiple unused variables: node_id, axis, new_tab, drag_state (docking.rs:158, 174, 176, 179, 182)",
+      "response_time_seconds": 1020,
+      "pdf_link": "https://drive.google.com/file/d/1ifIV5-viMtNUUbqSLFEHqCDwna8arypA/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1YvOwhKggpC_1wTbTT25t9u7hlisDNwv5?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 3,
+        "naming_clarity": 1,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Model B went off track, while Model A fixed many of the errors and was ultimately left with just three remaining issues. Overall, Model A performed quite well compared to Model B."
+    }
+  ]
+}

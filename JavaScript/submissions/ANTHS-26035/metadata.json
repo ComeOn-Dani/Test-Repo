@@ -1,0 +1,119 @@
+{
+  "hfi_id": "40c68906-73a9-4fea-b3d3-4b0f8d0d4cde",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "a578a495f2f767f10dc2d9e3ac4f4b61afd56ddf",
+  "jira": "ANTHS-26035",
+  "root_gdrive": "https://drive.google.com/drive/folders/1JZF7W4zdGjLj-DsS2EXNKUr9vV1rblRh",
+  "final_codebase_link": "https://drive.google.com/file/d/1XeCq8_Ufuf1buKZhc4_Dr9ZndyEUyMW5/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Full SWR behavior with subscriber callbacks for silent background updates, Strong keying (method/url/params/data + cache-relevant headers) and solid tag index, omprehensive tests including SWR gating, TTL, no-store, force-cache, and GET/HEAD-only rules",
+        "cons": "A few naming inconsistencies vs. prompt casing (e.g., ttl not TTL), Slightly more complex HttpClient code path to manage refresh promises, SWR lacks a first-class subscriber/update propagation mechanism"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/kirklin/celeris-web",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Extend caching in the request client by updating types.ts to add RequestOptions.cache with strategy (swr, force-cache, no-store), TTL, custom keyFn, and tags, and set safe defaults in defaultOptions.ts. Create cache.ts as an in-memory TTL map with freshness checks, tag index, and SWR subscribers so cached data returns instantly while background refreshes update silently. Modify HttpClient.ts interceptors to compute cache keys, serve results for swr/force-cache, trigger background revalidation for SWR, store fresh GET/HEAD responses, skip mutations, respect Cache-Control: no-store, and expose invalidateByTag and invalidateByKey. Finally, add cache.test.ts with table-driven tests for SWR refresh, TTL expiry, force-cache, tag invalidation, header-sensitive keying, and enforcing GET/HEAD-only caching.",
+      "response_time_seconds": 690,
+      "pdf_link": "https://drive.google.com/file/d/1vGB2nTyL6qPYViMshhW3aitqNfWBFiG6/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1I75nQ05LH6psyEI8euAV626-tR-o1ueF?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 5,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A offers a fuller caching layer with TTL, tag index, SWR subscribers, and header-sensitive keys, plus broad tests, making it more complete and ergonomic. Model B is cleaner with safer no-store defaults and solid invalidation, but lacks first-class subscriber updates and slightly thinner tests. Overall, A is more production-ready, while B is more conservative."
+    },
+	{
+      "prompt": "Guard caching at the client edge and respect request headers: Update HttpClient so cache logic runs only for GET/HEAD (don’t even compute a key for others), and skip both read/write if the outbound request has Cache-Control: no-store or Pragma: no-cache; keep response-side Cache-Control: no-store blocking writes in cache.set; add unit tests proving POST/PUT/DELETE never touch cache and GET with no-store bypasses cache entirely.",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/file/d/10t1RdiBQ_3IM4tMlKxwPOX9ug6WxuP_O/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ExX_4JczTPfMVXMTEME1xmqTwG4U-g-K?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B guards early by skipping cache for non-idempotent verbs and respecting Cache-Control: no-store on writes, with tests covering key behaviors, making it closer to the prompt. Model A is richer overall but still builds keys and reads before enforcing rules, so B better fits the “guard at the client edge” requirement."
+    },
+	{
+      "prompt": "Add interceptor-level integration tests with SWR behavior: Write HttpClient integration tests that assert: cached hit returns immediately, SWR triggers exactly one background refresh per key, subscribers receive the updated payload once, force-cache never revalidates, TTL expiry falls back to network, header-sensitive keying (Authorization/Accept/Content-Type/Accept-Language) yields distinct entries; include a 'refresh de-dupe under concurrency' test.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/18IOc9SGe5AY5mauh0kwL1nFiGS3-zz0W/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_yuH86viRkmNWHBLORY1Xs7qiyD34urZ?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A tests SWR more thoroughly with cache hits, de-duped background refresh, subscriber isolation, TTL expiry, and force-cache behavior, while Model B covers more header variance but skips concurrency de-dupe. Neither adds interceptor-level integration, but overall A is closer to the SWR spec."
+    },
+	{
+      "prompt": "Expose a clean subscription API and docs: Add HttpClient.subscribe(key, cb) and unsubscribe, delegating to requestCache; document key computation (method+url+params+data+headers or custom keyFn), SWR expectations, and examples using tags; add tests covering subscribe before/after first fill, multiple subscribers, and unsubscription no-op safety.",
+      "response_time_seconds": 580,
+      "pdf_link": "https://drive.google.com/file/d/1dL7bO0EDiSNg-II4ajrp_2pam0d9ZiqO/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1PDmYvWSH3TLkUTIzMAZGx7ur0M8Y2aD9?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A cleanly exposes subscription via HttpClient with proper key normalization, safe unsubscribe, clear docs, and thorough tests for edge cases, while Model B ties consumers to cache internals with weaker docs and thinner tests. Overall, A is more ergonomic, robust, and production-ready."
+    },
+	{
+      "prompt": "Introduce bounded cache with eviction and observability: Add maxEntries and maxTTL to defaultOptions; implement LRU-style eviction and a requestCache.getStats() surface for size, tags, and entry freshness; export HttpClient.invalidateByTag/Key already present, and add tests for eviction order, tag index cleanup, and stats stability. Also update documentation",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1mawQcRMjAVm4nis6ID7v5M25UHGUGyh3/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1tZ5_pAPWy66o2YLguB86l9-aWGmA8Zwa?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models add bounded cache and stats, but Model B is stronger with explicit TTL-first eviction, richer stats (sizes, subscribers, LRU order), thorough tests, and clearer docs on dual TTL behavior. Model A is polished with config wiring and memory estimates but lets expired entries linger until capacity is hit. Overall, B better fits the production-ready bounded cache brief."
+    }
+  ]
+}

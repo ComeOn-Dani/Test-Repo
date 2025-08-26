@@ -1,0 +1,100 @@
+{
+  "hfi_id": "f7980a65-6b90-4b37-a03d-07cd44c90821",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "f0806a6d6255ee440d703ea472a033c8d4eed881",
+  "jira": "ANTHS-26457",
+  "root_gdrive": "https://drive.google.com/drive/folders/12ko6dItvbqvgbqFuX6dMKKH9FvM_S13E?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/file/d/1Pxymg6849pAmGnt4jFnYx29L9W4PgA6E/view?usp=sharing",
+  "worker_id": "ayushi.d@turing.com",
+  "build_creator": "default",
+  "usecase": "feature_extension",
+  "repo": {
+    "repo_link": "https://github.com/mlua-rs/mlua/",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "final_comment": {
+    "pros": "Pros: The model ultimately delivered a clean, working solution: it split the build script into a single-entry main.rs with logic in main_impl.rs, added environment-based target detection, and correctly enforced vendored builds for WASM. It also integrated #[cfg(target_family=\"wasm\")] stubs/guards, introduced a meaningful wasi feature, and provided helpful DX assets—examples (WASI + browser), wasm-bindgen tests, CI coverage for wasm32-wasi and wasm32-unknown-unknown, and focused docs (WASM_GUIDE / WASM_TESTING). The changes were well-scoped, readable, and integrated into existing files rather than creating unnecessary divergence.",
+    "cons": "Early iterations showed avoidable missteps (duplicate main, duplicate use std::env) and delivery hygiene issues (bundling .git/ and target/). Some WASM stubs concentrated on thread hooks while other syscall-adjacent paths needed a second pass, and allocator handling leaned on vendored builds rather than explicit, audited WASM-specific glue. There was mild scope creep (extra browser demo/testing) and occasional verbosity, which could have been trimmed to keep the patch set tighter and the handoff lighter."
+  },
+  "prompts": [
+    {
+      "prompt": "Right now, the repo only documents wasm32-unknown-emscripten. The build script mlua-sys/build/main.rs assumes POSIX-like dynamic linking, which fails on wasm32-wasi and wasm32-unknown-unknown.\n\n\nModify mlua-sys/build/main.rs to detect target triples via CARGO_CFG_TARGET_ARCH and CARGO_CFG_TARGET_OS.\n\nProvide #[cfg(target_family = \"wasm\")] stubs in src/state/raw.rs where system calls are unavailable.\n\nIntroduce a wasi feature flag in Cargo.toml.\n\nAdd a WASI example under examples/wasm_hello.rs.\n\nUpdate CI workflow (.github/workflows/ci.yml) to add wasm32-wasi and wasm32-unknown-unknown.\n\nComplexity: Adapting Lua’s memory allocation model to WASM, since malloc/dlopen aren’t natively available.\n\nAfter modifying the codebase, provide a .tar archive with all changes integrated.\n\nCommit changes at logical points for a clear version history.\n\nDelete the target directory before creating the archive to avoid large binaries inflating the size.\n\nDo not delete the .git directory; just removing /target is enough to manage archive size.",
+      "response_time_seconds": 840,
+      "pdf_link": "https://drive.google.com/file/d/1EIRCN7MRzKpn5a3v902V8sq0ES1n13Bp/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/10-O69nS2WWz0KIwIdb2zxKJDQ4P_6IMo?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 6,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B partially delivered the WASM request: it added a WASI example, expanded the README, updated CI to build/run WASI and target wasm32-unknown-unknown, and introduced environment-based target detection (in main_inner.rs rather than main.rs). However, it missed adding #[cfg(target_family = \"wasm\")] stubs in src/state/raw.rs, never utilized the new wasi feature, did not adapt the allocator, and mistakenly included .git/. Overall, Model A left more gaps compared to Model B."
+    },
+    {
+      "prompt": "Finish WASM integration:\n\nIn mlua-sys/build/main.rs, add target detection using CARGO_CFG_TARGET_ARCH, CARGO_CFG_TARGET_OS, mirroring what’s in main_inner.rs, and keep main_inner.rs logic in sync.\n\nIn src/state/raw.rs, add #[cfg(target_family = \"wasm\")] stubs for all OS‑dependent calls (IO, timers, threads, dlopen, etc.), returning Unsupported errors or no‑ops.\n\nActually use the wasi feature: gate WASI‑specific code paths with #[cfg(feature = \"wasi\")] and set them in CI when building wasm32-wasi.\n\nAddress allocator constraints on WASM: ensure Lua uses a compatible allocator under vendored on WASM (document or wire a custom allocator if needed) and avoid dynamic loading.\n\nIn .github/workflows/main.yml, add a run step for wasm32-unknown-unknown via a headless harness (e.g., wasm-bindgen-test / wasm32-unknown-unknown runner) or clearly comment why run is skipped.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1e63ISkqfWxfielWPdaUQZOvc12lOIPSn/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/16zi5aFz4iiLhyNS-hK6QgRIvIp1UIwH2?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 7,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B’s update largely completes WASM support: `main.rs` now detects targets and enforces vendored mode on WASI/unknown, `raw.rs` includes WASM stubs for thread hooks, and a `wasi` feature is both introduced and used. CI is configured to build and run WASI as well as build `wasm32-unknown-unknown`, with rationale provided. Additional examples, tests, and documentation are also included.\n"
+    },
+    {
+      "prompt": "Finalize WASM hardening\n\nIn src/state/raw.rs, audit and add #[cfg(target_family = \"wasm\")] stubs (or Unsupported errors) for all OS-dependent surfaces beyond thread hooks—e.g., timers, thread-specific callbacks, or any syscall-reliant paths.\n\nVerify any other modules that touch the OS (e.g., file I/O, timers) are guarded similarly (we already gated src/chunk.rs).\n\nKeep mlua-sys/build/main.rs and main_inner.rs consistent: run detect_wasm_target() before including main_inner.rs, and ensure vendored enforcement remains for WASI/unknown.\n\nAdd a minimal wasm32-unknown-unknown run harness using wasm-bindgen-test (or document explicitly why the project defers runtime testing to downstream apps).",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1gM6jEEX-OeDx8wz9izzhEndRHbvVFg9Z/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1THdmnhgtxJibk4IkbSAna9sjruQDoZRp?usp=sharing",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A essentially implements your WASM brief: the build script detects targets and enforces vendored mode on WASM, raw.rs provides WASM stubs for thread hooks, the wasi feature is integrated, and examples plus tests are included. CI also covers both WASI and wasm32-unknown-unknown builds, with wasm-bindgen tests. The remaining gaps are minor—broadening raw.rs WASM stubs if other syscall paths exist and removing the unnecessary .git/ directory."
+    },
+    {
+      "prompt": "Fix mlua-sys build script.\n\nErrors to fix:\n- E0428: `fn main` defined twice (mlua-sys/build/main_inner.rs:13 and mlua-sys/build/main.rs:36)\n- E0252: `use std::env` imported twice (both files)\n\nDo:\n1) Keep a single entrypoint in mlua-sys/build/main.rs:\n   - main.rs: `mod main_impl; fn main(){ main_impl::run(); }`\n   - Rename main_inner.rs → main_impl.rs (or keep name) and remove its `fn main()`.\n2) Remove duplicate `use std::env;`. Prefer fully qualified `std::env::var(...)` in impl, or import env ONLY in main.rs.\n3) Preserve existing behavior: detect targets via `CARGO_CFG_TARGET_ARCH/OS`; for `wasm32-wasi` and `wasm32-unknown-unknown`, enforce `vendored`/`external` and disable POSIX-style dynamic linking.\n4) Clean unused imports.\n\nAccept when: build succeeds with no E0428/E0252 and no `unused_imports` warnings.",
+      "response_time_seconds": 1,
+      "pdf_link": "https://drive.google.com/file/d/19KE5cuWERlB4CZmHaz0fQkkKGfW6T03R/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1AR4e8rMMRPiEcqL-_Yk9U29Az2FDtwvq?usp=sharing",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A successfully implements the prompt: the build script is properly split with a single main, includes env-based target detection, and enforces vendored builds for WASM. WASM stubs and guards are in place, a wasi feature is added, and examples, tests, and documentation are provided. CI also covers both WASI and wasm32-unknown-unknown targets, including wasm-bindgen tests."
+    }
+  ]
+}

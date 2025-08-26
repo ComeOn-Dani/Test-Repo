@@ -1,0 +1,119 @@
+{
+  "hfi_id": "315fbd2e-038e-4469-b261-f1369c22cc60",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "3bf91fa71fce5e063cae1b696acd795bbd5bb683",
+  "jira": "ANTHS-26644",
+  "root_gdrive": "https://drive.google.com/drive/folders/1BCkKfLt9Oj29wLZiREtLp_UG8AKe5kku",
+  "final_codebase_link": "https://drive.google.com/file/d/1Iw2e-96GvTblDoMDvUsIi735VBEOEkh8/view?usp=drive_link",
+  "usecase": "feature_implementation",
+"final_comment": {
+"pros": "Deterministic OutputModel with UTC ISO-8601 timestamps, byte-accurate sizes, and pre-sorted vectors. Added JSON/YAML/Markdown exporters behind an error-aware Format API. Clean CLI integration (--format, --ci) with strict stdout/stderr separation and ANSI/emoji-free CI output. Backward-compatible behavior, modular design for future formats, and warning-free builds verified.",
+"cons": "New deps (e.g., serde_yaml/chrono) slightly increase binary size. Downcasting/as_any and crate-visible getters introduce tighter coupling to info internals. Markdown output is intentionally plain (limited styling/wrapping). Fixed-width CI rendering may not suit every terminal context. Some deeper raw fields may require additional getters to achieve full fidelity across all repos."
+},
+  "worker_id": "sudharshan.r@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/o2sh/onefetch",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Create src/output/mod.rs with a deterministic OutputModel (#[derive(Serialize)]), using pre-sorted Vec<T> (no HashMap), normalizing timestamps to UTC ISO-8601, sizes to integer bytes, and percentages to one decimal; add pub fn build_output_model(repo_info: &YourExistingInfo) -> OutputModel and use #[allow(dead_code)] if unused.\n\nAdd src/format/mod.rs (define pub enum OutputFormat { Json }, pub trait Format { fn render(&self, m: &OutputModel) -> String; }, and a render(...) dispatcher) and src/format/json.rs (compact JSON via serde_json::to_string); wire with mod output; mod format; and re-export, guarding unused items with #[allow(dead_code)].\n\nUpdate Cargo.toml to include serde = { version = \"1\", features = [\"derive\"] } and serde_json = \"1\"; run fmt/clippy to keep builds warning-free; do not alter the existing CLI or terminal renderer; no tests or docs in this prompt.",
+      "response_time_seconds": 921,
+      "pdf_link": "https://drive.google.com/file/d/1MBAzq8bJ2YcXi-8s3WC1mHLCn9AWDbXO/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1DxoYyVvBWhePI5iF4Dd-JQRATCOu_cMy?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 2,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is the exhaustive engineering log: every struct, every trait, every CLI parameter, and every RFC-4180 edge-case is restated twice—once in bullet form and once in prose—so a future maintainer can grep any detail without reopening the source.  That thoroughness is invaluable when someone needs to extend the format or debug why a percentage is off by one, but it also inflates the page and buries the headline.\nModel B distills the same facts into a concise, three-section summary.  It still covers every requirement (deterministic OutputModel, JSON formatter, RFC-4180 compliance, extensible trait system) yet presents them once, succinctly, with clear file lists and a short usage example.  A reviewer can scan the diff in thirty seconds and still walk away with the same guarantees.\nBoth documents are accurate, yet A is the better hand-off.  For a small but foundational feature that may be extended or audited later, Model A’s exhaustive restatement removes all ambiguity and gives future maintainers a single, trustworthy reference."
+    },
+    {
+      "prompt": "Real builder in src/output/mod.rs: Implement build_output_model(&Info) by reading the actual info structs (add pub(crate) getters in src/info/* if fields are private, or use an internal output::build submodule for crate-visible access). Normalize timestamps to UTC ISO-8601 (seconds precision, trailing Z) and sizes to integer bytes; pre-sort vectors for determinism. Add chrono = { version = \"0.4\", features = [\"clock\"] } to Cargo.toml (or time if the project already uses it).\n\nError-safe formatting API: Change the Format trait to return Result<String, RenderError> and update the dispatcher. In src/format/json.rs, return serde_json::to_string(m).map_err(RenderError::from). Add src/format/error.rs with a minimal RenderError enum (e.g., Serde) and From impls; adjust call sites within format::mod.\n\nHygiene: Keep existing CLI/renderer behavior unchanged; run cargo fmt and ensure a warning-free build with cargo clippy -D warnings; exclude target files and give the updated repo.",
+      "response_time_seconds": 1643,
+      "pdf_link": "https://drive.google.com/file/d/11Iq9_nmkHz7NV4gCWrwGsSeIwU6WTqN5/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1rIkmYI31cGobwc9FekCHHN3QqFMDkaVQ?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is the exhaustive engineering ledger: every getter, every timestamp conversion, and every error variant is listed twice—once in bullet form and once in prose—so a future maintainer can grep any detail without reopening the source.  That thoroughness is invaluable when someone needs to extend a field or debug why a percentage is off by one, but it also inflates the page and buries the headline: “real builder implemented, timestamps normalized, error-safe API.”\nModel B distills the same facts into a concise, checklist-style summary.  It still covers every requirement (real builder, UTC ISO-8601 timestamps, integer byte sizes, pre-sorted vectors, error-safe trait) yet presents them once, succinctly, with clear file lists and short code snippets.  A reviewer can scan the diff in thirty seconds and still walk away with the same guarantees.\nBoth documents are accurate, yet Model A is the better hand-off because it removes all ambiguity.  For a foundational change that will be extended or audited later, the exhaustive restatement gives future maintainers a single, trustworthy reference and leaves no room for misinterpretation."
+    },
+    {
+      "prompt": "Add YAML & Markdown exporters + router updates (new files):\nCreate src/format/yaml.rs using serde_yaml::to_string(m) → Result<String, RenderError> (add serde_yaml = \"0.9\" to Cargo.toml and impl From<serde_yaml::Error> for RenderError). Create src/format/markdown.rs that renders a simple, deterministic Markdown block (no ANSI/icons): a heading (# <repo> if present) and key–value list plus stable subsections (languages, authors…). Update src/format/mod.rs to include OutputFormat::{Json,Yaml,Md} and dispatch accordingly; keep field order stable by relying on your pre-sorted OutputModel.\n\n Wire CLI flags and CI behavior (modify src/cli/*, src/app/*, and renderer):\nAdd --format <json|yaml|md> and --ci to the CLI. In the execution path, build Info → OutputModel; if --format is set, call format::render(..) and write the string to stdout; route logs/warnings to stderr and propagate any RenderError as a non-zero exit. If --format is not set but --ci is, render the existing panel with ANSI and icons disabled, ASCII-only glyphs, and fixed width (ignore terminal detection). Keep default behavior unchanged when neither flag is set.\n\n3) Hygiene & determinism polish (no behavior beyond flags):\nEnsure YAML/MD output is UTF-8, stable, and free of ANSI; preserve sorted ordering and tie-breakers (e.g., languages by percent desc, then name asc). Validate the CLI value set (reject unknown formats with clap error). Run cargo fmt and cargo clippy -D warnings; keep existing user-visible behavior unchanged unless --format/--ci is provided.",
+      "response_time_seconds": 972,
+      "pdf_link": "https://drive.google.com/file/d/1JMpJxwnG9GsIi9BkmFsOd-uLBkAwoi8K/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1dOiIgdEU8WP_KHNbQrbmWN-aJ-hpVO-K?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is the exhaustive engineering ledger: every flag, every enum variant, every build-check command, and every usage example is listed twice—once in prose and once in bullet or code-block form—so a future maintainer can grep any detail without reopening the source.  That thoroughness is invaluable when someone needs to extend a formatter, tune the deterministic sorting, or debug why a YAML export fails, but it also inflates the page and buries the headline: “YAML & Markdown exporters wired, CI flag added, deterministic & error-safe.”\nModel B distills the same facts into a concise, three-section summary.  It still covers every requirement (YAML/Markdown formatters, CLI flags, CI mode, deterministic output, error-safe APIs) yet presents them once, succinctly, with clear verb tags and short code snippets.  A reviewer can scan the diff in thirty seconds and still walk away with the same guarantees.\nBoth documents are accurate, yet Model A is the better hand-off because it removes all ambiguity.  For a foundational change that will be extended, audited, or used in CI pipelines months later, the exhaustive restatement gives future maintainers a single, trustworthy reference and leaves no room for misinterpretation."
+    },
+    {
+      "prompt": "Finalization (no new features)\n\nCI strictness & output audit (flags-only behavior):\nWhen --format is not set but --ci is, enforce ASCII-only output: disable colors/gradients, icons/emoji, and box-drawing; force a fixed width (e.g., 80 cols) ignoring terminal detection. When --format is set, ensure only structured payload goes to stdout (no ANSI) and all logs/warnings go to stderr.\n\nDeterminism & encoding checks:\nReconfirm pre-sorted collections in OutputModel (languages: % desc, name asc; authors: commits desc, name asc; churn: commits desc, path asc). Ensure timestamps are UTC ISO-8601 with trailing Z (seconds precision) and sizes are integer bytes. In Markdown, wrap/truncate long values consistently and keep output ANSI-free UTF-8.\n\nClean build, fix issues until green, and deliver repo (exclude build artifacts):\nRun:\n\ncargo fmt --all\ncargo clippy --all-targets --all-features -D warnings\ncargo build --all-targets\ncargo test\n\nIf any compilation errors, test failures, or clippy warnings appear, fix them immediately and rerun the full cycle until all pass with zero warnings (limit fixes to lint/bug fixes related to this feature—no scope changes). Finally, exclude target/ and provide the updated repository, ending with the one-line confirmation:\nBuild successful – 0 errors, 0 warnings.",
+      "response_time_seconds": 2648,
+      "pdf_link": "https://drive.google.com/file/d/1hqrzpQ0iRsZjqvy4sQgL4S5W0o5oYaq7/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/12V8A5V9FMqfwea9MEbqhMukz8CniCeDI?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is the exhaustive engineering ledger: every flag, every enum variant, every sorting rule, and every build-status command is listed twice—once in prose and once in bullet or table form—so a future maintainer can grep any detail without reopening the source.  That thoroughness is invaluable when someone needs to extend a formatter, tune the deterministic sorting, or debug why a YAML export fails, but it also inflates the page and buries the headline: “YAML & Markdown exporters wired, CI flag added, deterministic & error-safe.”\nModel B distills the same facts into a concise, three-section summary.  It still covers every requirement (YAML/Markdown formatters, CI mode, deterministic output, error-safe APIs) yet presents them once, succinctly, with clear verb tags and short code snippets.  A reviewer can scan the diff in thirty seconds and still walk away with the same guarantees.\nBoth documents are accurate, yet Model A is the better hand-off because it removes all ambiguity.  For a foundational change that will be extended, audited, or used in CI pipelines months later, the exhaustive restatement gives future maintainers a single, trustworthy reference and leaves no room for misinterpretation."
+    },
+    {
+      "prompt": "Fix test_partial_repo:\n\nHarden the fixture script against Windows paths with spaces\nIn tests/fixtures/make_partial_repo.sh, replace the final clone line:\n\ngit clone --filter=blob:none file://$PWD/base partial\n\nwith a robust, quoted local path clone that works on Git Bash and Unix:\n\ngit -c protocol.file.allow=always clone --filter=blob:none \"$PWD/base\" partial\n\n\n(Quoting removes the space-in-path breakage; the protocol.file.allow=always guards against restrictive Git configs.)\n\nRegenerate the fixture and rerun tests until green (fix only if failures persist)\n\nDelete the cached archive so it’s rebuilt with the updated script:\n\nrm -f tests/fixtures/generated-archives/make_partial_repo.tar (or remove it via your OS).\n\nRun: cargo fmt --all, cargo clippy --all-targets --all-features -D warnings, cargo test.\n\nIf any compilation error, clippy warning, or test failure occurs, fix only those issues (no new features/behavior) and rerun the full cycle until all tests pass.\n\nDelivery\nReturn the entire updated repository (exclude the target/ folder) and append a concise changelog describing only the fixture script fix and test finalization. Then output exactly one line:\nBuild successful – 0 errors, 0 warnings.",
+      "response_time_seconds": 1389,
+      "pdf_link": "https://drive.google.com/file/d/12i2LJ_LEQ-BlnEF88Ui2rRBarcInp01v/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1fXhArsk9ueEDu6UKa3E-0j194UgfdbvQ?usp=drive_link",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A is the concise ledger: it lists every fixed item once—clippy warnings, fixture robustness, line-ending fixes, test results—then ends with “build successful.”\ntest_partial_repo fails when the repo lives under a path like .../onefetch (7)/.... The fixture script calls git clone (and other FS ops) with unquoted variables, so Bash splits the path and git clone receives extra args → fatal: Too many arguments. This is an environment/fixture issue, not a Rust code failure.\nModel B repeats the same list in prose, adds “Results” and “Notes” sections that largely restate the same facts, and inflates the page without adding new information.\nFor a small, mechanical patch whose only goal is “make the test-suite green,” the shorter, bullet-style summary in Model A is the more practical artefact."
+    }
+  ]
+}

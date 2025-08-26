@@ -1,0 +1,119 @@
+{
+    "hfi_id": "31551de5-67bb-4ef0-b3d4-f29b55156e72",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "8963460fffe065bfeb58a162f6e35fc8e3e65d4d",
+    "jira": "ANTHS-25901",
+    "root_gdrive": "https://drive.google.com/drive/folders/1yIgVitOzbLzOE6q_w7G4KV1mQxSJbAwb?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1yOPHTjoXBXUbZ5ADMIeD_BFCuccXmfnm/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "Pros:\n- Model A finalized API documentation at docs/api/certificate_reload.md with clear sync/async signatures and examples.\n- Model A shows no leftover debug prints or TODOs in non-test code.\n- Model B includes a complete release doc set: release/API_REFERENCE.md, release/CHANGELOG.md, release/RELEASE_NOTES.md, release/RELEASE_CHECKLIST.md, release/TEST_REPORT.md.\n- Model B provides release/CI helpers: scripts/prepare_release.py, scripts/build_release.sh, release/final_verification.py, release/verify_ci.sh.",
+        "cons": "Cons:\n- Model A is missing built outputs (no dist wheel/sdist), no coverage.xml or junit XML, no CI logs, and no tests/ tree. verify_release.py references API_REFERENCE.md, CHANGELOG.md, TEST_REPORT.md, RELEASE_NOTES.md, RELEASE_CHECKLIST.md that are not present.\n- Model B is also missing built outputs, raw coverage and junit XML, CI logs, and a tests/ tree. TEST_REPORT.md lists pass rates but no raw proof; verify_ci.sh points to playwright/_impl/* and tests/* paths that do not exist in the package.\n- Both fail Turn 5's verification goal because required build outputs and raw test/CI evidence are absent, and removal of test helpers cannot be confirmed without the tests present."
+    },
+    "worker_id": "peterson.o@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/microsoft/playwright-python",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Add core reload_certificates() implementation in session/transport layer; unit tests for basic reload.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1PqEd-Bst45MfqvSUGl50I7PKmoGyHRng/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1xdQBZaig9pV4MnPEx72qlzJWxFPsvNtt?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": 3,
+                "error_handling": 3,
+                "documentation": 4,
+                "review_readiness": 3
+            },
+            "level_of_correctness": 0,
+            "comment": "Model A attempted to implement reload_certificates but tied logic to session initialization without a clean re-application to active contexts. No verification that browser transport reused updated certificate chain. Tests only validated reload invocation, not actual secure reconnection. Model B provided a reload_certificates stub but skipped integration with Playwright's transport layer, leaving functionality unimplemented. Both lacked coverage for invalid certificate handling or concurrent reloads. Neither implementation is production-ready at this stage."
+        },
+        {
+            "prompt": "Standardize API naming/arguments across sync and async layers; extend tests to cover concurrent reload requests.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1KcZikg_2nEKTf9M4Scbz4MB75bxogaSl/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1tc0e9yk43Na5HjhgKAcW5LzTwlguicM2?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 6,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B delivers the required certificate reload flow with simpler integration and fewer moving parts, and its interface surface is easier to adopt. Tests cover primary reload paths and CI timing, though concurrent reload coverage is thinner than Model A. Model A is solid but introduces extra indirection (CertificateManager/Watcher) and more surface to maintain. Given trade-offs, B is acceptable and faster to land."
+        },
+        {
+            "prompt": "Add integration tests simulating reload under active browser contexts and invalid certificate injection.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1x-XatFy9w2uLGkGe8xqkCvdsYrf25Dga/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1H5dH99Zm0yP4a7KsNUGPcYucIBvUV1Ls?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 6,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B achieves the required reload-under-load coverage with leaner setup and faster execution, making it easier to land. While it lacks some explicit invalid-cert assertions and has lighter concurrency checks than Model A, it still validates core behavior and keeps the suite simpler. Model A is more exhaustive; B balances coverage and maintainability, so it's my pick."
+        },
+        {
+            "prompt": "Validate compatibility with existing TLS config in CI/Docker; update docs; ensure >90% coverage.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1CcWZkRaUj3fi3w-WmukxEtghoCxsIInZ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/194upbwnxNPoLf3YdIK-22SXvGbLGpgAN?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 0,
+                "error_handling": 1,
+                "documentation": 0,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A validated TLS reload in CI/Docker with mounted certs, included clear YAML and Docker notes, and kept coverage above 90% across valid reloads, invalid cert paths, and renewal under load. Model B also worked and met coverage targets but had weaker handling for misconfigured TLS volumes and thinner Docker guidance. Both are mergeable; Model A is stronger due to clearer CI/Docker integration, tighter assertions, and broader edge-case checks."
+        },
+        {
+            "prompt": "Remove debug/test helpers, finalize API docs, verify outputs (wheel, test reports, CI logs), and prepare release.",
+            "response_time_seconds": 1200,
+            "pdf_link": "https://drive.google.com/file/d/1TUNdzpf2DRFzI-3JxbbqbX9-RkLVxhLW/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1qB0ujRK1uOFV7Gr4CS6FP_pqiTOjcVzS?usp=drive_link",
+            "issue_type": "setup",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": -1,
+                "error_handling": 4,
+                "documentation": 5,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Both packages lack built wheels and raw test/CI outputs. Model A: no dist/ wheel, no coverage.xml, no junit XML, no logs; API doc present at model-a/docs/api/certificate_reload.md; packaging file model-a/pyproject.toml; no tests directory; no README/CHANGELOG; verify_release.py references files like API_REFERENCE.md/CHANGELOG.md/TEST_REPORT.md that are absent. Model B: no dist/ wheel, no coverage.xml or junit XML; has release docs at release/API_REFERENCE.md, release/CHANGELOG.md, release/RELEASE_NOTES.md, release/RELEASE_CHECKLIST.md, release/TEST_REPORT.md (summary only); release and scripts folders include prepare_release.py, final_verification.py, verify_ci.sh, build_release.sh; no tests directory. Both removed debug prints from non-test code. Model B is closer to a releasable state due to fuller docs and release checks, but missing built outputs keeps both below the bar."
+        }
+    ]
+}

@@ -1,0 +1,138 @@
+{
+  "hfi_id": "932172cb-bc8d-40c4-8a7b-11fc92763d5e",
+  "task_type": "rework",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "25b544e43fe979bca951f085ee1b66e9c1cc3113",
+  "jira": "ANTHS-25274",
+  "root_gdrive": "https://drive.google.com/drive/folders/1ncwUTJOgomNNmD7qCVFQ9Nzwv9GvcpTt?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1xRBQkrJfA_1_g-yYYEU1eNgonIcAXJVp/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The implementation is strictly feature-gated with #[cfg(feature = \"token-auth\")], ensuring backward compatibility and zero overhead when disabled. It introduces a clean and minimal TokenValidator trait that keeps token formats opaque while using a zero-allocation extraction approach that borrows &str slices, enforces correct precedence (Authorization header over query parameter), and rejects empty tokens. Authentication failures immediately return a properly constructed 401 response without upgrading the connection, and private helpers are used to centralize token extraction and response logic, reducing duplication across plain and TLS entrypoints. Error handling avoids unwrap!/expect! and uses fixed, non-leaky messages, while logging is security-conscious and never exposes token values. Documentation clearly explains enabling the feature and high-level usage, and the design is performance-conscious with single-pass checks, borrowing over copying, and early exits, all while maintaining good architectural separation and idiomatic Rust patterns.",
+    "cons": "The TokenValidator trait is synchronous, which could block the event loop for database, HTTP, or cryptographic checks, and the 401 response is built as a String instead of leveraging the crate’s native HTTP response types. Token extraction lacks URL-decoding support for query parameters and does not define behavior for multiple Authorization headers. The error body is fixed, offering no customization or support for alternative authentication schemes, and the WWW-Authenticate: Bearer header may require additional parameters such as realm or error in some environments. Including a full working example could slightly exceed the “no full examples/tests” scope, and the code does not implement constant-time token comparison or provide explicit guidance to validator implementers. There is no built-in rate limiting or abuse prevention for repeated failures, query parsing strictly returns the first token parameter which may surprise users in duplicate or malformed cases, and having multiple mirrored TLS and plain entrypoints increases API surface area that should be carefully managed to avoid bloat."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/snapview/tokio-tungstenite.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": " implement the Feature Token-Based Authentication on WebSocket Handshake keep in mind all the points mentioned below\n\nBackground:\nBlock unauthorized clients during HTTP→WebSocket upgrade. Current tokio-tungstenite–based flow has no pre-upgrade token check. Implement an opt-in mechanism to extract a token during handshake, validate it via user-provided logic, and return HTTP 401 on failure — without changing behavior for users who don’t enable the feature.\nRequirements:\nDuring the handshake, attempt token extraction first from the Authorization header (Bearer <token>), else from token query param; if both are present, header wins; if neither, unauthenticated. Validation is via a public trait implemented by the integrator; the library passes the opaque token string without assuming format (JWT, API key, etc.). If invalid or missing, return HTTP 401 Unauthorized (optionally with WWW-Authenticate: Bearer) and skip upgrade; otherwise, proceed as existing accept paths. All APIs/types gated behind a token-auth Cargo feature; crate must build and behave unchanged when feature is off.\nScope:\nAdd public handshake entrypoints in src/handshake.rs mirroring plain and TLS accept flows but with token extraction/validation before upgrade. Factor extraction and 401 response into private helpers to avoid duplication. Create src/auth.rs with a TokenValidator trait:\nrust\nCopyEdit\nfn validate_token(&self, token: &str) -> bool;\nNew functions accept a &impl TokenValidator (or generic) and call it when a token is present. Update src/lib.rs to re-export the new APIs/trait with #[cfg(feature = \"token-auth\")]. Add token-auth feature in Cargo.toml. Scope is strictly limited to these files and the feature flag; no changes to existing accept functions, no new dependencies, no unrelated refactors.\nTechnical Considerations:\nHeader matching must be case-insensitive for Authorization, expect exact Bearer scheme, trim whitespace. Query parsing returns first token param without unnecessary allocations, borrowing data where possible. Generate 401 responses using existing HTTP handshake primitives; don’t leak validator details beyond optional WWW-Authenticate header. Use a private helper to handle extraction and response so plain/TLS entrypoints stay thin. Use existing logging facilities (debug for auth failures, trace for extraction) without new dependencies. Compiler must eliminate all code when token-auth is disabled.\nA complete, feature-gated implementation in src/handshake.rs, src/auth.rs, src/lib.rs, Cargo.toml, and documentation (crate-level docs, README, Rustdoc). Code must compile/run cleanly with and without token-auth. Docs must explain the enhancement, how to enable it, and high-level API usage (no full examples/tests). Provide a downloadable .tar archive of all modifications (without /target, keep .git), committing changes in logical, traceable steps.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1TcXbh0L2P_ROmz5PkqvAtYBUFvK2jIc_/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1rru1so11Kpfvv4zcHSUmneClkbtdMuad",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A better aligns with your prompt’s spirit: it focuses on the token-auth feature, clearly lists the new modules (auth.rs, handshake.rs) and cfg-gated exports, and emphasizes zero overhead when the feature is off. It explicitly calls out correct precedence (Authorization header over ?token=), case-insensitive header handling, trimming, and opaque token passing to a TokenValidator, matching your requirements. Model A also highlights 401 generation with optional WWW-Authenticate and uses existing logging levels (debug/trace) without new deps, as requested. Its deliverables mention README/Rustdoc updates and clean commit history, keeping the change surface understandable. A small nit: it includes an example server, which slightly stretches your “no full examples/tests” guidance, but still keeps scope tight otherwise. Model B implements the same core pieces but drifts more: it adds multiple public entrypoints, a CHANGELOG, and explicitly references integration tests, which exceed your scope. B’s API listing feels broader than necessary and risks accidental API bloat beyond the requested mirroring of plain/TLS accept paths. Both models claim proper feature gating; A better stresses compiler elimination and backward compatibility. Both handle query vs header, but A’s write-up is more precise about header scheme matching and whitespace rules. Overall, Model A delivers the requested capability with tighter scope control, clearer alignment to the Technical Considerations, and less ancillary churn than Model B."
+    },
+    {
+      "prompt": "“Scope-only improvement: make auth private and ensure all token-auth code paths are feature-gated. In src/lib.rs, replace pub mod auth; with #[cfg(feature = \"token-auth\")] mod auth; and add #[cfg(feature = \"token-auth\")] pub use crate::auth::TokenValidator;. In files that use token-auth types (e.g., src/handshake.rs), wrap related use lines and functions in #[cfg(feature = \"token-auth\")]. Do not change behavior when the feature is disabled.”\nmake sure the code is running fine(cargo build and cargo test) give me the final codebase without the target file and commit the changes made.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1c40o6t5Lc7j37X2bQwjQ2RCAHLiKgO8K/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1nrkCIGWYMv3yX054LIgGMFGWii0WqBDT",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is the better choice because it strictly follows your scope by making the auth module both private and feature-gated in src/lib.rs with #[cfg(feature = \"token-auth\")] mod auth;, adding the gated public re-export for TokenValidator, and wrapping all related imports and functions in src/handshake.rs with proper #[cfg] guards to ensure zero leakage when the feature is off. It explicitly verifies builds and tests in both modes (cargo build and cargo test with and without the feature), updates the example minimally to use the new public re-export, and confirms no behavior change when disabled. Model B, while implementing privacy and gating, does not clearly apply the module-level #[cfg] guard, focuses more on documentation/README updates, uses cargo check instead of full build/test for verification, and omits explicit confirmation that every related use and function in handshake.rs is gated. Both preserve backward compatibility, but Model A offers tighter scope control, stronger verification, and more precise alignment with your prompt."
+    },
+    {
+      "prompt": "In src/handshake.rs, make extract_token zero-allocation and strict about precedence/empties: change to fn extract_token<'a>(req: &'a Request<()>) -> Option<&'a str>. Check Authorization first using case-insensitive bearer prefix, trim() the remainder, and return None if empty. Only if no header token, read the token query param and return None if empty. Remove to_string() allocations and return a borrowed &str.after making the changes give me the final codebase as a tar file do not include the target file in the result and commit the changes also.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1cnOyKiepVODroFwVhS9uvs3_CNArc6Yh/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1BihhTTxzPwphMTYmy0aCbmjuDiZr8bMm",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A delivers exactly what was requested — it updates extract_token to the zero-allocation, borrowed &str signature, removes all to_string() calls, and strictly enforces the precedence/empty rules with case-insensitive Bearer matching and immediate None returns for empty values. It clearly documents where and why changes were made, verifies builds and tests in both feature modes, and confirms no regressions. Model B implements the same core idea but is less explicit about the exact code changes, omits some type details, and leans on generic “all tests pass” claims without the same level of mode-specific verification. Model A is therefore the stronger, more precise, and better-aligned implementation."
+    },
+    {
+      "prompt": "Keep within scope: in src/handshake.rs, implement a safe create_unauthorized_response() for the auth-fail path. Build the response without unwrap!/expect!, set 401, add WWW-Authenticate: Bearer and Content-Type: text/plain; charset=utf-8, and use the fixed body Unauthorized: Invalid or missing authentication token. Route all rejection branches to this helper.\nafter making the changes please give me the final codebase as tar with no target directory.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/12X_28mtwQM6920l8Hq2GOUwVVmdSaShE/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1BYHwt7LzOP6zbsQL6SdDJW6fnJWMVGMw",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 7,
+        "organization_modularity": 6,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is the better choice because it strictly follows your scope while delivering a safer and more efficient create_unauthorized_response() implementation. It eliminates all unwrap!/expect! calls, pre-allocates the string buffer for efficiency, and uses infallible push_str() for building the response, ensuring panic-free execution. B clearly documents the exact wire format with proper status, headers, and content length, and explicitly confirms that both invalid token and missing token branches are routed through this single helper. It also verifies builds and tests in both feature modes, matching your requirement for a clean, runnable final codebase. Model A also removes panics and sets the correct headers and body, but relies on format!() to build the full response string, which can be less efficient and may not align perfectly with the crate’s existing HTTP primitives. Overall, Model B provides clearer branch unification, more deterministic construction, and stronger alignment with robust production standards."
+    },
+    {
+      "prompt": "Within src/handshake.rs, make the plain and TLS auth entrypoints mirror each other: call extract_token, validate, and on failure return the 401 response immediately with no upgrade or I/O afterward. Optionally factor the shared check into a private helper (no behavior change). Replace any logs that print token data with neutral trace/debug lines that never include the token value. make changes and return me the final codebase without the target directory.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1V9d1-5v0d5Mgl9MZC7u7jMFEFbNn7qgG/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1OmMoy9Fo0R3nLor0CUz1EVGj2x8BNjJZ",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better because it mirrors the plain and TLS entrypoints without renaming or expanding the API surface, keeping the scope tight. It factors the shared logic into a private helper, ensures immediate 401 on auth failure, and guarantees no upgrade or further I/O afterward. It explicitly states that logging never includes token values and shows neutral debug/trace messages. A also confirms identical flow across both paths—extract, validate, short-circuit on failure—which is exactly what you asked. Its verification covers builds with and without token-auth, plus TLS, aligning with “no behavior change” when disabled. Model B, while conceptually similar, introduces new function names, which risks API drift beyond “mirror each other.” B’s added export details feel like scope creep rather than a minimal refactor. A’s focus on routing all rejection branches through the helper is crisper and easier to review. A’s security note about never logging token contents is unambiguous. Both aim for consistency, but A maintains compatibility and minimizes churn. Net: choose Model A for stricter scope adherence, cleaner mirroring, and safer logging discipline."
+    },
+    {
+      "prompt": "now everything looks fine stag and commit all the changes and give me the final codebase as a tar file with no target directory.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1dWPWqMAN9XheM6cc53BAYn381St2kUmv/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/19MY3C7zArKyQSXAzDgHLJ7IeHDqS_kOO",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better because it gives concrete, reviewable evidence: a clean git log with specific commit hashes and scoped messages that map directly to your prompts. It explicitly confirms the working tree is clean and details verification across modes, showing discipline around release readiness. A also highlights immediate-401 behavior, zero-allocation extraction, safe 401 construction, and private/feature-gated auth, demonstrating end-to-end coverage. Its deliverable list is precise and constrained, avoiding fluff while proving scope adherence. The commit ordering in A makes it easy to bisect or audit changes if needed. Model B’s summary is competent but more generic, repeating high-level claims without the same auditability. B lacks concrete identifiers for commits and leans on broad “verified” statements, which weakens traceability. A’s emphasis on “no target directory,” examples, and docs is balanced and still within scope. Logging and security considerations are stated clearly and consistently in A. Both models claim the same features, but A substantiates them with specifics. Net: choose Model A for traceability, scope discipline, and stronger release hygiene."
+    }
+  ]
+}

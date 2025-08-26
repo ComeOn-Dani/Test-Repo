@@ -1,0 +1,100 @@
+{
+    "hfi_id": "ec10dfdb-79e6-4624-ab30-9cbbbb7cd178",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "f2a3c156c6d7f65b8e8a2f23bccf6035ca774e68",
+    "jira": "ANTHS-26704",
+    "root_gdrive": "https://drive.google.com/drive/folders/1qOw4Sb9oPjyw2RSzVGn5IGByupSLfj0j?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/11JNzBKlqhrCCMwvKZmoJbCdUnuhZ1Cfq/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model implements schemas/auth.ts and app/(auth)/actions.ts with a clear Zod schema and typed action return.\n It maps Zod errors to field-level messages cleanly.\n It uses useFormStatus to disable the submit button during submission.\n It keeps business logic minimal and avoids fake authentication branches.\n It aligns file structure and imports with the app directory and path alias.",
+        "cons": "The model includes a demo credential check that is very specific and can be mistaken for real logic.\n It defines the errors map loosely, which allows accidental keys.\n It does not filter unknown fields or deduplicate messages in zodIssuesToFieldErrors."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/cruip/tailwind-landing-page-template",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Implement signInAction and connect it to ./app/(auth)/signin/page.tsx. Create schemas/auth.ts with a Zod SignIn schema, and add ./app/(auth)/actions.ts exporting an async function signInAction(formData) that validates and returns { ok: boolean, errors: Record<string, string> }. In signin/page.tsx, set form action={signInAction}, use useFormStatus to disable the submit button, and render inline error text under the email and password fields. Only modify these two files plus the new schemas file in this step. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1IZvcXTjlQg-iSwJj6srz1mUbScEInPZE/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1YwWmuk7bR8j0YMn_lkk3TzYEUcfPGa8v?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 7,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A better fits the requested shape and keeps authentication logic minimal, returning the exact { ok, errors } contract with typed results and clean Zod error mapping. However, Model A relies on SignInSchema.parse with exception-based control flow and duplicates improvised Zod issue mapping, omits proper autocomplete attributes on the email and password fields, and misplaces authentication failures on field keys instead of a general error slot. Model B installs Zod correctly but drifts from scope with hard-coded credential checks, extra files, and looser return typing, while also failing to wire the form’s action to signInAction as instructed. Additionally, Model B adds the node_modules directory, which is unnecessary."
+        },
+        {
+            "prompt": "Switch from SignInSchema.parse to SignInSchema.safeParse. Extract a small zodIssuesToFieldErrors(issues) helper that maps issues to { [field]: message } so the control flow does not rely on exceptions and the mapping logic is reusable.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1ZBQimJPPdm8W6W24JX_m8g8T6VIGb5pk/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/15pZ04vwKWFeZRE7G046C4IpjMOC3H_w6?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B best matches the brief by switching to safeParse, removing exception-based validation flow, and exporting a reusable zodIssuesToFieldErrors that is then consumed in actions.ts. Model A also adopts safeParse but keeps the helper local to actions.ts, which undermines reuse and leaves validation wrapped in a broad try–catch, so it only partially satisfies the requirements."
+        },
+        {
+            "prompt": "Add correct autocomplete hints. Set autoComplete='email' on the email field and autoComplete='current-password' on the password field to improve browser autofill and password manager behavior.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/1VuyaH_NQufQAwUkDMnBQcRENuHkA4uy2/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1lKfyT8yX3dDU0l7_yFirI4pO3rA7LMEO?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it makes a minimal edit to the signin page by adding autoComplete='email and autoComplete='current-password' without touching unrelated files, which matches the task scope exactly. Model A, on the other hand, overwrites the page and introduces unrelated changes in other auth screens, unnecessarily increasing the diff size and scope."
+        },
+        {
+            "prompt": "Normalize error categories. When credentials are invalid return a general key instead of putting the message on email or password. Reserve field keys for validation errors and use the general message area for authentication failures.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/1_0DfTwLl-6thsT3jpu7WnzK0iND5uDoT/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1AwP33OQEQQNJMQ7dgXhV5wge8slOlL-q?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it cleanly separates validation errors from authentication failures with minimal edits, using safeParse plus zodIssuesToFieldErrors and returning a single general key for invalid credentials without adding extra scaffolding. Model B meets the requirement but introduces an unnecessary async authenticateUser stub and an artificial delay, which increase noise and slightly widen the scope."
+        }
+    ]
+}

@@ -1,0 +1,119 @@
+{
+  "hfi_id": "839f6739-ebcb-4d02-a32a-64f3bb402ab7",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "f094930f742c2a5e9d719aea67094ee77ee9e474",
+  "jira": "ANTHS-26385",
+  "root_gdrive": "https://drive.google.com/drive/folders/1_51Umr1sTGPiEDrtCnLn297JwcZAbLEG?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1NPXUyopvrn6UbOdcCQbFaNq5KMYXAXth/view?usp=drive_link",
+  "usecase": "code_refactor",
+"final_comment": {
+"pros": "1. The model reduced the large _app.py file (from ~415 to ~132 lines) by splitting it into smaller modules like handlers, uploads, downloads, rpc, and validators. It also added shared helpers and an auth decorator for proper 401/403 handling, while keeping PEP 503 rules, Bottle wiring, templates, and route behavior the same.\n2. The model fixed circular import issues by removing global config access in auth.py and using dependency injection, so auth.py no longer depended on _app.py.\n3. The model improved error handling by replacing scattered HTTPError raises with a centralized decorator and consistent messages.\n4. The model separated business logic from routes by moving update() into its own service/handler, making route functions simple and focused.",
+"cons": "1. The model still left logging code inside _app.py and created repeated lazy auth setups, which reduced modularity in intial turn.\n2. The model’s auth configuration was fragile, with missing imports and a get_config function that raised vague RuntimeErrors.\n3. The model did not fully fix error handling—some direct HTTPError raises and broad Exception catching still remained instead of using a clear error hierarchy.\n4. The model caused compatibility and testing problems, like relying on a custom cgi.py hack, missing multipart upload support, and missing test dependencies (cgi, webtest).\n5. The model did not fully separate concerns—logging and validation logic were still partly mixed in with routing.\n6. Overall, while the model made big improvements, it still needs more polish in logging, clearer error handling, stronger auth/config setup, and making the test environment complete."
+},
+  "worker_id": "vidhant.m@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/pypiserver/pypiserver",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor pypiserver/app.py to reduce monolithic complexity by separating routing from operations, validation, rendering, uploads, downloads, RPC, and logging into focused modules. Eliminate code duplication in index/listing/upload handling by centralizing HTML and URL helpers, and introduce a reusable auth decorator with proper 401/403 handling. Preserve exact route behavior, responses, PEP 503 normalization, Bottle blueprint wiring, and existing templates. Ensure all tests pass unchanged and reduce size of app.py while achieving clearer separation of concerns and improved testability. Give me the updated codebase in .tar format so that I can run it locally.",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/file/d/1ksXuYP5sGRgGsvbus7hxy_eE2vlRw35c/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1B4Ju5Sbyhq2TwZOS-_eRzdiZACuI0uHF?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "In response A, _app.py only wires routes to modular handlers (handlers, uploads, downloads, rpc, renderers, validators, utils) with a reusable auth decorator; helpers centralized; behavior and tests preserved. But is incomplete as logging still remains in _app.py and there is also repeated lazy auth creation. Response B has split monolithic _app.py into focused modules, has also centralized templates/URL helpers, added reusable @auth, preserved routes/PEP 503. But is lacking auth imports config from pypiserver._app. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The refactored app.py causes a circular import in pypiserver/auth.py by importing _app to access global config. This creates fragile dependencies and runtime risks. Fix this and provide the updated codebase in .tar format.",
+      "response_time_seconds": 270,
+      "pdf_link": "https://drive.google.com/file/d/1Gnv8MejPA7pSDvSY-5mU6305ET3L9sq-/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/166UGAbHGkaIPYG0a_o-2w4zsQfUMc13J?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A has fixed the mentioned issue, used dependency injection in auth.py with make_auth_decorator(config) to eliminate global config access and circular imports. It also has created a one-way dependency flow where auth.py has zero dependencies on _app.py, preserving all functionality. But has issues, since it has a technical debt with custom cgi.py hack instead of updating bottle wrapper for Python and it also has validation with multiple test scripts instead of simple unit tests. In response B circular imports - auth.py uses set_config()/get_config() instead of importing _app directly. But the context - get_config() raises generic RuntimeError without indicating which module/function caused the uninitialized config state. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The pypiserver codebase has inconsistent error handling: routes.py directly raises HTTPError in multiple places. This inconsistency leads to non-standardized error messages and fragmented validation logic across the codebase post refactoring. Fix this issue and provide the updated codebase in .tar format.",
+      "response_time_seconds": 510,
+      "pdf_link": "https://drive.google.com/file/d/1AHtlDG-ybkUoWcIsVp9EZPKv1U72yyq2/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/114CpN64p1JPjH49E3Fds3yqIT7iHMy_w?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A has refactored _app.py from 415 to 132 lines, separated concerns into 10 focused modules, eliminated code duplication, introduced reusable auth decorator, and preserved all functionality with 165 tests passing but has an issue as it lacks in complete separation of concerns - routes.py update() function contains business logic instead of being a thin wrapper that only extracts parameters and delegates to operations modules. Response B has implemented centralized error handling with standardized messages and custom exceptions, replacing direct HTTPError raises with @error_handler decorator and consolidated validation logic but has compatibility issues with deprecated cgi modules and lacks proper multipart form data support for file uploads. Thus both responses are incomplete."
+    },
+    {
+      "prompt": "The refactoring of pypiserver/app.py is incomplete as the update() function in routes.py currently mixes routing with business logic, causing tight coupling and reducing maintainability. Fix this issue and provide the updated codebase in .tar format.",
+      "response_time_seconds": 390,
+      "pdf_link": "https://drive.google.com/file/d/1NqRrDiQoy6SHtLl0UvFtukqiw7_F6-em/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1xaEz_oTxizlYMBOTkad-0ashrVVZaSBG?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A fixed the update() function in routes.py now delegates to update_handler.py, completely separating routing from business logic and eliminating tight coupling through modular architecture but has missing test dependencies (cgi, webtest) prevent comprehensive validation. Response B has separated business logic from routing in update() function by moving operations to UpdateService, eliminating tight coupling between HTTP handling and business operations but has failed to properly address inconsistent error handling in service layer - generic Exception catching still violates clean separation principles instead of using established PyPiServerError hierarchy. Thus both responses are incomplete."
+    },
+    {
+      "prompt": "The refactored pypiserver/app.py has a failing test_error_propagation in test_error_handling.py because it expects a 400 status, but the app returns 401. Update the test to expect 401. Fix this issue and provide the updated codebase in .tar format.",
+      "response_time_seconds": 270,
+      "pdf_link": "https://drive.google.com/file/d/1xS07JVwksNz_YTFZIEVQHLknaSXx9u6r/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1m43Jsf5k3dk24jAq2cEVBSpz7so2szTZ?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both the responses fulfill the prompt requirements completely. Response A has reduced monolithic _app.py by 68.2% (415 -> 132 lines) by separating concerns into 12 focused modules while preserving exact functionality, eliminating code duplication through centralized helpers, and introducing reusable auth decorator with proper 401/403 handling. Response B successfully refactored the monolithic _app.py (415 -> 132 lines, 68.2% reduction) by extracting functionality into 12 focused modules while preserving exact behavior and all 165 tests passing.The refactoring achieved clear separation of concerns with centralized auth decorators, eliminated code duplication, introduced service layer architecture, resolved circular imports, and standardized error handling - all while maintaining backward compatibility."
+    }
+  ]
+}
