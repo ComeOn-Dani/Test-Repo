@@ -1,0 +1,100 @@
+{
+    "hfi_id": "d62efb6e-ae8f-40f6-a660-4c06870f0daf",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "668b576f790f7f159b4c0a0d2c3664b739a9ecb4",
+    "jira": "ANTHS-27552",
+    "root_gdrive": "https://drive.google.com/drive/folders/1EjbgHuJgx2317olTymItaTiVwlBgh8J5?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1djTVIIYbEFlgvxt774LqsRIsGHfunAhu/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "The model delivers the required hook surface and uses a server snapshot with useSyncExternalStore.\nIt persists menu state with guarded storage reads and writes and restores it on init.\nIt implements a single pointerdown capture listener and a single keydown listener with AbortController cleanup.\nIt avoids layout reads, binds aria expanded, and returns focus after closing.\nIt limits edits to the two files and keeps UI strings and routing unchanged.",
+        "cons": "The model uses a single global ScrollManager instance which prevents two consumers from using different offsets at the same time.\nIt creates and styles a sentinel element dynamically rather than using rootMargin which could avoid extra DOM nodes.\nIt lacks validation for negative or non numeric offset values.\nIt does not handle live offset changes without rebuilding the manager."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/Abdullah-moiz/Job-Portal",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Create hooks/useNavbarController.ts that uses useSyncExternalStore to derive isScrolled from an IntersectionObserver sentinel and a rAF coalesced passive scroll subscriber, exposes { isScrolled, isMenuOpen, openMenu, closeMenu, toggleMenu } with storage reads and writes guarded by typeof window and try catch JSON helpers, then update components/NavBar.jsx to remove inline listeners, register a single pointerdown capture outside click handler and a single keydown handler with an AbortController for cleanup, bind aria expanded and focus return to state, avoid layout reads and redundant setState, and keep UI, strings, and routing identical while limiting edits to these two files. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1KBpNLLAZvmn9p_RCnORBfBTrx8oY4vs8/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1cLzLhJmZ5xzU-jIG7CB-seTHJy77K0wA?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": 1,
+                "error_handling": 5,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B is better because it implements an external store for both scroll and menu state, includes a server snapshot for useSyncExternalStore, persists menu state across sessions, and updates NavBar.jsx with centralized event listeners and focus return while keeping the UI and routing unchanged. Model A does not store or restore menu state, uses duplicated inline listeners, and misses a server snapshot, which risks hydration mismatches, though it does use a proper button for the hamburger trigger. However, Model B still uses an icon with role='button' and hardcodes a 20 px sentinel threshold; replace it with a real button, move the keyboard handler onto it, and expose a configurable offset that defaults to zero to align with the header height without layout reads."
+        },
+        {
+            "prompt": "Replace the icon with a real <button> element instead of using role='button', and move the keyboard handler onto it for stronger semantics and focus support.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1HvZLaJ88JYOpx3GUq7ryLa8iygsc0NtX/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ZQJu0AQOq1MngDZIhjgrW-tfDK_EnyJY?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it swaps the icon for a native button with explicit focus ring styling, which improves semantics and visible focus without changing behavior. Model A also uses a real button but lacks visible focus treatment, and both models redundantly handle Enter and Space via onKeyDown, which can cause double toggles."
+        },
+        {
+            "prompt": "Remove the custom onKeyDown handler and rely on the native <button> activation with onClick only. Verify that pressing Enter or Space toggles the menu exactly once and that there is no duplicate invocation in keyboard driven flows.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1m_al_NILYHbX72pjSkfox7cQ9S0sQN2_/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/13aZki6wNTqGqGiDbnJfuhGSSCxqkUX28?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it removes the custom onKeyDown and relies solely on native button activation, and it adds concrete verification artifacts that document Enter and Space event sequences to prove a single onClick invocation. Model A also removes the handler and passes a build, but it does not provide evidence of verification and its documentation is thinner."
+        },
+        {
+            "prompt": "Make the sentinel offset a parameter with a default of zero so the hook can match the header height without layout reads.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1wu9bupEeemaCfsXmwvni7FdBuyGy0Q3J/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1OQfb85xRXW4fFReWsuLWMLOd0J9zcYVw?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": 6,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better because it exposes a zero default offset parameter and applies it consistently in both the IntersectionObserver sentinel and the rAF coalesced scroll fallback, enabling the NavBar to match header height without layout reads and with correct server snapshot behavior. Model A acknowledges the idea but provides no concrete interface, flow of the offset through the hook, handling for multiple offsets, or cleanup details."
+        }
+    ]
+}
