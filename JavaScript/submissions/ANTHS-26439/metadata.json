@@ -1,0 +1,100 @@
+{
+  "hfi_id": "3a2f3821-eafb-4ea4-90fa-4ab32743a748",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "a234a68e528480ab29dbc83ab588e045a75bb010",
+  "jira": "ANTHS-26439",
+  "root_gdrive": "https://drive.google.com/drive/folders/1XQC0DGSCC8LZ-bLX-xEmaHJG4jJ7d6vw",
+  "final_codebase_link": "https://drive.google.com/file/d/1p_llmSqVc3-kBGkQj8_Tf04_-cwlfcdV/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+        "pros": "Jitters only at creation → stable, predictable TTL on reads, Proper min/max clamping with thorough report.ttl assertions, Typings and docs clearly note “expiresIn only” and usage",
+        "cons": "Slightly fewer test cases than B, API.md wording slightly less polished in range notation, Doesn’t use a formal sinon stub (monkey-patches Math.random)"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+"repo": {
+    "repo_link": "https://github.com/hapijs/catbox",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add a new jitterPct option (0–1) in lib/policy.js and apply it in TTL calculations, randomizing up or down within the percentage, clamped between 1 ms and baseTtl * (1 + jitterPct). Make sure report.ttl shows the jittered value when decorated. Update lib/index.d.ts to include jitterPct?: number in PolicyOptions with a note. In API.md, document the option, its valid range, that it works only with expiresIn (not expiresAt), and add a short example. Finally, in test/policy.js, add a describe('jitterPct') suite that stubs Math.random() to confirm bounds, clamping, and report.ttl propagation, while verifying no effect when the option is absent or when expiresAt is used.",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/file/d/1I2_I9vI2Qp4AWk6YcQ_vNuwnvJUGlicm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1F47pe3Omnu-DAjJcYBmb6gFdmiiaZE7Z?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": 5,
+        "error_handling": 2,
+        "documentation": 5,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is the safer choice, applying jitter once at creation to stabilize TTL while still mitigating stampedes, with clamps and thorough report.ttl tests ensuring predictability. Model B re-jitters on every ttl() call, creating non-deterministic expiries that complicate debugging and observability. Though B’s docs are slightly cleaner, A’s approach better matches production cache expectations and the prompt’s intent, making it the more review-ready option."
+    },
+	{
+      "prompt": "Add CHANGELOG.md with a new version bump summarizing the jitterPct feature; update package.json to the next minor version; in README add a short “Why jitter?” subsection with a one-sentence cross-link to API.md and state explicitly that jitter is applied only at creation (age === 0), works only with expiresIn (not expiresAt), and is clamped to [1ms, expiresIn*(1+jitterPct)].",
+      "response_time_seconds": 540,
+      "pdf_link": "https://drive.google.com/file/d/1qvefUiWecu22LdglZSoiU-FVnNbepE3o/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1QI7Xhr9PBSE8xPHGZ2jTx77LkYRoyyWA?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 1,
+        "documentation": 5,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Both models document jitterPct correctly with version bump, CHANGELOG, and README notes, but Model A is release-ready with a real date and concise “Why jitter?” pointer to API.md. Model B leaves a placeholder date, signaling unfinished release hygiene. Overall, Model A is the immediately shippable choice."
+    },
+	{
+      "prompt": "Create .github/workflows/ci.yml running on Node 18/20/22 that does: npm ci; npm run lint; npm run typecheck; npm test with coverage gate; upload HTML coverage artifact; run an npm pack validation step that ensures only intended files ship. Add npm scripts and tooling: 'lint' using eslint (standard js config), 'typecheck' using tsc against the d.ts (noEmit), and 'package:validate' that runs npm pack and verifies the tarball file list.",
+      "response_time_seconds": 680,
+      "pdf_link": "https://drive.google.com/file/d/1OWv-KQ8QSzOSeKc4GEw4EXOZasDyo0Qb/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1MAWS7QhToOkBEz_QXaIalgH3Uf1C0q55?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models provide strong CI pipelines, but Model B is stricter and fully compliant. It uses tsc --noEmit for accurate type checks, validates the npm pack tarball directly for exports, and applies tighter linting, while Model A relies on plain tsc and string parsing. Overall, Model B aligns better with the prompt and is more production-ready."
+    },
+	{
+      "prompt": "Refactor jitter tests to use sinon.stub(Math, 'random') with afterEach restore; replace ad-hoc monkey-patching; add a fuzz test that samples multiple random values to assert TTL stays within [1, expiresIn*(1+jitterPct)] and that report.ttl mirrors the computed TTL; keep existing 'no effect without jitterPct' and “no effect with expiresAt” cases and ensure getDecoratedValue paths still propagate the jittered TTL.",
+      "response_time_seconds": 660,
+      "pdf_link": "https://drive.google.com/file/d/1hl4JJwO5UUHm1OefozHLvrFntZJujOVC/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1SRbdj8IXVGRbmoqN-A1PO61XMvdIgM4R?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Both models deliver the required fuzz and TTL tests but fall short by monkey-patching Math.random instead of using sinon stubs with restore. Coverage is otherwise equal, but Model B’s more cohesive, concise structure gives it a slight edge, while Model A is clear but more verbose."
+    }
+  ]
+}
