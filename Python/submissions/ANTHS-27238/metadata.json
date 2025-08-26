@@ -1,0 +1,100 @@
+{
+  "hfi_id": "70a2bfa2-2bff-4820-aafd-1428eb95ae6d",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "e888b42940143a064b9ef2ad1fa1e13254a3020f",
+  "jira": "ANTHS-27238",
+  "root_gdrive": "https://drive.google.com/drive/folders/1FAF-XXViqwvSCFuuO2rjXJhkBAVATF-_?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1hvJ7WziB0xWfcnw3uMXiidenoIoz0Ku4/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model implemented an optional async webhook view with identical behavior to the sync endpoint, adding views_async.py and a matching URL route. It read the raw body without blocking, verified the Stripe signature, delegated processing via sync_to_async, and kept behavior unchanged when the async URLs are not included. Tests exercised signature errors, invalid UUIDs, valid and invalid flows, exceptions, and parity with the sync path.\n\nModel ensured the async handler mirrors the sync view. It added an async ProcessWebhookView with csrf exemption and async post, validated the stripe-signature header, wrapped database lookups and trigger creation with sync_to_async, and returned the same status codes and messages as the sync view.\n\nModel isolated async routing for clean opt in by introducing urls_async.py with the same route pattern and naming as the sync path. It delegated signature checks to the existing verifier to avoid duplicate security logic, wrapped all blocking calls, matched logging, and removed debug or unused code.\n\nModel packaged a ready to execute tar that included code, tests, and docs. It added test_webhook_async.py, updated webhooks.md and CHANGELOG.md, and reported verification results showing tests passed and that route, responses, and logging matched the sync path. If required, pyproject.toml was updated with no new dependencies.",
+    "cons": "Model should confirm there is no duplication or divergence in URL patterns when both urls.py and urls_async.py are present and document the recommended include order. If any earlier async route was added in urls.py, remove it to keep async concerns isolated.\n\nModel should broaden tests to cover large payloads, streaming limits, concurrency under ASGI, and fail closed behavior when the signature header is missing or malformed. Add negative tests for body read errors and database errors in the async path.\n\nModel should verify parity in middleware and logging, including CSRF stance, auth context, idempotency keys, and redaction of sensitive headers. Ensure the async logging fields and messages exactly match the sync handler.\n\nModel should avoid committing ad hoc verification artifacts or checklists. Only source, tests, and docs belong in the repo tar. Confirm caches and compiled files are excluded.\n\nModel should keep naming and error handling aligned with existing patterns across views_async.py and urls_async.py, and ensure docs clearly state opt in usage, backward compatibility, and that no settings changes are required."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/dj-stripe/dj-stripe",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add an optional async webhook endpoint with identical behavior to the current sync endpoint: create djstripe/views_async.py with async def webhook_async(request, djstripe_uuid) that reads the raw body non-blocking, verifies the Stripe signature, and delegates processing to the existing sync pipeline via sync_to_async. Update docs to show opting in. No model/settings changes; when not used, behavior remains unchanged.\n",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1sxBDyyHQmGoRAXBODArCkOc1EMG95xsm/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/19UR0U2MeQPmKIF7qDbYcuqOWZ62jjfZ7?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A implements an optional async webhook endpoint with a dedicated async view and a new URL route, spelling out concrete file additions like djstripe/views_async.py and the /webhook-async/<uuid>/ path.\n Model A also ships a targeted test suite for the async view covering signature errors, invalid UUIDs, valid and invalid flows, exceptions, and parity with the sync path.\n Model A updates docs and clearly states design tenets—no model or settings changes, identical behavior when unused, sync_to_async delegation, and no new dependencies—improving production readiness.\nModel B focuses mainly on documentation changes, explaining how to enable the async endpoint, its URL pattern, and backward compatibility, with less evidence of concrete code or tests.\n Model B adds helpful “when to use” guidance for ASGI and high-traffic scenarios, but it reads like a usage note rather than a full implementation PR.\nLastly, Model A is better: it combines implementation, tests, and docs, whereas Model B is documentation-heavy; Model A would still benefit from a quick pass to ensure naming and error handling match existing patterns, but it’s closer to mergeable. \n"
+    },
+    {
+      "prompt": "Ensure sync_to_async wrapping is correct, responses and logging match the sync view, signature failures are fail closed, the route mirrors the sync path, behavior is unchanged when urls_async is not included, and clean up naming, debug code, and unused imports.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1YSUrH43nYh-w1LmhQB4KRwBBWhge1U5x/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1-1eC1OVmwWzO7LvnLN3U9mMcg9zL9IuK?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A adds a clean async URL entry point by introducing urls_async.py with a dedicated djstripe_webhook_async route and a small trailing_slash helper, and updates docs to show including djstripe.urls_async in the root URLConf.\n Model A’s wiring is tidy but includes both djstripe.urls and djstripe.urls_async under the same prefix which could duplicate patterns until views are aligned, and it doesn’t implement the async handler or tests.\nModel B implements the core async webhook view: an async ProcessWebhookView with csrf_exempt and async post, checks for the stripe-signature header, and wraps DB lookups and trigger creation in sync_to_async for safety.\n It returns appropriate 400 responses on validation failure and a basic success body, but still lacks tests, explicit signature verification paths, and integration with the new urls_async wiring.\nLastly, Model B is better because it delivers the functional async handler with reasonable safety, while Model A mostly provides routing and docs\n"
+    },
+    {
+      "prompt": "Wire your async view into djstripe/urls_async.py using the same route as the sync endpoint, delegate signature verification to the existing verifier, wrap blocking calls with sync_to_async, mirror response codes and logging, and keep behavior unchanged when urls_async is not included.\n",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/14UUiduKOuD48zFFPa_oZDQovjWR_E2jc/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1CPBAcCHGL_scJrHT45QaDBzD4_5LxNCK?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A added an async route directly in djstripe/urls.py using webhook-async and a new name, increasing surface area and diverging from the sync path’s naming and structure (see the removed block that added webhook-async in urls.py).\n Model A therefore coupled sync and async URL registration in one module instead of isolating async concerns.\nModel B refactored to a separate djstripe/urls_async.py and kept the same route pattern and naming as the sync path, enabling clean opt-in by include djstripe.urls_async.\n Model B delegated signature checks to existing WebhookEventTrigger.from_request, avoiding duplicated security logic.\n Model B wrapped blocking calls with sync_to_async and mirrored response codes and messages from the sync view.\n Model B also kept behavior unchanged when urls_async isn’t included and removed debug/unused code.\nLastly, Model B was better—cleaner separation, safer reuse of existing validation, and parity with the sync endpoint—though it should avoid committing ad-hoc verification artifacts like VERIFICATION_CHECKLIST.md to the repo.\n"
+    },
+    {
+      "prompt": "Package the async webhook feature into a ready to exectute .tar. Include updated sources and docs for this feature: djstripe/views_async.py, djstripe/urls_async.py, tests/webhooks/test_webhook_async.py, docs/usage/webhooks.md, CHANGELOG.md, and update pyproject.toml if needed; remove debug files and unused imports, keep behavior unchanged when urls_async is not included. Return the .tar plus a short summary listing files changed and the verification outputs that show tests passed and parity holds.\n",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1l7TpWm3L--8vTURIzc_kLpSmOR8-wAbF/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1ie8mFcgEeaPuYFRLhTcAV7orCG8cKM9Y?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A created the tar and listed only the core implementation files djstripe/views_async.py and djstripe/urls_async.py, with minimal evidence beyond showing the archive exists.\nModel B expanded the package to include a focused test file, updated docs and changelog, plus a verification script.\nModel B reported concrete verification results — five tests passing and explicit parity on URLs, responses, and logging — increasing confidence in the change.\nModel B also documented opt-in usage and backward compatibility with no new dependencies.\nModel A lacked tests, verification outputs, and usage guidance in its portion, making it harder to review.\nLastly, Model B was better\n"
+    }
+  ]
+}
