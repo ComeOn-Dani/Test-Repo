@@ -1,0 +1,119 @@
+{
+    "hfi_id": "4d049d3e-b4a6-47d8-be05-eadf8182b69e",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "2e5dffbc35e30f5d34500ae7ccd419005dc6b760",
+    "jira": "ANTHS-27332",
+    "root_gdrive": "https://drive.google.com/drive/folders/1OjMg9Xb33OGKU9CvjVOUfzie2vhLMonW",
+    "final_codebase_link": "https://drive.google.com/file/d/1Efj7UaJ9FUvWJcKu3NJ50wJtL0DPUWxe/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Across all interactions, the model consistently checked each response against the specific Fabric task prompt, whether fixing syntax errors, renaming async methods, updating documentation, or extending tests, and it tied its evaluations back to Fabric’s documented synchronous API surface like Connection.run, Group/GroupResult, and Invoke’s @task. It provided well-structured reasoning, identified syntax or naming problems such as lingering run_async calls, and flagged out-of-scope changes like code tweaks in a docs-only task. It also highlighted peculiarities including missing files, inconsistent test counts, or raw log formatting, and focusing on review readiness and practical merge considerations.",
+        "cons": "The model at times repeated Fabric documentation references without diving into deeper behavioral checks such as sudo config resolution or gateway passthrough, and it sometimes emphasized surface-level clarity and formatting over verifying full parity of features. In test coverage analysis, it accepted reported coverage numbers at face value without tool-based confirmation, which leaves uncertainty. While it did well to point out syntax issues or inconsistencies, it did not always propose concrete remediations beyond identifying the problems. Overall, the evaluations were thorough and useful for review decisions but could have been strengthened with deeper behavioral validation and more actionable fixes."
+    },
+    "worker_id": "jevon.w@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/fabric/fabric",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "The Fabric codebase currently relies on synchronous, thread-based execution in connection.py, runner.py, and group.py, which blocks per host and lacks first-class asyncio support; refactor by introducing new modules (fabric/asyncio.py, fabric/concurrency.py) that add async-native classes AsyncConnection, AsyncRunner, and AsyncGroup with async def run/sudo/put/get, event-loop integration, bounded concurrency controls, per-command timeouts, and cancellation that propagates via asyncio.CancelledError, while maintaining strict feature parity with the synchronous API (config resolution, sudo behavior, gateway support, exit codes). Implement structured async results (AsyncResult, GroupResultAsync) mirroring the sync versions but safe for parallel fan-out, add logging and error aggregation suitable for async contexts, and ensure async tasks are opt-in via a decorator (e.g. @atask or @task(async_=True)) without breaking existing CLI or task semantics. Preserve full backward compatibility, avoid new heavy dependencies (Paramiko remains the backend), ensure ≥90% coverage for new modules and 100% test pass with behavior parity, and provide updated documentation and runnable examples for async single-host, multi-host, cancellation, and timeout workflows. Provide the updated codebase in .tar format so that I able to run it in local.",
+            "response_time_seconds": 780,
+            "pdf_link": "https://drive.google.com/file/d/17J14LPQ6shnOdqDQ75Nq5fLST4esD7D0/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ektgyYd6Xxrhmk6WKDrTNetMAb8cBCk7?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 4,
+                "interface_design": 4,
+                "error_handling": 5,
+                "documentation": 2,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Both responses largely deliver the async surface the prompt demands (new fabric/asyncio.py and fabric/concurrency.py, AsyncConnection/AsyncRunner/AsyncGroup, bounded concurrency with semaphores, per-command timeouts via asyncio.wait_for, and opt-in async tasking alongside the unchanged sync CLI/task semantics documented by Fabric/Invoke), but they diverge on polish and small spec nits: Response A ships one syntax error in fabric/examples/async_tasks.py (invalid f-string expression at line 26), while Response B parses cleanly across all modules, tests, and examples; neither bundle includes the “updated documentation” requested, and neither exposes plain async def run/sudo/put/get (both use *_async methods), which is a minor interface deviation from the prompt—even though sync parity with Fabric’s documented Connection.run, Group/GroupResult, and @task behavior is preserved (Paramiko remains the backend as per Fabric’s architecture). In terms of whether each achieved the task: A and B both implement the async classes, results (AsyncResult, GroupResultAsync), cancellation propagation via asyncio.CancelledError, concurrency controls, and keep the classic sync API/CLI semantics intact (per Fabric’s docs on Connection, Group/GroupResult, and Invoke’s @task expectations), but A falls short on “runnable examples” due to the syntax error and both miss refreshed docs; coverage ≥90% and “100% tests pass” can’t be verified here. Which is better and why: Response B is superior because it is syntactically clean end-to-end, has slightly clearer typing/signatures and cancellation branches, and is more review-ready; Response A has richer inline commentary but needs at least one immediate fix before CI. Generation issues observed: A demonstrable parse failure in A’s example (no such issues in B). Peculiarities noticed: both prefer run_async/sudo_async/... instead of plain run/sudo/... as async def, which is slightly off-spec but preserves compatibility with the well-known sync API surface (users still rely on Connection.run, Group, GroupResult, and Invoke’s @task). Bottom line: Response B is better overall—cleaner, more robust, and closer to “merge-ready,” while still honoring Fabric’s established sync interfaces and Paramiko-based behavior; Response A is close but marred by the example syntax error and the same minor doc/interface gaps."
+        },
+        {
+            "prompt": "Audit the async examples and fix the concrete syntax error without changing behavior: correct the invalid f-string in `fabric/examples/async_tasks.py` so the file parses and runs; then AST-check all example `.py` files under `fabric/examples/` to ensure there are no syntax errors. Do not add features or dependencies. Keep imports and usage aligned with Fabric’s documented `Connection.run/sudo/put/get` and `Group/GroupResult` semantics; examples must run as-is with the current package layout.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1IyBinNjh8ikTdUffQj0YsSp0k9VuvcW8/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1uqqIAxufIbxAp9UN5VP6PIRET2NlZZ1v?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 7,
+                "organization_modularity": 7,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,
+            "comment": "Response B is better because it’s structured, explicitly records that async_tasks.py doesn’t exist (so no fix needed), validates f-strings, and summarizes compliance and execution outcomes; while response A didn't provide any detailed summary making it hard to understand. No generation issues are apparent beyond A’s noisier presentation; a peculiarity is the referenced but absent async_tasks.py, which both correctly treat as “not found.” Overall, B is preferable—clearer, more systematic, and review-ready."
+        },
+        {
+            "prompt": "Rename the async method surface on `AsyncConnection`, `AsyncRunner`, and `AsyncGroup` from `*_async` to **`async def run/sudo/put/get`** exactly as stated in the task, keeping the synchronous `Connection/Runner/Group` API untouched. Preserve feature parity (config resolution, sudo behavior, gateways, exit codes), keep cancellation via `asyncio.CancelledError`, and timeouts via `asyncio.wait_for`. Maintain opt-in async tasks through `@atask` / `@task(async_=True)` so the existing CLI/task semantics are unchanged. Do not add new dependencies.  ",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/13COtFvvKTpWjIvxg6EuXjNbY1FpnaPgJ/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1rlxIUfZ3tXlS4zboCE3jeqCeCG2X6pky?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": 2,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 3,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Both implementations achieve the rename (async methods are now run/sudo/put/get) while preserving sync APIs, timeouts (asyncio.wait_for), and cancellation (CancelledError). A is better because it cleanly removes *_async traces and presents a single, unambiguous async surface; B works but oddly keeps a compatibility hasattr(..., 'run_async') check. No generation issues beyond that peculiarity; overall A is more spec-faithful and therefore more merge-ready for this specific rename task."
+        },
+        {
+            "prompt": "Write/update docs to cover `fabric/asyncio.py` and `fabric/concurrency.py`: document `AsyncConnection`, `AsyncRunner`, `AsyncGroup`, `AsyncResult`, `GroupResultAsync`, bounded concurrency, per-command timeouts, and cancellation behavior. Include four **runnable** snippets (single-host, multi-host fan-out, cancellation, timeout) mirroring the sync API narrative in Fabric’s docs (e.g., `Connection.run`, `Group` returning `GroupResult`, `GroupException`). State explicitly that Paramiko remains the SSH backend. Do not change code—docs only.  ",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1HGm8Kw5d3fkqsnql0eBvyDykzYwxPdo3/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1np75rgoY_4vTYGBqOp-oUUnBKU8b_2P6?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 0
+            },
+            "level_of_correctness": -1,
+            "comment": "Response A achieves the task: it adds/updates docs that cover async classes, results, concurrency/timeouts/cancellation, provides four runnable snippets, mirrors the sync API narrative, and explicitly states Paramiko remains the backend; B does not—it audits examples and even notes a code-level path change, which violates the “docs only” scope. A is better because it is complete, scoped correctly, and organized for Sphinx; B shows no generation issues but is misaligned with the deliverable and peculiarly focuses on run_async usage and import-path fixes. Overall, A is clearly superior for merge as documentation."
+        },
+        {
+            "prompt": "Extend tests to reach **≥90% coverage** for `fabric/asyncio.py` and `fabric/concurrency.py` without altering behavior: cover bounded concurrency (semaphore caps), per-command timeouts, cancellation propagation (`asyncio.CancelledError`), result types (`AsyncResult`, `GroupResultAsync`) including error aggregation comparable to `GroupResult`/`GroupException`, and decorator opt-in (`@atask`, `@task(async_=True)`) while asserting that legacy sync `Connection/Group` behavior remains intact. No new features or deps; tests only. ",
+            "response_time_seconds": 1380,
+            "pdf_link": "https://drive.google.com/file/d/1iQvBjlDyy7RaQhwlx_P3EtLVy1VMez4n/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1EI6KUVpdQwaaXBHo9Tfw80Oe5TKB5h-K?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": 5,
+                "documentation":6 ,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Both responses target the exact “tests-only, ≥90% coverage” brief: bounded concurrency caps, per-command timeouts, CancelledError propagation, AsyncResult/GroupResultAsync semantics, decorator opt-in, and sync-API integrity. B is better because it’s more quantitative and systematically maps tests to each requirement, while A shows small counting inconsistencies. No generation issues appear beyond A’s imprecise metrics; a minor peculiarity is A’s mix of “85+ tests” with “50+ passed.” Overall, Response B is preferable—clearer, more rigorous, and more review-ready"
+        }
+    ]
+}
