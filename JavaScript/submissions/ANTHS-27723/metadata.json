@@ -1,0 +1,101 @@
+{
+    "hfi_id": "8bc9b9ad-1575-4a97-ad10-2ecbd0baaa3c",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "52e0b6353e7d78cb8ccab8d086b32fa5c6cc2922",
+    "jira": "ANTHS-27723",
+    "root_gdrive": "https://drive.google.com/drive/folders/15pTC0aS7hwQcrgOYL0FulJ33CmRSsNlR?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1Fe7lXZ2btM_g0oT6xJDiKYwgqw7Tm_jC/view?usp=drive_link",
+    "usecase": "feature_reimplementation",
+    "final_comment": {
+        "pros": "The model implements the API route at the correct path and returns { items, total, hasNextPage }.\n It debounces query updates at three hundred milliseconds and implements a Load more button for pagination.\n It keeps server files free of window usage by moving search to a client component.\n It adds basic error handling and caps the limit for performance.\n It improves UX with loading states and skeletons.",
+        "cons": "The model uses a regex fallback that normalizes only the query and can miss matches for names that include punctuation.\n It creates an AbortController per request but does not cancel on effect cleanup, which can lead to set state after unmount.\n It does not validate page and limit parameters."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/MarcosCamara01/ecommerce-template",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Rebuild search by replacing the all products filter in src/app/search/page.tsx with an API at src/app/api/products/search/route.ts that takes q, page, and limit and returns { items, total, hasNextPage }, debounce the input to 300 ms and add a Load more button for the next page, keep server files free of window usage and do not change the product card UI. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 780,
+            "pdf_link": "https://drive.google.com/file/d/1VRBNw5x6ysRi5kDc0JURx2TBYYlFClxD/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ADJBB-ZS_fYIRvwb26MN4AON9EhmmDTy?usp=drive_link",
+            "issue_type": "other",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 7,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 7,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Model B implements the requested API-based search with the correct response shape, debounced querying at three hundred milliseconds, client pagination with a Load More button, and keeps server files free of window usage, while Model A does not deliver a working solution. Model B still has correctness and maintainability risks, such as a regex fallback that normalizes only the query instead of the stored name field and a new ClientProducts wrapper that may drift from the existing card UI. However, Model B also misses deterministic sorting for stable pagination, lacks a requestId-based stale response guard with abort cleanup, and uses blanket try and catch for $text instead of targeted fallback."
+        },
+        {
+            "prompt": "In src/app/api/products/search/route.ts, make pagination stable by adding an explicit sort on a deterministic field such as { createdAt: -1, _id: 1 } before skip and limit so page boundaries do not shift between requests.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1GtxOpAgD4itUBZyKzaJ0yE356i2a3mXh/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1baAy0CWqR_1ugOUQwSCwv5dLgez30fr5?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A better satisfies the request by adding a deterministic sort before skip and limit with minimal surface area change, using the monotonic ObjectId as a stable ordering key across both code paths. Model B expands scope by altering the schema to add timestamps and mixes relevance sorting with pagination which is stable but introduces production risk and only applies createdAt in one branch."
+        },
+
+        {
+            "prompt": "Add a stale response guard in SearchResults.tsx. Generate a local requestId for each search, capture it in the fetch scope, cancel any in flight AbortController on effect cleanup, and ignore late responses when the current requestId no longer matches so state is not updated by older queries.",
+            "response_time_seconds": 240,
+            "pdf_link": "https://drive.google.com/file/d/1BaI9Y6f1K5VkDSDxeLVlNuTO2x1etRWp/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1pH109L59faaqK-mdJcPKwmUj2dFrIvaI?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it uses a monotonic requestId with correct cross scope AbortController handling, performs pre and post JSON stale checks, and only clears loading flags for the active request. Model B declares the controller inside try but references it in finally which would throw at runtime, and its currentRequestRef nulling makes stale checks easier to bypass between phases."
+        },
+        {
+            "prompt": "Replace the current try and catch probe of $text with explicit error based branching. Attempt a $text search and fall back to the regex path only when the error clearly indicates a missing or unconfigured text index, and return HTTP 500 with a concise { error } payload for all other errors. Also remove the node_modules and .next directories from the repository and clean the .git directory so it retains only necessary contents, which reduces repository size and ensures build artifacts are ignored.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/1vaLpNYoYHsLoR3Ay8jwDVzQ-xLMC4PHa/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1U0bDbR11pYWlMdYtHDOH4wXx9FO-U9h_?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 1,
+                "error_handling": 1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it separates error classification from fallback behavior by rethrowing non index errors to a single outer handler, which keeps control flow simple and consistent with the requirement. Model B adds nested tries and uses a broad message contains check for $text, which risks false positives."
+        }
+    ]
+}

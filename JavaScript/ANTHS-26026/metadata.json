@@ -1,0 +1,119 @@
+{
+  "hfi_id": "93a3f533-0e66-4404-9850-27d51db05f42",
+  "task_type": "new",
+  "language": "javascript/typescript",
+  "interface": "pr_writer_javascript_v2",
+  "starting_commit_hash": "e377492f84df1f74f0fd1fd92e2c15c27ae4b98f",
+  "jira": "ANTHS-26026",
+  "root_gdrive": "https://drive.google.com/drive/folders/1rQIweUOdKkmsBT6B5-JGHV9PVGR70EBh",
+  "final_codebase_link": "https://drive.google.com/file/d/17DZpfGooaxaY5xRbozrz07nxEI8yt2qN/view?usp=drive_link",
+  "usecase": "code_refactor",
+  "final_comment": {
+        "pros": "Clearer rank(items, qualityFilter); mapping stays in the caller, improving readability, Broader table-driven tests (whitespace, duplicates, quoted params, invalid q, wildcards), Better repository hygiene (examples/README/HISTORY) → easier review & maintenance.",
+        "cons": "Slightly more boilerplate at call sites (.map(...) after rank), Minor duplication across language/charset mapping logic, Doesn’t add advanced validation beyond existing negotiator norms (could centralize more)"
+    },
+  "worker_id": "nouman.b@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/jshttp/negotiator",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor the negotiator repo by creating two shared utilities: lib/accept/parse.js for splitItems, parseItem, and normalizeQ, and lib/accept/rank.js for compare and rank with deterministic ordering. Update lib/language.js and lib/charset.js to use these helpers while keeping exports, call signatures, case-insensitive behavior, and wildcard handling intact. Add a new test/accept.shared.test.js with table-driven cases to validate both preferredLanguages() and preferredCharsets() against scenarios like multiple items, duplicates, quoted params, invalid q values, wildcards, and whitespace. Do not modify any other files, introduce no new runtime dependencies, and ensure all existing tests continue to pass.",
+      "response_time_seconds": 390,
+      "pdf_link": "https://drive.google.com/file/d/1qvARVvzJG79H0_d_VMXxcexHhPtg5mnv/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1wGycH9FR55yT3XGD6UJQjnT2Ar98lS12?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 4,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model A and Model B both refactor parsing and ranking cleanly, but Model B stands out: it simplifies rank() by returning plain ranked items instead of mixing sorting with transformation, making call sites easier to read and maintain. It also has broader test coverage, stronger documentation, and better repo hygiene, giving more confidence in correctness and future scalability. Overall, Model B is the clearer, safer, and more reliable choice."
+    },
+	{
+      "prompt": "Ship a hardening pass on the new parse/rank utilities: add table-driven + property-based fuzz tests for invalid/edge inputs (obs-folding whitespace, quoted params, duplicate tokens, malformed/overflow q, wildcards mixing, case permutations), assert deterministic tie-breaks across thousands of seeds, enforce ≥98% line/branch coverage, and prove no new runtime deps or public API changes by snapshotting exports and running mutation testing.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/16N-TnGbaG1VxolE1DzRpzV9E8e9F0Aw5/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1R4vo9NoUP1hhnOzW-IIwj2PGaNKvz0ip?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is stronger because it rigorously tests edge cases with seeded property-based generators for reproducibility, ensures deterministic tie-breaks, adds export snapshots to prevent API drift, and applies mutation testing across the full stack. Its CI setup enforces high coverage, stable thresholds, and detailed reports. Model A has good coverage but misses seeded fuzzing, export checks, and full mutant kills, making Model B the safer and more review-ready option."
+    },
+	{
+      "prompt": "Unify negotiator surfaces on the shared helpers: refactor preferredMediaTypes() and preferredEncodings() to consume lib/accept/parse and lib/accept/rank exactly like languages/charsets without altering signatures or behavior, add a cross-suite test/accept.shared.test.js matrix that runs identically across all four negotiators, and freeze wildcard/specificity rules to RFC9110 semantics with exhaustively documented tie cases.",
+      "response_time_seconds": 980,
+      "pdf_link": "https://drive.google.com/file/d/1iL-ukeyAXeQj6gi66GpgJvlBmhpIvEBK/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1AtsRe6pKIYSX7ZikZXy0d4d57EtfykH-?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B delivers true unification by routing all negotiator surfaces through the same parse, rank, and projection helpers, ensuring consistent RFC 9110 semantics and tie-breaking. Its cross-suite tests literally reuse the same tables across functions, covering tricky media, encoding quirks, and quoted params, with clear docs on tie order and RFC references. Model A leaves some surface-specific logic and non-identical tests, risking subtle skews, making Model B the safer and more maintainable choice."
+    },
+	{
+      "prompt": "Add performance and safety guarantees: introduce micro-benchmarks for small/medium/huge headers and set regression budgets, validate inputs to avoid catastrophic backtracking or prototype pollution, cap item/param counts with explicit errors, avoid quadratic copies in hot loops, and document O(n log n) sort bounds along with before/after benchmark deltas.",
+      "response_time_seconds": 990,
+      "pdf_link": "https://drive.google.com/file/d/1oN1Zoan_6ksgioPtxnkw02jAY2uuS0BT/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1L09UeXnXx2bmBhe94IDumIHWWcSYAiPz?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 5,
+        "error_handling": 6,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is systematic, with deterministic benchmarks, hard CI budgets, and clear regression thresholds, plus strong safety checks like bounded loops, null-prototype objects, and strict guard rails. It removes quadratic patterns with preallocated arrays and efficient comparators, documenting O(n log n). Model A uses ad-hoc timing with no budgets, keeps looser limits, and still has small quadratic cases, with vague “faster” notes. Overall, Model B is safer, faster, and production-ready."
+    },
+	{
+      "prompt": "Finalize packaging and types for production: publish dual ESM/CJS with exports map, sideEffects:false, strict engines (active LTS), generated .d.ts (or JSDoc) for all public surfaces, zero optional deps, and wire CI to Node 18/20/22 on Linux/Windows with lint, type-check, tests, coverage thresholds, and release-on-tag via semantic-release.",
+      "response_time_seconds": 1090,
+      "pdf_link": "https://drive.google.com/file/d/1m23haVax3F1fyul8clgIMGoVjEilrnww/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1IuV46FW7O9EX81RgfwaBGtDqOBFSXKPn?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 6,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is more production-ready with strict package.json exposing only stable entry points, full CJS/ESM parity, tree-shaking support, and complete .d.ts coverage with typesVersions for subpaths. Its CI runs across OS/Node versions, enforces lint, type checks, coverage, and automates releases via semantic-release. Model A allows deep imports, lacks Windows coverage, has incomplete typing, and uses manual releases, making Model B the safer and more rigorous choice."
+    }
+  ]
+}

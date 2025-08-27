@@ -1,0 +1,81 @@
+{
+    "hfi_id": "85dbd5a1-377a-48d6-a38b-7b95079f58dc",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "24df7bb3f62a5fed39771bf21b018928e9efc44e",
+    "jira": "ANTHS-27110",
+    "root_gdrive": "https://drive.google.com/drive/folders/1sVkAsXH3frxivzatXm3LkrDeYsFbXvUD?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1rnhSZzSdxe0CsF2viV6rvsyyzxBnumGh/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "The model mounts LiveRegion once near the end of body\nIt removes inline aria live containers and local message state\nIt preserves strings, timing expectations, keyboard behavior, and layout\nIt limits changes to the two specified files with no visible UI changes\nIt keeps the effect dependency list compliant with exhaustive deps linting",
+        "cons": "The model recomputes getAllOptions() inside the microtask which can drift from the snapshot\nIt leaves selectionAnnouncementQueued active across close which risks a late announce\nIt relies on both isPopoverOpen and prevIsOpen.current where a single guard would suffice"
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/sersavan/shadcn-multi-select-component",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Mount <LiveRegion /> once in src/app/layout.tsx by importing it from @/components/accessibility and rendering it near the end of <body>, then in src/components/multi-select.tsx delete politeMessage and assertiveMessage state and the local announce callback, remove the inline aria-live containers, import { announce } from @/components/accessibility and call it for selection change, open and close, and search announcements, keep the existing sr-only description and selected count node, preserve all strings and timing and keyboard behavior and layout, and limit the change strictly to these two files with no new files and no visible UI changes. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/file/d/147cVplT8ntL5ZCByCnUhsXZnSQmW_sP7/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1T2b6EJj9oX5vwyQyVl7H-qP5vEd9TH0x?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 1,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models mount the shared LiveRegion in the app layout and remove the local aria-live plumbing from the component while preserving the screen reader–only description and selected count. Model A is better because it achieves the requirement with the smallest safe diff, keeps the effect dependency list lint-friendly by retaining announce, and stays strictly within the two-file scope, while Model B removes the announce dependency without clarifying lint intent. However, Model A still has noisy LiveRegion behavior during rapid selection changes, lacks microtask batching with an in-flight guard, and announces while the popover is closed because it does not use prevIsOpen for early returns."
+        },
+        {
+            "prompt": "In src/components/multi-select.tsx, coalesce multiple selection changes that occur within the same task into a single polite announcement. Use queueMicrotask with a small in-flight boolean to gather rapid toggles and announce only the final selection count string, without altering existing strings or timing semantics. Ensure this batching applies only while the popover is open and does not affect assertive open and close announcements, and remove the node_modules directory.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1OXL2MysCFwtzaZPDjg1-SEzUWG_zEVeF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1eO5HQOQlBZUF3FbVm91SsYx4hlZuppp4?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 6,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 7,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it batches selection announcements only while the popover is open, preserves the original open and close assertive messages, and still emits immediate selection announcements when the popover is closed, which matches the stated timing semantics. Model B suppresses selection announcements when the popover is closed and only updates the previous count, which changes behavior and violates the requirement to avoid altering timing semantics."
+        },
+        {
+            "prompt": "In src/components/multi-select.tsx, add early returns in the announce effect to reduce noise when the popover is closed. Use the prevIsOpen ref to detect this condition and skip building or sending a message.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1v_ZQ9HHSnDvCjSu_IN_Y-lvCoVRzEaYA/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1f9qD_GIWeXqcxESA-Pgb1rSZ6bvog6Vk?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it implements an explicit early return path and also hoists shared computations, reducing redundant work while updating the previous selection ref before returning. Model B adds a shallow early return but still keeps closed state announcement branches that can fire right after a close transition, which conflicts with the goal to skip building or sending messages when closed."
+        }
+    ]
+}

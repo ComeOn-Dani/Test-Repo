@@ -1,0 +1,100 @@
+{
+    "hfi_id": "ea3fac57-aa55-46b5-8d05-3d2fe72d646c",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "f0498405071cc3a7e8adc6605080924c3d4d0a67",
+    "jira": "ANTHS-27134",
+    "root_gdrive": "https://drive.google.com/drive/folders/1TzyB4_pcZqGvcahN-J_5PVNcABRZ6IPm?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1NaOSHH5RwZ6kMfjRCxhMeEP5HHuhlzv2/view?usp=drive_link",
+    "usecase": "feature_extension",
+    "final_comment": {
+        "pros": "The model successfully extended the AugmentedEvent class to support velocity tracking while maintaining backward compatibility, ensuring that new properties such as velocityX and velocityY were introduced without breaking existing touch event logic. It produced working builds and confirmed integration through test coverage, demonstrating awareness of the full development cycle including build, test, and distribution artifacts. The model also showed adaptability during review iterations by adjusting naming conventions from lastX/lastY to prevX/prevY, aligning with existing code patterns for clarity. Additionally, it provided a structured change summary and a clear list of modified and added files, which is useful for tracking scope and validating repository completeness.",
+        "cons": "The model frequently overproduced artifacts outside of scope, such as extra documentation files and example HTML/JS code, which would not be accepted in a production PR and indicated weak scope discipline. Inline comments tended to be verbose and sometimes restated obvious logic rather than explaining intent, reducing maintainability. Error handling remained shallow, particularly for cases like missing touch data or zero time deltas, where more defensive programming would improve robustness. The velocity calculation code was embedded directly in the update method without refactoring into a helper, leaving the function cluttered and less modular than desired. Finally, while it demonstrated test coverage, some edge cases were not fully considered, and the focus leaned more on demonstrating correctness than producing lean, production-ready code."
+    },
+    "worker_id": "chuluunbayar.r@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/yahoo/subscribe-ui-event",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Extend the AugmentedEvent class located in src/AugmentedEvent.js to add velocity tracking for touch gestures, providing richer interaction data for consumers of the event system. At present, the class tracks deltas (deltaX, deltaY) and determines axis intention, but it lacks support for calculating how quickly a user is moving their finger across the screen. The enhancement should compute velocityX and velocityY in pixels per millisecond by measuring the elapsed time between successive touchmove events, resetting the values on touchstart, updating them continuously during movement, and preserving the last velocity after touchend. This will allow downstream consumers to implement advanced gesture features such as momentum scrolling, swipe-based navigation, or flick detection while maintaining complete backward compatibility with existing event properties.",
+            "response_time_seconds": 449,
+            "pdf_link": "https://drive.google.com/file/d/13BTt4oIhQxVCJe-Msgzd5onrcOSK-lEf/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1649AMfN6354BkeMjcDwRLNSG_Pe2Tr5n?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is moderately better than Model A. Both models implement velocity tracking, but Model B provides a more consistent and integrated solution with proper reset on touchstart, continuous update during touchmove, and preservation after touchend. However, issues remain: naming like `lastX`, `lastY` could be clearer and consistent with the codebase; unnecessary extra files and verbose comments detract from production readiness; and the velocity update logic could be factored into a helper method for clarity. Error handling is minimal—cases with missing touch data or extremely rapid updates could be more defensively coded. Overall, Model B is closer to production-ready, but still requires refactoring and cleanup before merging."
+        },
+        {
+            "prompt": "The velocity tracking logic introduces new properties (lastX, lastY, and lastTimestamp) to the touch object. While they functionally work, the naming feels inconsistent with the existing style (startX, startY, deltaX, deltaY). For example, lastX and lastY could be mistaken for the final touch position rather than the previously recorded position used for velocity calculations. To avoid confusion, I recommend renaming them to prevX and prevY, which better communicates that they store the previous position before the next calculation. Similarly, lastTimestamp should be renamed to prevTimestamp or lastTouchTimestamp for added clarity. These changes will make the new attributes more intuitive, self-documenting, and aligned with the rest of the codebase, which is especially important since this class is intended for global event state management.",
+            "response_time_seconds": 211,
+            "pdf_link": "https://drive.google.com/file/d/10pGe6m1jothGpowNHp4CWRRI3q4x_wRC/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ugeZJrh8w_UlhvNLI2e9FWevhisb66Uy?usp=drive_link",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 4,
+                "naming_clarity": 7,
+                "organization_modularity": 4,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better than Model A because it applies clearer and more intuitive naming conventions that align with the established codebase patterns. Specifically, Model B renames ambiguous properties (`lastX`, `lastY`, `lastTimestamp`) to `prevX`, `prevY`, and `prevTimestamp`, which accurately communicate their purpose as previous values for velocity calculation. This reduces potential developer confusion and improves self-documentation. Both models implement the functional requirement correctly, but Model A leaves naming inconsistencies that could hinder maintainability, whereas Model B resolves them cleanly across the code, documentation, and tests."
+        },
+        {
+            "prompt": "The PR introduces extra files (velocity-tracking-example.js, velocity-tracking-test.html, and markdown notes) that go well beyond the scope of extending AugmentedEvent. While the examples and test scaffolding are useful for experimentation, they should not be merged into the production codebase. Our goal here is to add velocity tracking to AugmentedEvent.js and keep it lightweight and consistent with existing patterns. I suggest removing the additional files entirely and replacing them with targeted unit tests under the existing test suite (tests/unit/). For documentation, please avoid verbose demo-style code or large comment blocks. Inline comments should be concise and explain why we’re calculating velocities and preserving them after touchend — not restating the math or duplicating obvious behavior. This keeps the code focused, production-ready, and easier to maintain while still providing clarity to future developers.",
+            "response_time_seconds": 119,
+            "pdf_link": "https://drive.google.com/file/d/1ZIejY2hsm-Y3RX_s1FIHlZbkJTjXQPgC/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1oa-aEWLd0SV31iL-z8PQvSX-CJzQxZjd?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 4,
+                "naming_clarity": 3,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 3,
+                "documentation": 4,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better than Model A because it keeps the implementation scoped to AugmentedEvent.js without adding unrelated example or markdown files. Model A introduces extra files that go beyond the requested task and reduce production readiness. Both models implement velocity tracking correctly, but Model B adheres more closely to the scope and project conventions, even though it still has some overly verbose comments and minor structure issues. Cleanup of inline documentation and refactoring for clarity would further improve production readiness."
+        },
+        {
+            "prompt": "Can you build the codebase with new features, and provide the full repository with new features and changes and write list of all file paths that were changed in this process updated/added.",
+            "response_time_seconds": 354,
+            "pdf_link": "https://drive.google.com/file/d/1U8TnLhzW2hrRG-mcgcRoKZ19slEKyCMy/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/11a5gmarh7ZXxJ264iE6pcgdgPnZVLpXq?usp=drive_link",
+            "issue_type": "other",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 4,
+                "organization_modularity": 6,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better than Model A because it properly builds the repository, integrates the velocity tracking changes into AugmentedEvent.js, and outputs a clean list of changed/added files. Model A leaves setup and repository completeness issues unresolved. Both models functionally cover the feature, but Model B is more production-ready as it demonstrates build success, working tests, and consistent reporting of modified files. Minor documentation and organization issues remain, but overall Model B aligns closer with the task requirements."
+        }
+    ]
+}

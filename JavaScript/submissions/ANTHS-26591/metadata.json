@@ -1,0 +1,100 @@
+{
+    "hfi_id": "79db50b6-cd3d-4eee-a6a7-d3e44e68ece1",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "ddcb32358d48c5cefd5c2131f0f91a8b61b6551a",
+    "jira": "ANTHS-26591",
+    "root_gdrive": "https://drive.google.com/drive/folders/1JrVdKZwq5XICurxcKJzUKO6t0w9NZpNY?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/18wS9zlEQEQ4TJGwOl_g98xMUMXkz8GNw/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "The model uses a single helper for both middlewares and standardizes req.auth, req.userId, and req.user.\n It reads JWT expiration from env and derives cookie maxAge accordingly.\n It leaves global-password.middleware logic unchanged which preserves existing behavior.",
+        "cons": "The model does not centralize the safe property check into a helper within this file which leads to repetition.\n It leaves other non critical hasOwnProperty sites unchanged which keeps a small inconsistency."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/graham-walker/youtube-dl-react-viewer",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor authentication into a shared utilities/auth.util.js that provides parseIdentity attachIdentity and requireIdentity. Replace the logic inside middleware/authentication.middleware.js and middleware/user.middleware.js to call this helper and standardize setting req.auth req.userId and req.user. Update routes/auth.route.js so cookie max age matches the JWT expiration read from env. Keep all response texts and endpoint shapes the same. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1JtXRdis9P0RGcfCSPB9s3G_rywkT5LiT/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14NXtnZSFHi-Am0QUcVEdwI9WqebFM87e?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A better follows the spec by centralizing authentication, refactoring both middlewares, and syncing the cookie max age with a configurable JWT expiration, though it misnames the utility file and repeats user lookups. However, Model A suffers from redundant database reads in both middlewares, weak validation that allows empty or malformed userId values, and unsafe use of hasOwnProperty on decoded payloads, which could be exploited by crafted tokens. Model B uses the correct filename and avoids duplicate loads with a loadUser flag, but it hard-codes the cookie duration and weakens security by letting user JWTs bypass the global password gate while granting superuser privileges to any global token."
+        },
+        {
+            "prompt": "Make requireIdentity call attachIdentity once per request and have user.middleware.js no op if req.auth already exists to avoid duplicate database reads.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1HVlO6seXlbG66WLJi1wOeYVh4SpWQMHe/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1ctmksyNqA9OdPvtpZMFs-hf9U9Dx7Gl_?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is better because it checks specifically for undefined on req.auth, which guarantees attachIdentity runs exactly once per request and avoids duplicate database reads when a prior middleware already set req.auth to null. Model B uses falsy checks that will call attachIdentity again when req.auth is null or an empty object, which defeats the optimization and can repeat JWT verification and user lookups."
+        },
+        {
+            "prompt": "Update parseIdentity to validate that decoded.userId is a non-empty, trimmed string before assigning it to req.userId. Return a 401 response if the value is missing, empty, or not a string, which prevents malformed JWTs from slipping through.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1gzMf9Buv9HIYvm6Szf-cNtzzoKba0MsL/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1s6UadnaQGhr9DJXNil1Ak7T3xXzo7nA7?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models correctly enforce that decoded.userId must be a non-empty, trimmed string and route failures to a 401, but Model A is better because it adds defense in depth by validating again inside requireIdentity and trimming before the database query, which reduces risks from edge cases. Model B satisfies the stated requirement yet omits the secondary check and explanatory comments, which slightly lowers robustness and maintainability."
+        },
+        {
+            "prompt": "Replace decoded.hasOwnProperty('userId') and similar checks with Object.prototype.hasOwnProperty.call(decoded, 'userId') and gate assignment with typeof decoded.userId === 'string' && decoded.userId.trim() !== ''. This eliminates edge cases with crafted payloads and ensures req.userId is always a clean non empty string.",
+            "response_time_seconds": 60,
+            "pdf_link": "https://drive.google.com/file/d/1H97bNmrQIN_fg6S4sj1Ez4n2aS-ZPlwg/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1-rFUjeYlYTJfb4Z5_Hfl-jihliaNABIp?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Both models correctly replace unsafe property checks with Object.prototype.hasOwnProperty.call and gate userId assignment with strict string validation, ensuring req.userId is always a clean non empty string. Model A is better due to flatter control flow and consistent updates across the auth utility, requireIdentity, and the global password middleware; however, Model B also mirrors the safe checks throughout and adds explicit comments that clarify early rejection for invalid userId values."
+        }
+    ]
+}

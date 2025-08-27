@@ -1,0 +1,100 @@
+{
+  "hfi_id": "6aedf27a-be01-43e9-a9cf-8adfe6a96a57",
+  "task_type": "new",
+  "language": "rust",
+  "interface": "pr_writer_rust_v2",
+  "starting_commit_hash": "595d57978ea8bdaf3674b3cc05d5ccb97f9a3f39",
+  "jira": "ANTHS-26686",
+  "root_gdrive": "https://drive.google.com/drive/folders/1yH-Wh47larLzWCcSOo4imhNcXm7Fl3S7?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1YF9UNHsQOwI-v78WkvRAwDzxROiS3tqq/view?usp=sharing",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "The implementation is security-first and efficient: it enforces Limits { max_frame_size, max_message_size, max_continuations } strictly on the receive path with constant-time checks, uses checked_add to catch overflows, and—crucially—applies message limits after decompression, neutering zip-bombs and other amplification attacks. Violations consistently trigger close code 1009, continuation counts are tracked cheaply per message, and frame size is rejected early before expensive work. Defaults preserve prior behavior, while the stricter-wins logic (taking the min of legacy and new message caps) avoids configuration foot-guns. The design stays API-compatible, integrates with the existing codec (max frame size sync), and keeps hot-path overhead minimal (simple counters/branches). Documentation and examples emphasize security notes, making the feature easy to adopt without surprising send-side changes.",
+    "cons": "Two knobs for message size (legacy and new) can confuse users and require careful docs; sync between limits.max_frame_size and codec must remain airtight to prevent drift. Post-decompression enforcement can close “legitimate but highly compressible” payloads, so operators may see unexpected 1009s without observability; adding metrics/trace hooks would help. Edge cases—deep fragmentation with compression and rare UTF-8/text vs binary semantics—demand thorough tests to avoid regressions. Defaults (e.g., large caps) may still be too generous for constrained deployments, and the lack of per-route/per-peer overrides or soft-fail modes limits flexibility. Finally, spreading limit checks across several receive branches increases maintenance burden and raises the risk of a missed path if future features (new extensions or frame types) are added."
+  },
+  "worker_id": "raghvendrasingh.g@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/paritytech/soketto.git",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Configurable Message/Frame Limits\nBackground: Defenses against memory DoS and abusive peers are essential.\nRequirements:\nAdd Limits { max_frame_size: usize, max_message_size: usize, max_continuations: u32 } configurable per connection.\nEnforce during receive:\nIf a frame exceeds max_frame_size, fail the connection with close 1009.\nIf a fragmented message exceeds max_message_size or continuation count, close with 1009.\nProvide reasonable defaults that preserve current behavior when Limits unset.\nScope: Receive path only; sending unchanged.\nTechnical Considerations:\nCount post-decompression sizes if compression is enabled.\nKeep counters cheap; avoid per-byte overhead in hot path.\nDeliverables: Code, docs with security notes, and short example demonstrating limit configuration.\n After modifying the codebase, commit changes logically, delete only /target (not .git), and provide a .tar archive of the updated repo.",
+      "response_time_seconds": 1500,
+      "pdf_link": "https://drive.google.com/file/d/1s9cnCCZ5OsWLg4Rlxa5ejxxvsMZuO3Ry/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1rQRoaIUzios0_CA62pI_Cuc85OAMTjKV",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better here. It cleanly introduces a per-connection Limits via the existing builder (set_limits()), so adopters get a drop-in upgrade with defaults that preserve current behavior. Enforcement is crisp: frames over max_frame_size and messages exceeding max_message_size or max_continuations trigger a 1009 close immediately, with checks placed before costly work and with post-decompression accounting when compression is enabled. The counters are cheap (integer adds/branches only), keeping hot paths fast, and the design avoids per-byte overhead or extra allocations. Model A also ships practical touches—docs + a runnable limits_demo.rs—that show real configurations and security notes. Compared to Model B’s heavier error taxonomy and opinionated defaults, A stays closer to today’s behavior, integrates more naturally with the public API, and minimizes migration friction while still delivering strong DoS protections and predictable resource bounds."
+    },
+    {
+      "prompt": "In src/connection.rs, ensure max_message_size is applied after extensions/decompression for all paths: initial fragment, continuation, and single-frame (non-fragmented) messages. Where message length is accumulated (≈363–372), replace saturating_add with checked_add; on overflow (None) or when exceeding the effective message limit, immediately close with code 1009 via the existing close path. Do not change public APIs—only adjust these checks so decompressed size is always enforced consistently.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1jail0Dm9MQXCfs6H9f6y3ETh8Lefm9hA/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1GKlcZHySZgy2WO6NGE7SFzPPpA9ufZAg",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": ". Model A enforces the spec most rigorously by moving all limit checks to post-decompression and replacing saturating_add with checked_add, so both hard overflows and true size overruns trigger an immediate 1009 close on every path—initial fragment, continuation, final, and single-frame. It also removes misleading pre-decompression guards, avoiding a false sense of safety against zip-bombs and ensuring one single source of truth after decode_with_extensions. The accumulation is explicit and early-exit friendly, so a growing message is cut off the moment the effective size crosses max_message_size, not at some consolidated tail check. By contrast, Model B’s “unified final check” is correct but more centralized, which can defer shutdown and complicate reasoning about partial paths. Both keep the public API intact and are cheap (just integer checked_add + compares), but A’s placement of checks in every branch is clearer, less error-prone for future refactors, and better at catching fragmentation edge cases (very long continuation chains). A also documents the security rationale and attack model (overflow + compression amplification), tightening compliance without extra allocations or per-byte overhead."
+    },
+    {
+      "prompt": "In src/connection.rs where limits are read (≈366, 438, 469, 495), compute the effective message limit as the minimum of self.limits.max_message_size and legacy self.max_message_size so the stricter value wins. In setters (≈246–268), ensure set_limits also updates the codec’s max_data_size = limits.max_frame_size, and set_max_frame_size updates both limits.max_frame_size and the codec to the same value. Add one-line rustdoc to these setters clarifying precedence and synchronization. No API changes.",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1zP6stU1NeRLobYx7TSafq0ICk0ea3HXQ/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/123mkZd-B0Hq7-nGMimA13FRabJyTisB7",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 2
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A implements the stricter-wins rule precisely by switching every effective limit site to std::cmp::min(self.limits.max_message_size, self.max_message_size), so legacy and new limits can’t undermine each other. It also double-checks setter synchronization: set_limits updates the codec via codec.set_max_data_size(limits.max_frame_size), and set_max_frame_size updates both limits.max_frame_size and the codec, preventing drift. The added one-line rustdocs in all setters clearly document precedence and the codec sync contract, which helps future maintainers. Performance-wise, A’s changes are constant-time comparisons and don’t add hot-path overhead. A’s write-up references concrete lines and shows a before/after snippet, making the intent auditable. Model B claims similar behavior but is vaguer (e.g., “5 locations” without pinpointing where) and mostly re-states what already existed about codec sync. A’s emphasis on security—ensuring the smaller cap always governs—aligns with earlier max-message hardening work and reduces configuration foot-guns. In multi-turn context, A stays consistent with prior fixes (post-decompression checks, overflow handling), yielding a coherent limit story. Both keep the public API untouched, but A’s documentation note about “stricter limit takes precedence” in every setter is the clearer UX"
+    },
+    {
+      "prompt": "In src/connection.rs, move the continuation counter reset so it occurs only after the first fragment of a new fragmented message has successfully passed extension processing and size checks; if processing fails, do not reset. In the limit-exceeded close path (≈637–657), propagate the write error if sending the close frame fails instead of ignoring it; return that error immediately (1009 semantics remain). Add a brief comment noting the new reset point and that close write errors are surfaced.commit the changes",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/file/d/1O1h67zCHPHupXU-rnzbDXD7A3uCV2GkV/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/13v7zB10sN8_pJ3uDMmfygkZhqP3N0FOo",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 0,
+        "organization_modularity": 0,
+        "interface_design": 0,
+        "error_handling": 0,
+        "documentation": 0,
+        "review_readiness": 0
+      },
+      "level_of_correctness": -1,
+      "comment": "model: A. It implements the stricter-wins rule exactly where it matters by switching every effective-limit computation to min(self.limits.max_message_size, self.max_message_size), so the tightest cap always applies. A also verifies and enforces setter synchronization: set_limits updates the codec’s max_data_size from limits.max_frame_size, and set_max_frame_size updates both the limits and codec, eliminating drift. It adds crisp one-line rustdocs explaining precedence and codec sync, improving maintainability. Performance impact is nil (constant-time compares), and A’s changes align with earlier hardening (post-decompression checks, checked_add overflow handling), giving a coherent, defense-in-depth story. By contrast, Model B asserts similar changes but is vague about exact call sites and mostly reiterates existing behavior, leaving room for missed paths. Both keep the public API untouched, but A’s concrete before/after reasoning and explicit documentation make it safer and easier to audit. Overall, Model A is more thorough, precise, and security-oriented, so it’s the better implementation."
+    }
+  ]
+}

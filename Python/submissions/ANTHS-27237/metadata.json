@@ -1,0 +1,100 @@
+{
+  "hfi_id": "4ae03ff5-99e0-4ab7-bd0a-5c6430c40a2b",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "e888b42940143a064b9ef2ad1fa1e13254a3020f",
+  "jira": "ANTHS-27237",
+  "root_gdrive": "https://drive.google.com/drive/folders/1NiWEcqJ_4JufFENwmlE5FOjWE156IjwY?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1jFV2p-LridMHbAeuNWdCn2n8cp1Ma9Ld/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model implemented multi-secret verification end to end: introduced a WebhookSecret model with fields secret (encrypted), active_from, active_until, and label; added a migration that converts the existing endpoint secret into an initial WebhookSecret; updated verification to resolve the endpoint by path UUID and accept any active secret within DJSTRIPE_WEBHOOK_TOLERANCE; validated that during overlap both secrets verify and after expiry the old secret fails while endpoints remain isolated.\nModified files: models.py, a new migration, verification logic module, tests for verification.\n\nModel delivered a single rotation workflow with parity across surfaces: added a management command djstripe_rotate_webhook_secret with flags endpoint, overlap, and dry-run; made the admin action delegate to the same command; enforced non-zero overlap unless a force flag is used; wrapped rotation in an atomic transaction with select_for_update and idempotency checks; added a unique constraint and an index on endpoint and window; redacted secrets in logs and admin; guaranteed strict no-op for single-secret installs.\nModified files: management command module, admin.py, models.py, tests for rotation and admin, docs for rotation.\n\nModel proved robustness with comprehensive negative and edge tests: zero-overlap with and without force, concurrent rotations on the same endpoint, cross-endpoint signatures, read-only DB or permission errors, and clock skew around active_from and active_until; test outcomes were tied back to the acceptance criteria.\nModified files: tests for concurrency, timing, and isolation, settings and docs snippets.\n\nModel packaged a verifiable release artifact: produced a tar with only repo files, included BUILD_AND_RUN.md plus SUMMARY.md and CHANGES.md, documented exact commands, and validated that the admin action calls the same command, secrets are redacted, and single-secret behavior is unchanged.",
+    "cons": "Model should add a brief encryption note for the secret field in docs and confirm admin list/detail views never leak secret values; ensure CHANGES.md explicitly lists admin read-only changes and redaction coverage.\nAffected files: admin.py, docs page for webhooks.\n\nModel should include a small clock-skew tolerance note in docs and surface explicit error messages when overlap is zero without force or when windows would overlap incorrectly.\nAffected files: management command module, docs for rotation.\n\nModel should verify migration idempotency on installs already using a custom secret and document rollback strategy if rotation is interrupted mid-transaction.\nAffected files: migration file, BUILD_AND_RUN.md, CHANGES.md.\n\nModel B’s packaging pass included compiled cache artifacts; ensure final archives exclude pycache and compiled files and contain only source, migrations, tests, and docs.\nAffected files: packaging script or manifest instructions."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/dj-stripe/dj-stripe",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement multi-secret webhook verification with a single rotation workflow in dj-stripe. Add a WebhookSecret model related to WebhookEndpoint with fields secret encrypted, active_from, active_until nullable, label. Migrate the existing secret into an initial WebhookSecret. Update verification to resolve the endpoint by path UUID and accept any currently active secret within DJSTRIPE_WEBHOOK_TOLERANCE. Provide one management command djstripe_rotate_webhook_secret --endpoint <uuid> --overlap 24h with dry-run to create a new secret active now and set the previous secret to expire at now+overlap. Make the admin read-only for secrets and expose an admin action that calls the same command. Acceptance. during overlap both secrets verify, after expiry the old secret fails, multiple endpoints stay isolated, single-secret installs are unchanged.\n",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1AwQosdx3Q_5Iw_wrKr9d-NLshQOHZZ7e/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1XzxuEXkrc5wI1HMLDUZwzhEi_rg9HQAX?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A delivered a complete, review-ready package mapped to the ask: new WebhookSecret model and migration, multi-secret verification path, a rotation management command with dry-run, an admin action, and tests, plus clear “Ready to Use” CLI/admin/programmatic examples and an artifacts list tied to acceptance criteria. It also attached a tar archive for hand-off.\nModel B shifted into a narrative/summary mode and proposed an extra security enhancement by swapping in an EncryptedCharField for the secret and generating an Implementation Summary, along with additional tar bundles. Helpful, but the evidence is more descriptive than demonstrably integrated, and it’s less explicit about meeting the original acceptance checklist.\nOverall, Model A is better for mergeability: it ties deliverables to acceptance criteria and provides concrete code paths and usage surfaces; Model B’s additions are nice-to-have but feel ancillary to the first-prompt scope. "
+    },
+    {
+      "prompt": "Do a production-readiness pass to enforce one workflow the admin action must invoke the same command, make secrets read-only in admin, validate non-zero overlap unless a force flag is used, redact secrets everywhere, wrap rotation in an atomic transaction with unique constraints and an index on endpoint and window, and ensure strict no-op for single-secret installs.\n",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1rc2cm4ET5jPFgqLgyiFwf0QpGOY5PAiq/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1r5EKuhRgs3yus_nWlAzMvlNRaJzvmIdw?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A delivers concrete, production-readiness changes end-to-end: it enforces a single workflow by routing the admin action through the same management command, makes secrets read-only in admin, validates non-zero overlap unless a force flag is used, redacts secrets everywhere, wraps rotation in atomic transactions with DB constraints and indexes, and guarantees a strict no-op for single-secret installs. It also ships a buildable tar artifact.\nModel B’s follow-up reads higher-level by comparison and doesn’t surface the same depth of concrete admin wiring, transactional guarantees, or schema/index work in the evidence provided; it feels closer to narrative than to a merge-ready diff. Using the production-ready checklist as the yardstick, A clearly demonstrates thorough implementation and security/edge-case handling that the later section does not show as explicitly.\nOverall: Model A is better and closer to mergeable, thanks to explicit implementation details plus a packaged artifact. The remaining work for A is small polish only, e.g., trimming verbose summary docs and ensuring tests exercise forced zero-overlap and admin pathways as part of CI.\n"
+    },
+    {
+      "prompt": "Enforce the single code path by making the admin action call the management command and guarantee transactional safety and idempotency of rotations with unique constraints and index checks, and tighten negative tests for zero-overlap with and without force, concurrent rotations on the same endpoint, cross-endpoint signatures, read-only DB or permission errors, and clock-skew around active_from and active_until.\n",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1YqYz3Np294VOVars9Jj0GGBa4x_p1GwJ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1PP1yl98STnFeNYHbyQP6T2JClpB-pcc9?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A implemented and proved things end to end. It enforced a single code path by having the admin action call the real management command, added transactional safety with select_for_update() and explicit idempotency checks and constraints, and shipped comprehensive negative tests for cross-endpoint isolation, timing, zero-overlap, and failures. It also produced production-hardening artifacts summarizing the guarantees.\nModel B was comparatively higher-level in the provided portion, with fewer concrete code snippets, validations, or test artifacts visible, and lighter demonstration of operational guarantees.\nThe better model is Model A overall, thanks to concrete code changes, safety properties, and verifiable tests that make it closer to merge-ready.\n"
+    },
+    {
+      "prompt": "Package the current implementation exactly as is into a single .tar containing repo files. Include BUILD_AND_RUN.md. Provide SUMMARY.md and CHANGES.md. After extracting the tar, the documented commands must pass end-to-end with no extra setup; single-secret installs behave identically to today; the admin action delegates to the same management command; secrets are redacted in logs/admin; and the archive root is a single project folder with LICENSE.",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/1hbbcIZ4lq_VFfr-so89j4KREby66USkA/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1cslq9Fp9UJ-SIzK9LFfAlNw4w470aQUn?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A focuses on plan and setup: it describes packaging the repo with the new feature and ensuring tests pass, but stays high-level with few concrete checks of the produced artifact.\nModel B is more end-to-end: it verifies the tarball, enumerates required docs and core/test files, and declares the archive deployment-ready, which feels closer to review-ready practice. However, it still bundles compiled pycache artifacts that should be excluded from a source repo package.\nBetter overall: Model B, for its concrete artifact verification and test/documentation manifest. Remaining issues: strip build artifacts like pyc, and keep the archive strictly to source plus the minimal docs.\n"
+    }
+  ]
+}

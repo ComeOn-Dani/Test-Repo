@@ -1,0 +1,119 @@
+{
+    "hfi_id": "88d872ea-888d-4291-8a2a-d5669b242556",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "16058ffe50edfb4d45e715f248c4ecba4db3e0f1",
+    "jira": "ANTHS-25184",
+    "root_gdrive": "https://drive.google.com/drive/folders/1mfyziVJrHYXVYzZcZ7zv0CfKVDwE0awf?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1oecgkoa2En-48HyMivXr4jaHlWrgmQxL/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "It updates the original file by replacing status strings with clear, named constants and keeps the public API, signals, and timings unchanged. It also makes the _emit_status() function run on the main thread using Qt’s queued call, which is safer for UI updates and easier to maintain.",
+        "cons": "It uses QMetaObject.invokeMethod with Q_ARG, which can be tricky across different PyQt versions and might cause issues if the environment isn’t consistent. The queued approach can make debugging a bit harder, and there’s no test code to fully check the behavior."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/andreikop/enki",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor enki/core/project.py without changing behavior or the public surface. Add clear type hints/docstrings and introduce helpers like _norm_path(), _make_scanner_thread(), _connect_scanner(), _disconnect_scanner(), and _emit_status(); consolidate directory-filter logic and status message formatting; and make open()/startLoadingFiles()/cancelLoadingFiles()/startBackgroundScan() idempotent and thread-safe. Preserve signal emissions (changed, filesReady, scanStatusChanged), background-scan semantics, and the existing constants/timeouts.",
+            "response_time_seconds": 180,
+            "pdf_link": "https://drive.google.com/file/d/1D8i3jMV3S-Psy2zrIATcEibaOuz0QhNN/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1mV-uOz51Zipo1pZJse7qe-XWFfXTt94d?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 0,
+                "error_handling": 0,
+                "documentation": 0,
+                "review_readiness": 0 
+            },
+            "level_of_correctness": -1,           
+            "comment": "Model A is best.It fully refactors project.py as requested. It adds type hints and docstrings, creates helper functions (_norm_path, _make_scanner_thread, _connect/_disconnect_scanner, _emit_status), groups filters and status values, and ensures open(), start*, and cancel* methods are safe for repeated calls and work properly with threads using a lock. It keeps all signals and constants unchanged.Model B is worst.It only tweaks a test harness and an AST comparison script instead of refactoring project.py. It misses adding the requested helpers, has an import/setup error for the core module, and doesn’t check if the behavior, repeated calls, or thread safety work correctly."
+        },
+        {
+            "prompt": "Refactor the QThread lifecycle in enki/core/project.py: replace the custom _stop flag with requestInterruption()/isInterruptionRequested(). Ensure the scanner thread respects interruptions cleanly during traversal. The original file should be modified rather than creating a new one.",
+            "response_time_seconds": 152,
+            "pdf_link": "https://drive.google.com/file/d/1N7fF4VSMLP4kwJUPhlxiLYWhvRDybAua/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1EyF2J5dk5yvN858_Y-o1UTO4NDCdtTQ5?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better.It replaces _stop with requestInterruption() and adds checks to stop the thread safely at both directory and file processing stages, making long scans exit cleanly. It completely removes the old stop() method, updates _stopScannerThread(), and includes a detailed summary of how the lifecycle is improved.Model B also replaces _stop with requestInterruption() and removes the old stop() method, but only checks for interruptions at the directory level and before final results, not during file processing."
+        },
+        {
+            "prompt": "Add a _onScannerFinished() slot connected to finished that safely disconnects signals, sets _thread=None, and prevents UI/status updates after the project is closed. Also make terminate() idempotent and disconnect core.fileFilter().regExpChanged.The original file should be modified rather than creating a new one.",
+            "response_time_seconds": 122,
+            "pdf_link": "https://drive.google.com/file/d/1VyT869-rS633ooAPoPrysYSpFeKJ1v-9/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/195udCg9-lVM14ZtAlskAI_0hw-ONqC7G?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better.It adds _onScannerFinished() and uses a _terminated flag to block UI updates after shutdown. It also makes terminate() safe for repeated calls and ensures status and filesReady signals don’t fire after termination.Model B also adds _onScannerFinished(), makes terminate() safe for repeated calls, improves _disconnect_scanner() with error handling, and enhances _stopScannerThread(). But it relies on checking _thread or _backgroundScan instead of a clear termination flag, making it slightly less reliable."
+        },
+        {
+            "prompt": "Keep helpers but move status message templates into constants, and ensure _emit_status() always executes in the main thread. Preserve all public methods, signals, timings, and side effects exactly as they are. The original file should be modified rather than creating a new one.",
+            "response_time_seconds": 227,
+            "pdf_link": "https://drive.google.com/file/d/1zKtkgvfQy-Rje1p1rOyY1bEMWbC3Iebo/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1E0bp1Kscr0KvMVvGxJXrfofqES2uiYq9?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Model A is best.It ensures _emit_status() runs on the main thread using QMetaObject.invokeMethod and marks it as a @pyqtSlot, keeping all helper functions, signals, timings, and side effects unchanged. This approach avoids any unexpected changes in behaviorModel B also makes _emit_status() run on the main thread but uses Qt.Q_ARG, which isn’t standard in PyQt, and adds extra complexity. While it organizes status strings well, it’s less reliable and not as clean as A’s approach."
+        },
+        {
+            "prompt": "Move all status strings to constants (STATUS_NOT_SCANNING, STATUS_SCANNING_PROGRESS, STATUS_SCANNING_COMPLETE) and replace usages in _ScannerThread and Project, preserving API/signals/timings/behavior.Make _emit_status() a @pyqtSlot that queues to the main thread via QMetaObject.invokeMethod + Q_ARG only when QThread.currentThread() != self.thread().The original file should be modified rather than creating a new one.",
+            "response_time_seconds": 262,
+            "pdf_link": "https://drive.google.com/file/d/1nD1QhBMnnZ5q76TlXesHeTiusbV3gXpY/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/14tPM_5We5sIVV8rjFk5JGBA0EwvGYHPx?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": 0,
+                "error_handling": 0,
+                "documentation": 0,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better.It updates the original file directly, adds three status constants, replaces all their uses in _ScannerThread and Project, and ensures _emit_status() is a queued @pyqtSlot using QMetaObject.invokeMethod with Q_ARG.Model B makes the same constant and usage changes as A "
+        }
+    ]
+}
