@@ -1,0 +1,81 @@
+{
+    "hfi_id": "9795612f-f548-453c-82db-8316f1fd0a01",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "7e4714d6542fe21cb70e5f37d6c55adfaeb538cc",
+    "jira": "ANTHS-27244",
+    "root_gdrive": "https://drive.google.com/drive/folders/1svNpdiGtS0O55_KCad8681MykR5_-zI-?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1ch7S5W44erWsxX6VyqT-yKU42DWQDMs9&usp=drive_copy",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Model A delivered clean architecture with domain/helpers/constants separation, strong performance improvements (memoization, lazy-loading, debounced storage), and solid error handling with validation.",
+        "cons": "Model A still risks debounce data loss and alert flicker, and tests could go deeper. Model B missed most performance and modularity improvements, left storage writes unguarded, had weak error handling, and less polished UI."
+    },
+    "worker_id": "prachi.s1@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/GermaVinsmoke/bmi-calculator",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Right now the BMI app only works with kg/cm. We want to let users switch between Metric (kg/cm) and Imperial (lb/in) when entering their weight and height.What to do:Add a toggle on the form so users can pick Metric or Imperial.Update the labels (e.g., “Weight (kg)” vs “Weight (lb)”).If the user switches units after typing, convert the numbers so they still make sense.Always store the data in metric (kg/cm) in localStorage, even if the user used imperial.If there’s old saved data without a units field, assume it was metric and fix it when loading.Show weight/height in the selected units on the info cards, but BMI stays the same.The chart can stay as-is (it just shows BMI).Delete, undo, and the 7-entry limit should keep working like before.Extra details:Make sure the toggle works with keyboard and screen readers.Keep the “Calculate BMI” button disabled until both weight and height are filled in.Tests to add:Switching units changes the labels and converts values.Submitting imperial values gets stored as metric.Migration works for old saved data.Info cards show the right units.Add small unit tests for conversion functions (kg ↔ lb, cm ↔ in).",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/open?id=17uFmQ3YzgjCKcSK5PPhsp-yv7dChBtbl&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1JtS4AoYH5ctAItTlQL5YY0Nh3LUkWZZ2&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 3,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is the stronger solution. It implemented the feature as requested with a single global toggle, canonical metric storage, migration for old data, and clean utility functions. The naming and modularity make it easy to follow, and the README adds useful context. Where it can improve is in aligning test frameworks with the repo (currently Enzyme vs RTL/Jest-DOM) and adding user-facing error handling when storage fails — right now errors are only logged internally.Model B falls short. It introduced a per-card toggle instead of one global toggle, stored unnecessary originalUnits per entry, and even added a UI bug (Height (in in)). Error handling was weak, and there was no documentation. While the core idea of imperial/metric conversion was attempted, it didn’t meet the requirements and would not be ready for production."
+        },
+        {
+            "prompt": "Your first version of the Metric/Imperial toggle works, but there are a few things that need to be cleaned up before this is production-ready.What to improve:TestingThe project uses Enzyme, but your tests mixed in React Testing Library/Jest-DOM. Please rewrite or adjust the tests to use Enzyme so they run in this setup.Add/expand tests for:Migrating old entries (without units) to include units: 'metric'.Submitting imperial values and confirming they’re saved in metric.Making sure there’s only one global toggle that controls everything (form + info cards).Correctness of labels (no typos like 'Height (in in)').Error handling cases (see below).Error HandlingRight now storage errors are only caught silently. We need to show the user when something goes wrong (bad JSON, storage quota full, storage blocked).Add a small, simple alert or message in the UI when these errors happen. Make it accessible (role=alert) and ensure focus goes to it when it appears.Single Source of TruthUnits should be controlled by one global toggle only. Please remove per-card toggles or extra fields like originalUnits.All data should stay in metric inside storage. If any old entries still have extra fields, migrate them and clean them up.UI FixesFix label text so it’s accurate: 'Height (cm)' or 'Height (in)' — no duplicated units.When switching units, make sure the values in the form get converted properly and still respect the 1–999 limits.DocsUpdate the README (or create a short UNITS_README.md) to explain:The testing approach (Enzyme).How errors are handled and what the user sees.That there’s only one global unit toggle.How old data is migrated.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/open?id=1EdqXUcQltOVDO4kYb24Epuvu20nlLGbf&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1q8Y84JUYb6rdjUreN8RfChBk44OM0mi4&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is the clear winner.It delivered a production-ready implementation: one global units toggle, canonical metric storage, migration of old data, proper Enzyme tests, robust localStorage error handling with user-visible alerts, and accessibility features (ARIA, focus management). It also improved modularity by separating helpers and components, making the code easier to maintain.Improvements for Model A: Minor polish on documentation style and ensuring alerts don’t clutter the UI on repeated errors.Model B fell shortWhile it attempted some changes, it didn’t fully enforce the global toggle, kept weaker modularity, and provided minimal user-facing error handling. Documentation and test quality were also lacking. These gaps make it not ready for production compared to Model A."
+        },
+        {
+            "prompt": "Your units feature works well now, but before we can call it truly production-ready, we need to tighten things up around performance, structure, security, and code quality.Here’s what to focus on:1) PerformanceCut down on unnecessary re-renders. Use React.memo for simple components like Info, Bar, and any alert component. Wrap handlers in useCallback and use useMemo for derived data like chart props.Lazy-load the chart (Bar) so the app’s first paint isn’t blocked. Use React.lazy + Suspense.Debounce saving to localStorage so we don’t write on every keystroke — something like once every 500ms is enough, with a final flush on unmount.Make sure conversion helpers return clean numbers internally, and only format for display.2) ArchitectureDon’t mutate objects directly in handlers. Always create new ones when computing BMI or IDs.Avoid calling getData('lastState') inside render. Track a hasUndo boolean in state instead.Keep units in one place — a single global toggle. Don’t let components or entries manage their own unit state.Move BMI math and conversion functions into a separate file (e.g. src/domain/bmi.js) so UI stays simple and reusable.Put all constants (like conversion ratios, numeric limits, debounce time) into one file so they’re not scattered around.3) Security & ResilienceValidate all weight/height inputs after conversion. They must be numbers in a safe range (1–999).Guard against bad or corrupted localStorage data — handle it gracefully by resetting to defaults.Make sure no user-controlled data is ever injected into the DOM as raw HTML. Keep everything plain text.Improve error handling: if storage fails (quota, parse error, blocked), show the user a single clear alert instead of silently failing or spamming multiple alerts.4) Code QualityStrengthen PropTypes: make sure weight, height, and bmi are numbers, not strings.Remove magic numbers. Use constants like LB_TO_KG, IN_TO_CM, MIN_VAL, MAX_VAL, DEBOUNCE_MS.Tests should stick to Enzyme. Add cases that confirm:No extra re-renders on unrelated state changes.Storage writes are properly debounced.Lazy-loading the chart works (shows fallback first, then the chart).Bad storage data gets handled safely.Error alerts don’t pile up.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/open?id=1WhRhzZ7r_wxihrWPZCC5aEjLSqlqwsju&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1y8ITFK4aYpqaet65qBKVYwxjpnlcD2Wz&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is the stronger solution. It introduced a well-structured architecture by isolating BMI logic and constants, reducing re-renders with memoization, lazy-loading the chart, and debouncing storage writes. It added clear error handling with user-visible alerts, strengthened validation, and tightened PropTypes. The new constants file and domain helpers make the codebase more maintainable and secure.\n\nAreas for Model A to improve:\n\nThe debounce logic should be double-checked to ensure no data loss on fast unmounts.\n\nAlerts might need throttling to avoid flickering if multiple errors happen quickly.\n\nMore test depth around lazy-loading and render counts would help.\n\nModel B fell short. It didn’t consistently apply the performance optimizations, left storage writes unguarded, and didn’t modularize logic cleanly. Error handling was minimal, and UI polish was lacking. This leaves it below production-readiness compared to Model A."
+        }
+    ]
+}
