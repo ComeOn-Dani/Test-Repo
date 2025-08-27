@@ -1,0 +1,100 @@
+{
+  "hfi_id": "ea70a565-be3a-478b-9ff5-3d6b34e00058",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "7df26d1ac76aabf52f74ce75e5f908ccf28b4898",
+  "jira": "ANTHS-27561",
+  "root_gdrive": "https://drive.google.com/drive/folders/1Pvmxsyr-kKuBFtAz_tdfZ4yA4EVZRTcM?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1IIm6wqmpZuLJ1-YBgaUmDX3gqPVm-rJW/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model implemented a Scoped wrapper that caches per scope with automatic disposal on scope exit, plus a small Scopes manager with enter and exit helpers, and an ASGI middleware that opens and closes a request scope. It kept behavior fully opt in with a fast path early return when disabled, thread safe and async safe.\n\nModel used only package imports and proper repo wiring. It exported the new API from init files and added typed exports, keeping changes aligned with the project structure.\n\nModel hardened production details. It made scope configuration and provider state immutable after construction, avoided module level side effects by not creating a default manager at import, and raised a clear ScopedScopeMissingError when no scope is active unless fallback to a global instance is set.\n\nModel backed the feature with focused tests for per scope caching and isolation, task separation, async resource teardown, middleware lifecycle, and the disabled no op path. It added concise docs, an example app, and a changelog entry. Claims were framed conservatively as within measurement noise when unused.\n\nModified files included providers.py, scoped.py, scope_manager.py, asgi.py, errors.py, init.py, providers.pyi or scoped.pyi, tests such as test_scoped_provider.py test_scope_isolation.py test_async_teardown.py test_asgi_middleware.py test_disabled_noop.py, docs such as scoped_provider.md middleware.md, example_scoped_app.py, CHANGELOG.rst.\n",
+    "cons": "Model should remove any remaining copy the module guidance and ensure all docs and examples use package imports only. Update docs files and example_scoped_app.py accordingly.\n\nModel should add small benchmarks or keep wording modest for overhead when disabled. Include a tiny bench script and summarize results in the changelog.\n\nModel should add eviction or TTL tests if the provider exposes them and verify shutdown flush guarantees for async resources. Extend tests to cover scope nesting and cross task isolation under heavy concurrency.\n\nModel should double check strict fast path short circuiting in hot code paths and keep naming fully aligned with project style. Trim nonessential helpers to reduce surface area.\n\nIf present, ensure the ASGI middleware documents ordering with other middleware and error paths, and confirm fallback to global instance is opt in and clearly warned in docs."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/ets-labs/python-dependency-injector",
+    "codebase_category": "small",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add a providers Scoped wrapper that turns an existing provider into a per scope cache with automatic disposal on scope exit. Provide a small scopes manager with enter and exit helpers, and an optional ASGI middleware that opens and closes a request scope. Behavior must be thread safe and async safe, fully opt in with no change when unused. Support resource teardown on exit and clear errors when no scope is active, with an option to fall back to a global instance. Include tests for per scope caching and isolation, task separation, async resource teardown, middleware lifecycle, and the disabled no op path. Provide concise documentation, an example app, and a changelog entry.\n",
+      "response_time_seconds": 600,
+      "pdf_link": "https://drive.google.com/file/d/1frQp9ysYwfP_a8ayqt4W8P2XpvX2fG8J/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1_-xiGMWewy4SN9u7o5riIQK2o1GP6kAn?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": " Model A introduces a Scoped provider with a ScopeManager and ASGI middleware, with examples that import from dependency_injector.scoped and dependency_injector.ext.asgi, plus a full quick start and testing snippets. It also markets “Zero overhead” when unused, which is an over-claim absent measurements, and its delivered files live as standalone modules under tmp/outputs rather than the project’s src tree.\nModel B provides a deeper integration plan: concrete edits to src/dependency_injector, new provider and scope classes, type stubs, init exports, error classes, and an ext/asgi module, which aligns with the repo’s structure. However, parts of the docs still show a separate “copy the scoped.py and import from scoped” path and also assert “Zero Overhead,” so packaging guidance and performance claims are inconsistent.\nModel B is better for merge readiness thanks to its repository-aware wiring and typed exports, but it still needs to remove “copy the module” guidance in favor of package imports only and tone down the “Zero overhead” claim or add measurements; Model A’s API and examples are clear, yet its packaging and performance statements require rework before production.\n"
+    },
+    {
+      "prompt": "Use only package imports and repo wiring. Remove any “copy the module” instructions, export the new API from the package init files, and align docs and examples accordingly.\n",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1mGdWkYPwXBVfir9ueZaRPmsOtnEyLZ3X/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/13P6ZTK9HuS2n3_L60UEVTuCvRoUkMJHm?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A pushes the feature through but leaves hot paths sprinkled with conditional logic rather than a single fast-path guard, and its prose leans on “zero overhead” wording that doesn’t line up cleanly with the very benchmark table it presents.\nModel B keeps the fast path clean with an early return when disabled, reports measurements conservatively, and exercises enqueue/serialize paths with clearer implementation notes—overall closer to production-ready practices.\nModel B is the better choice, though it still needs small polish: add eviction/TTL tests, verify shutdown flush guarantees, and trim nonessential helpers to reduce surface area.\n"
+    },
+    {
+      "prompt": "Trim verbose comments and debug prints, align names with project style, and update docs and examples to use package imports only; replace “zero overhead” with “within measurement noise” or include a tiny benchmark. Make scope config and provider state immutable after construction, avoid module-level side effects (no default Manager at import), and raise a clear ScopedScopeMissingError when no scope is active unless fallback is set.\n",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1Rr3K2yAOll-0N5dBT27SOC81Zq0Oe1wg/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1YlDXxTxfw1YUPQCE2fD4Wzei4QDidCi-?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 5,
+        "organization_modularity": 5,
+        "interface_design": 5,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A acknowledges the “package imports only” guidance but only partially follows through: it mixes direct module paths with older copy-paste instructions, leaves ad-hoc artifacts in outputs, and doesn’t consistently re-export the new API from package init files. Benchmarks and error handling are light, and docs don’t fully align with the final wiring.\nModel B integrates cleanly into the package: it uses only package imports, updates init exports, and aligns docs/examples with the repo wiring. It removes copy-module instructions, adds clearer validation paths, and keeps changes scoped, improving merge safety and maintainability.\n Model B is better, but it still needs fixes: add focused unit tests around the new surface area, ensure strict fast-path short-circuiting in hot code paths, and include a small micro-benchmark plus a brief changelog entry to finalize production readiness."
+    },
+    {
+      "prompt": "Provide the complete repo with all implementation updates and docs.\n",
+      "response_time_seconds": 360,
+      "pdf_link": "https://drive.google.com/file/d/14tRhpnOFERVbmKVmiwlzeJvIuXlyfSai/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1DtOS2lp0ONbWFoIYnqR0_yHm-n7NYsoa?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": 4,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A keeps the scope tight and task-focused, with crisp acceptance criteria and minimal surface-area changes; it aligns well with the “single, well-scoped task” guidance and avoids over-promising, which helps reviewability and merge safety.\nModel B is fuller featured and more “packaged,” covering edge cases, tests, and docs more extensively; however, parts of it broaden scope into packaging/automation and readme polish, which risks drifting beyond a single feature review.\nOn core quality axes, A and B split wins across logic, naming, modularity, and interface/documentation emphasis, per the evaluation framework used for side-by-side comparison.\nLastly, Model B is the better final-repo prompt for merge readiness, provided it trims scope creep to match the “do not increase scope in follow-ups” rule and keeps claims modest and test-backed. \n"
+    }
+  ]
+}
