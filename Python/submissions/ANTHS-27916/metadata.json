@@ -1,0 +1,100 @@
+{
+  "hfi_id": "7eac0080-7112-4596-a8b9-3451cf18bb15",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "cdfd05eebf32347c5a1e9a23ad791c8e5ed74eef",
+  "jira": "ANTHS-27916",
+  "root_gdrive": "https://drive.google.com/drive/folders/1bdVm8GSfvUOa2tjUjtzGTFYD8p8Inoz9",
+  "final_codebase_link": "https://drive.google.com/file/d/1puWzvzoIxmjIJ4t275qvJMwtKmdl70WN/view?usp=drive_link",
+  "usecase": "feature_reimplementation",
+  "final_comment": {
+    "pros": "Packages a clean .tar archive with only updated source code in pyinfra/api/ and pyinfra_cli/, ensuring no extraneous files.\nIncludes updated tests/ to validate functionality and confirm the suite passes after extraction.\nProvides clear build/run instructions in README or associated docs, making the package CI-friendly.\nEnsures deterministic, reproducible results by confirming builds succeed with stable field ordering and dry-mode enforcement.",
+    "cons": "Extra artifacts or verbose documentation introduce scope creep and reduce clarity.\nTest reproducibility is less explicitly demonstrated in some cases, risking uncertainty in CI validation.\nPackaging instructions could benefit from including checksum validation or multi-platform build notes for added robustness.\nArchival layout may contain verbose examples or unused files outside pyinfra/api/, which can clutter the repository."
+  },
+  "worker_id": "naouf.c@turing.com",
+  "build_creator": "worker",
+  "repo": {
+    "repo_link": "https://github.com/pyinfra-dev/pyinfra",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Implement an execution trace exporter in pyinfra that records per run host and operation events with stable fields and deterministic ordering. Add pyinfra/api/trace_export.py with helpers to stream JSONL lines for run start host start operation events and run end and wire CLI flags export trace and trace format in pyinfra_cli/main.py ensuring dry runs never execute providers and default behavior remains unchanged.",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/file/d/1LBggsP-uxIPk72EUZYrfsYdie49ZFQCJ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/16sddUKU0oNlKqbzUZyMphvoqtY3zuLOr",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A implements the execution trace exporter with a clear pyinfra/api/trace_export.py that streams JSONL events for run start, host start, operation events, and run end using deterministic ordering and stable fields, and wires --export-trace and --trace-format in pyinfra_cli/main.py with strict dry-mode safety and unchanged defaults. Model B also introduces a trace exporter but its schema is less effective, ordering is left to implicit structures, and dry-run enforcement is less explicit, while adding verbose examples that expand scope without ensuring reproducibility. Both achieve the basic exporter, but A emphasizes determinism, safety, and alignment with the prompt, making it the stronger and more production-ready solution."
+    },
+    {
+      "prompt": "Review trace_export.py to confirm streaming writes constant memory usage deterministic ordering and schema validation for fields like run_id host operation status duration and truncated outputs.",
+      "response_time_seconds": 300,
+      "pdf_link": "https://drive.google.com/file/d/1YY5DT-Klbi3mANThmBm8fKRtUhS3GZxR/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1CU9vKFSgVn1CaDvXFJu7BfpQbD48Pr04",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": 3,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A confirms that trace_export.py streams JSONL events with constant memory usage by writing incrementally, and it enforces deterministic ordering with explicit sorting and a fixed schema for fields such as run_id, host, operation, status, and duration, also demonstrating truncated outputs in a reproducible way. Model B also provides a working trace exporter but relies more on implicit ordering and looser schema checks, and while it shows streaming behavior, it leaves edge cases around field validation and truncation less defined. Both satisfy the core requirement of exporting traces, but A places clearer emphasis on deterministic ordering and schema validation, making it the stronger, more production-ready implementation."
+    },
+    {
+      "prompt": "Check CLI integration in pyinfra_cli/main.py so export trace and trace format flags parse correctly work in both dry and real runs and raise clear errors when otlp format is requested without opentelemetry.",
+      "response_time_seconds": 240,
+      "pdf_link": "https://drive.google.com/file/d/1lmhUJmm4rUKe2-DMdz0KwuVYZ5D_s0aY/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1JjBIjvmFY5RUg_5wYKYqISQHNXXuKmGy",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 2,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 2,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A integrates the CLI flags --export-trace and --trace-format into pyinfra_cli/main.py with correct parsing, support for both dry and real runs, and strict error raising when otlp is requested without the opentelemetry dependency, while keeping defaults unchanged. Model B also handles the flags and provides detailed usage examples, but its enforcement around the otlp dependency is weaker, leaning toward softer fallbacks that risk unclear behavior in CI or production. Both maintain valid parsing and compatibility with trace exporters, yet A ensures more predictable, reproducible semantics by combining rigorous validation with clean error surfaces. Overall, A is stronger because it enforces the required constraints more reliably while preserving expected defaults."
+    },
+    {
+      "prompt": "Package your finished implementation into a ready‑to‑build repository. Create a .tar archive containing all updated source code, tests, and documentation. Confirm that the code builds and passes the full test suite when extracted and is production-ready. Please provide the .tar file along with a concise summary of the changes and any necessary build instructions.",
+      "response_time_seconds": 480,
+      "pdf_link": "https://drive.google.com/file/d/1AbPlhy8_QqYhAFQ_NKfdDGYpl7T9ClXi/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/10ha1orbjlaE8skkDbz8LEV6GQQOxmsK7",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 2,
+      "comment": "Model A provides a concise .tar package that contains only the updated source code, tests, and documentation, along with clear build and run instructions and confirmation that the suite passes when extracted, making it clean, reproducible, and production-ready. Model B also delivers a .tar, but includes extra artifacts and verbose documentation that expand scope without adding testable value, and it is less explicit in demonstrating full test reproducibility. Both satisfy the basic packaging requirement, yet A aligns more closely with the prompt by focusing on deterministic results and CI-friendliness, while B risks clutter and ambiguity. Overall, A is the stronger choice for a ready-to-build repository."
+    }
+  ]
+}
