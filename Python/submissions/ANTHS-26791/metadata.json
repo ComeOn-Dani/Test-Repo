@@ -1,0 +1,100 @@
+{
+    "hfi_id": "a3488717-0ebc-4b8c-941a-a0311d0c84b0",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "2c4595e3278c4b4b4175c1dbf6d00a5b02fc65f2",
+    "jira": "ANTHS-26791",
+    "root_gdrive": "https://drive.google.com/drive/folders/1wQ5iJEBaE67FXIazdv8tQK7kKxOHh2Ig?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1vw8I9sipl2udh-j_dUUhwUBxE-HRDiW5/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "It double-checks everything: __all__, PyPy del get_all, both toggler instances (including the post-collect path), and runs the example snippets to prove behavior is unchanged. The preservation report is clear and makes review easy.",
+        "cons": "It’s a bit verbose and runs many checks that may be more than necessary for a simple ‘preserve as-is’ task. The extra output can add noise for reviewers who just want a quick confirmation."
+    },
+    "worker_id":"neha.kumari@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/mahmoud/boltons",
+        "codebase_category": "large",
+        "repo_type": "library"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor boltons/gcutils.py without changing how it works: add type hints for get_all() and GCToggler method parameters and returns,  improve docstrings and switch to f-strings for safe string building, keep __all__ and PyPy-specific logic (like deleting get_all) unchanged, make GCToggler.enter/exit clearer and more robust without changing behavior (still disables GC, re-enables, and optionally runs gc.collect()), and don’t add dependencies or tests, or change names, signatures, or module constants",
+            "response_time_seconds": 2471,
+            "pdf_link": "https://drive.google.com/file/d/15G3VRmywvzeFfjOgYJ3ioKXiJAA1vmV4/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1TAqJ6MXMb5y_-3yJ7RwCojDw0ugIYFbd?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 7,
+                "code_logic": 7,
+                "naming_clarity": 4,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 7
+            },
+            "level_of_correctness": 1,           
+            "comment": "Model B is better it adds the required type hints, improves docstrings, switches to f-strings, and preserves __all__ and PyPy deletion exactly. Crucially, it keeps GCToggler.__enter__ returning None, maintaining original semantics while making the code clearer-so it meets the req without introducing behavioral drift.Model A is technically solid on types/docstrings and keeps __all__/PyPy logic, but it changes behavior by making GCToggler.__enter__ return self (the original returns None), which can alter with toggle_gc as x: bindings. That violates the no behavior change constraint despite otherwise clean refactoring."
+        },
+        {
+            "prompt": "Refactor boltons/gcutils.py by tightening the type hints: import TracebackType from types and use it in __exit__ as __exit__(self, exc_type: type[BaseException] | None, exc_val: BaseException | None, exc_tb: TracebackType | None) -> None; keep __enter__ -> None. The original file should be modified rather than creating a new one.",
+            "response_time_seconds": 126,
+            "pdf_link": "https://drive.google.com/file/d/1C02ayffbJpN1E-rAoZS5bMyYT__mwoDc/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1WrqnUHZYv5Jx2buNH_aNN6Usuh5D7Bf4?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is better.It also started with the | None syntax but quickly refactored to the idiomatic Optional[TracebackType] form, cleaned up imports, and fully tested exception handling paths. It produced a clear summary and demonstrated correctness with better robustness checks. Model A initially attempted the modern | None union syntax, which broke under Python 3.9. It then corrected to Optional[TracebackType], but its verification showed the TracebackType alias as just traceback, leaving a bit of ambiguity."
+        },
+        {
+            "prompt": "Please clean up the imports in boltons/gcutils.py by removing any that are unused, and ensure that all string formatting consistently uses f-strings. Do not add new logging or change the behavior of the code.",
+            "response_time_seconds": 90,
+            "pdf_link": "https://drive.google.com/file/d/1XFZFb0oGelGZqlazh89XaqkSI8GFT7G7/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1HGDBL1LPKZBkZgZISfaxAtBld5C4w1EG?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 5,
+                "code_logic": 5,
+                "naming_clarity": 5,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 5,
+                "review_readiness": 5
+            },
+            "level_of_correctness": 2,
+            "comment": "Model B is slightly better.Audited the file, explicitly identified the 10% docstring false positive, verified all imports’ usage and f-strings, and kept behavior unchanged. The extra validation/readback makes it a touch more review-ready.Model A thoroughly checked imports and formatting with AST/grep, confirmed f-strings and no unused imports, and left the file unchanged."
+        },
+        {
+            "prompt": "Please preserve all other aspects of the file exactly as they are. Keep __all__, the PyPy del get_all logic, all names, signatures, constants, and the disable→enable(+optional collect) order in GCToggler. Ensure that the example usages remain unchanged.",
+            "response_time_seconds": 171,
+            "pdf_link": "https://drive.google.com/file/d/1SCFM3ziQhBC-4XLYQt04g42Adrb5O8FC/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1skzh2QOlkmFOvPwGcZ0jdJSB9ubsKuCt?usp=drive_link",
+            "issue_type": "other",
+            "choices": {
+                "interaction_rating": 2,
+                "code_logic": 2,
+                "naming_clarity": 2,
+                "organization_modularity": 2,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 2
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better  it checked __all__, PyPy del get_all, both toggler instances (including postcollect flags), and exercised the disable→enable(+optional collect) order for both contexts. It also ran the example snippets and wrote a clear preservation report—solid evidence nothing changed.Model B validated __all__, PyPy logic, and basic toggler behavior, and confirmed the examples work. But, it didn’t explicitly exercise the postcollect path or report as many granular checks."
+        }
+    ]
+}
