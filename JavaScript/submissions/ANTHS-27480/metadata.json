@@ -1,0 +1,101 @@
+{
+    "hfi_id": "c4ed897e-d0bd-4a8c-bf41-d1b9c0f25faf",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "0c2c0040f1833f6d76261ecf06ab550b155effc7",
+    "jira": "ANTHS-27480",
+    "root_gdrive": "https://drive.google.com/drive/folders/12uhv91jJVyCrgjfpWSHjZfjxa9FSIJr1",
+    "final_codebase_link": "https://drive.google.com/file/d/1YORW41EvinDGNVAMlqHaTNEXWQIPXBX0/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "The model introduces a boolean configuration flag to enable/disable folding and keeps it off by default, aligning with “per-deployment” control and backward compatibility. Another model normalizes both the indexed tokens (via a pipeline function) and the incoming query string, reducing the chance of “query vs. index” mismatches. This directly targets the “cafe” ↔ “Café” class of problems.",
+        "cons": "The model does not clearly normalize the search query itself (only index-time/tokenizer/pipeline hooks are shown) and overriding the tokenizer inside the builder may not affect query-time tokenization in every Lunr setup; search-time behavior often runs through separate components. Another model reorders Lunr’s pipeline by poking at a private _stack. That’s brittle across versions and a likely “please change before merge” item in review."
+    },
+    "worker_id": "jeong.k@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/itemsapi/itemsjs",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Add diacritics/ASCII-folding support to ItemsJS full-text search so that queries like “cafe” match “Café”, “jalapeno” matches “jalapeño”, and “godel” matches “Gödel”. Provide a configuration switch to enable it per deployment. Do not introduce new runtime dependencies, instead implement folding with small utility functions in src/fulltext.js.",
+            "response_time_seconds": 352,
+            "pdf_link": "https://drive.google.com/file/d/1sxhhx_OHDw2StVv006jU6vjNHlWLCRf7/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/12Y5ujoVAF2jIZEhbzlrPSI8tnWhgdGED?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic":  5,
+                "naming_clarity":  3,
+                "organization_modularity":  4,
+                "interface_design":  4,
+                "error_handling":  2,
+                "documentation":  6,
+                "review_readiness":  5
+            },
+            "level_of_correctness": 2,
+            "comment": "Both walk through the repo and explain where changes go, but response B presents a fuller, end-to-end plan: folding at index time, explicit query-time normalization, config flag, tests, docs, and examples integrated into the project docs. Response A is also strong (custom tokenizer + pipeline, extensive tests), but B’s narrative ties the pieces together more explicitly for a reviewer. "
+        },
+        {
+            "prompt": "When normalizing queries, preserve any search syntax (field scopes, wildcards, boosts, etc.).",
+            "response_time_seconds": 211,
+            "pdf_link": "https://drive.google.com/file/d/1fBLSgZkQHL3Mrp2NlzulA83vXvcWBc7n/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1s80QuMeZd6raDYNVoKXjH8jP16NdBKG5?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  6,
+                "code_logic":  6,
+                "naming_clarity":  4,
+                "organization_modularity":  6,
+                "interface_design":  5,
+                "error_handling":  5,
+                "documentation":  6,
+                "review_readiness":  6
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A implements folding via pipeline/tokenizer, with tests and docs, but leaves query-time normalization ambiguous. Response B goes further—introduces normalizeQuery/normalizeQueryTerm, explicitly preserving Lunr.js query syntax (+, -, field:, wildcards, quotes). B is significantly better since it resolves the core query-folding problem that A risks missing."
+        },
+        {
+            "prompt": "Now, review regex patterns for edge cases (e.g., terms with punctuation, mixed unicode ranges). Add tests covering unusual inputs like name:\"café-au-lait\" or tokens with numbers.",
+            "response_time_seconds": 346,
+            "pdf_link": "https://drive.google.com/file/d/1phFVEAiVYyBJ3kOd43iVXIEolclqTJHr/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1lROejpRyf6fgiixefuvhXajNz-UL-cGW?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  2,
+                "code_logic":  2,
+                "naming_clarity":  2,
+                "organization_modularity":  2,
+                "interface_design":  3,
+                "error_handling":  2,
+                "documentation":  2,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+             "comment": "Response A edges out response B. Both cover regex hardening and tests, but A goes a bit further (e.g., explicit handling for field names with underscores/numbers and richer diacritics/ligature/number mappings). A’s tokenization allows hyphens/apostrophes and broader Unicode blocks, and it explicitly adjusts the field: matcher to ^[\\w\\d_]+:. B keeps ^(\\w+): and doesn’t clearly address field names with underscores/numbers."
+        },
+        {
+            "prompt": "Now, build the codes including all the changes. Confirm if it builds successfully or not.",
+            "response_time_seconds": 1439,
+            "pdf_link": "https://drive.google.com/file/d/1Otbz7Gj_EY2gkPr8S_iU9cBVBVICMzmg/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1QqzBakZ3Pr8N3p76ShaxbN0M-WC3sW3a?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating":  3,
+                "code_logic":  1,
+                "naming_clarity":  2,
+                "organization_modularity":  2,
+                "interface_design":  2,
+                "error_handling":  5,
+                "documentation":  2,
+                "review_readiness":  2
+            },
+            "level_of_correctness": 2,
+             "comment": "Response B finishes with a working build and deep dive, but it leans on editing tests to skip features (wildcards/phrases/+/-/field scoping) rather than supporting them. Response A delivers a broader, steadier end-to-end result without rewriting tests. "
+        }
+        
+    ]
+}
