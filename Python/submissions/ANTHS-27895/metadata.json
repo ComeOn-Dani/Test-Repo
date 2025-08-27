@@ -1,0 +1,119 @@
+{
+  "hfi_id": "5d725927-080b-4be0-bffb-619ac3e00ae8",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "32e11e2c03b1e408fb5bc9dd13cdd036a33a0a42",
+  "jira": "ANTHS-27895",
+  "worker_id": "tibebu.w@turing.com",
+  "root_gdrive": "https://drive.google.com/drive/folders/1UHSCClqsgHeVh8bwiTKM9BZMRVClUdsS?usp=sharing",
+  "final_codebase_link": "https://drive.google.com/open?id=1NnSRPucvkYGFvEUBIZxzGMMG6ya7mfl_&usp=drive_copy",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/pallets-eco/flask-admin",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Stronger implementations encapsulate validation and size-checking logic, maintain consistent parameter ordering, ensure type safety, and provide localized, user-friendly error messages. They handle streams and image verification robustly with modern exception handling, restore state reliably, and use modular methods for validation and normalization, resulting in more maintainable, testable, and production-ready code.",
+    "cons": "Weaker implementations suffer from duplicated logic, poor error messaging, outdated exception usage, non-reusable helpers, inconsistent parameter handling, weak stream and image verification management, and limited modularity, reducing robustness, maintainability, and user experience."
+  },
+  "prompts": [
+    {
+      "prompt": "In form/upload.py, extend FileUploadField (and by inheritance, ImageUploadField) to support optional max_bytes: Optional[int], min_bytes: Optional[int], and allowed_mimetypes: Optional[Sequence[str]]. Enforce these in pre_validate for uploaded files using FileStorage.mimetype and the actual stream size without reading the entire file into memory. Return localized errors via gettext with clear messages. Ensure the file stream position is preserved during size checks so subsequent save operations behave unchanged.",
+      "issue_type": "",
+      "response_time_seconds": 340,
+      "pdf_link": "https://drive.google.com/open?id=1Uinl12xMywsmw9LT_DWZawD9Uu2Ys53A&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1hLTU0LemeaxfBulzm_8cM-SimSICL1KP&usp=drive_copy",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "Response A provides a basic implementation with several critical flaws: it lacks proper error messages for MIME type validation, uses a non-reusable _format_size helper that should be external, and has inconsistent parameter ordering in the constructor that differs from the parent class. More seriously, Response A's size validation logic is duplicated in the pre_validate method rather than being encapsulated, and it fails to properly handle the FileStorage type narrowing, leading to multiple # type:ignore comments. Response B demonstrates superior implementation with a dedicated _get_file_size method that properly encapsulates the size checking logic, maintains consistent parameter ordering with the parent class, provides clearer and more localized error messages, and offers better type safety throughout."
+    },
+    {
+      "prompt": "Preserve the upload stream’s position when measuring size: use seek/tell with a try/finally to restore the original position. Avoid loading the file contents into memory; handle non-seekable streams gracefully with a safe fallback that doesn’t break saving.",
+      "issue_type": "",
+      "response_time_seconds": 380,
+      "pdf_link": "https://drive.google.com/open?id=1gsltovLIBwe9yW1_FuTQVlzgam0_rHHX&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1bDYS80QOFJpcjXebQQjDmeXaAAWzcZo7&usp=drive_copy",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 7,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "While both responses implement stream position preservation and handle non-seekable streams, they differ significantly in robustness and error handling. Response A provides a basic implementation with several critical flaws: it uses deprecated IOError instead of the more specific OSError and io.UnsupportedOperation, lacks proper stream seekability checking using the standard seekable() method, and has inconsistent error handling that could leave streams in an unrecoverable state. Response B demonstrates superior implementation with comprehensive stream capability detection using hasattr(stream, 'seekable'), proper exception handling for modern Python I/O operations, and more robust fallback behavior that gracefully handles edge cases while maintaining clearer documentation about the limitations. Response B's approach ensures better compatibility with various stream types and provides more reliable position restoration, making it the more production-ready solution."
+    },
+    {
+      "prompt": "Standardize error messages with gettext and include human-readable sizes (e.g., “2.5 MB”) alongside byte counts. Add a small helper to format sizes; keep it private within the module.",
+      "issue_type": "",
+      "response_time_seconds": 430,
+      "pdf_link": "https://drive.google.com/open?id=1Fk0e4ZQoLnbhly_0wZz1-cCp-LsOJR-e&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1xwADYCYs0UQDihqSglwNr5Xx-wDyvEsB&usp=drive_copy",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "While both responses implement human-readable file size formatting and standardized error messages, they differ significantly in implementation quality and user experience. Response A provides a basic size formatting function with several flaws: it uses a less intuitive unit ordering (GB, MB, KB, bytes instead of the more natural descending order), has inconsistent pluralization handling ('1 byte' vs 'bytes'), and produces less clear error messages that separate readable sizes from byte counts with parentheses. Response B demonstrates superior implementation with a more logical unit progression (bytes, KB, MB, GB, TB), proper handling of edge cases, and significantly better error messages that integrate both human-readable and byte formats seamlessly within the localized text. Response B's error messages are more user-friendly and professional, providing clear context about both the limit and actual file sizes in a unified format that enhances the user experience."
+    },
+    {
+      "prompt": "Harden ImageUploadField.pre_validate: catch image open/verify errors as ValidationError with a localized, actionable message; also reset the stream position after Image.open(...) so later _save_file reads from the start.",
+      "issue_type": "",
+      "response_time_seconds": 430,
+      "pdf_link": "https://drive.google.com/open?id=1EVA8aUFp_bYD1sSHtuf7Xf0RXlPUDHmG&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1vbKlrI7hCq5np78SVGV8eHlhbWNR5y6r&usp=drive_copy",
+      "choices": {
+        "interaction_rating": 7,
+        "code_logic": 7,
+        "naming_clarity": 5,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 7,
+        "documentation": 5,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "While both responses address the prompt's requirements to harden ImageUploadField.pre_validate with better error handling and stream position management, they differ significantly in robustness and completeness. Response A provides basic error handling with specific IOError and SyntaxError catching but fails to properly handle the PIL image verification process (which leaves the image object unusable) and doesn't adequately address stream position restoration in all scenarios. Response B demonstrates superior implementation by properly handling image verification with try-catch blocks, comprehensively resetting stream positions even when exceptions occur, providing more detailed error messages with better localization, and handling a wider range of image corruption scenarios including truncated files and unsupported formats. Response B's approach to preserving stream state and providing actionable error messages makes it significantly more production-ready."
+    },
+    {
+      "prompt": "Validate inputs at construction: if min_bytes or max_bytes are provided, ensure they are non-negative and min_bytes <= max_bytes. If allowed_mimetypes is provided, normalize entries to lowercase and strip whitespace to avoid subtle mismatches.",
+      "issue_type": "",
+      "response_time_seconds": 450,
+      "pdf_link": "https://drive.google.com/open?id=1wNJBrf7RsS4ejFSMpCiN1C5p2xudAbxa&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1Wu9-x1wooLGLiM2EFnKexc6uxd8R0vhM&usp=drive_copy",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 7,
+        "error_handling": 7,
+        "documentation": 6,
+        "review_readiness": 7
+      },
+      "level_of_correctness": 2,
+      "comment": "Response A provides basic validation with inline checks that handle the minimum requirements but lacks comprehensive error handling and proper input normalization. Response B demonstrates superior engineering by extracting validation logic into dedicated methods (_validate_size_param and _normalize_mimetypes) with thorough parameter validation, type checking, duplicate detection, and detailed error messages that include specific parameter names and values. Response B's modular approach creates more maintainable, testable code with better error reporting, making it the clearly superior implementation for production use."
+    }
+  ]
+}
