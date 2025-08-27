@@ -1,0 +1,119 @@
+{
+  "hfi_id": "466f7859-40d1-4f66-be2f-90eb24b68aa2",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "2016ff86869be16127260702f559b96875c4aed9",
+  "jira": "ANTHS-27637",
+  "root_gdrive": "https://drive.google.com/drive/folders/1KzynHY1OYFm26IKeTZ9Ci33NSJ-fiNKN?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1PCI95csecBn1ADUs1GMkOC41xmv5sG8p/view?usp=sharing",
+  "usecase": "code_refactor",
+  "final_comment": {
+    "pros": "1. The model successfully refactored the large causalpy/pymc_models.py into focused modules, extracting PyMCModel to base.py and colocating model-specific helpers, while maintaining backward compatibility through __init__.py and causalpy/pymc_models.py re-exports.\n2. It reduced duplication by centralizing coordinate and data setup logic (obs_ind, coeffs, treated_units) into shared PyMCModel helpers, improving maintainability while preserving method signatures, docstrings, dims, and inference semantics.\n3. Input-type parity was restored in WeightedSumFitter.build_model by replacing the hardcoded X.sizes[\"coeffs\"] with a helper supporting xarray, numpy, and pandas inputs, ensuring consistent behavior across input types.\n4. Errors with PyMCModel.print_coefficients on non-regression models were resolved by overriding the method in PropensityScore and InstrumentalVariableRegression to raise NotImplementedError, preserving expected behavior.\n5. Finally, causalpy/pymc_models.py was corrected to cleanly forward exports from the canonical module instead of duplicating them, reducing risk of drift and ensuring consistent public API access.",
+    "cons": "1. Early iterations were incomplete, with duplicated coordinate setup across LinearRegression and WeightedSumFitter, delaying consolidation into shared helpers.\n2. Some fixes introduced regressions: e.g., WeightedSumFitter initially broke parity by assuming xarray inputs only, and later fixes had to broaden input handling.\n3. PyMCModel.print_coefficients continued to assume regression semantics even after partial fixes, requiring explicit overrides in non-regression models.\n4. The re-export layer in causalpy/pymc_models.py was initially inconsistent, duplicating exports instead of forwarding directly, risking divergence until explicitly corrected.\n5. Review readiness was uneven across iterations, with gaps in edge-case validation (e.g., obs_ind/coeffs alignment) requiring multiple rounds of refinement before achieving full compliance with the prompt requirements."
+  },
+  "worker_id": "vidhant.m@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/pymc-labs/CausalPy",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Refactor causalpy/pymc_models.py (751 lines) into focused modules without changing behavior or the public API. Extract PyMCModel to causalpy/models/pymc/base.py, all classes to separate modules and relocate any model-specific helpers next to their modules, add causalpy/models/pymc/__init__.py re-exporting the same symbols so existing imports (e.g., from causalpy.pymc_models import LinearRegression) continue to work. Keep method signatures, docstrings, sampling parameters, inference data semantics, and coordinate behavior identical; no new features. Reduce size of pymc_models.py that imports/re-exports the classes. Eliminate duplication via the base class, enforce clear responsibility boundaries, and ensure all tests pass unchanged. Ensure pymc_models.py test passes and backward compatibility are preserved, and the codebase is easier to extend with new PyMC models. Give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 750,
+      "pdf_link": "https://drive.google.com/file/d/1lgfqAqbcSs5jEAg5zZTsBttBon5rnSTT/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1eZ0HKSPbb-waGO26C8jaWAzuNv35VQVZ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A has split pymc_models.py into focused modules with __init__.py re-exporting symbols, duplication is reduced, and sampling/coord semantics preserved by design. Response A better fulfills the prompt requirements but has an issue as the data and coordinate setup for \"obs_ind\", \"coeffs\", and \"treated_units\" is duplicated in LinearRegression and WeightedSumFitter. Response B as well has refactored the split pymc_models.py into focused modules, PyMCModel lives in pymc/base.py but the response is incomplete as there are export issues in __init__.py and causalpy/pymc_models.py are inconsistent, leading to mismatched re-exported symbols. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "Data and coordinate setup for \"obs_ind\", \"coeffs\", and \"treated_units\" is duplicated in LinearRegression and WeightedSumFitter. Extract this into shared helpers in PyMCModel to remove redundancy while preserving method signatures, docstrings, dims, and inference data semantics. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 270,
+      "pdf_link": "https://drive.google.com/file/d/18Vz5hc6vwUcmKl0vA-Jqr63w2fhkEsnR/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1VWMhDSaZA8Up3HQBQ5KWku_zQnevSPXJ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "In response A the duplicated setup is centralized via PyMCModel helpers (_ensure_treated_units_coord, _create_data_nodes, _create_regression_components) and used by both LinearRegression and WeightedSumFitter, preserving dims and inference semantics. Response A better fulfills the prompt, but has an issue as the WeightedSumFitter.build_model derives n_predictors using X.sizes[\"coeffs\"], which assumes an xarray.DataArray and breaks input-type parity with the pre-refactor implementation. Response B has centralized setup of obs_ind, coeffs, and treated_units via PyMCModel._setup_coords/_setup_data_nodes, used by LinearRegression and WeightedSumFitter, preserving signatures, docstrings, dims, and inference semantics but the response is incomplete as the helpers don’t validate obs_ind/coeffs alignment between X and y. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The WeightedSumFitter.build_model in weighted_sum_fitter.py derives n_predictors using X.sizes[\"coeffs\"], which assumes xarray.DataArray and breaks input-type parity with the pre-refactor implementation. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 210,
+      "pdf_link": "https://drive.google.com/file/d/1uZF_O7erizth8m6tCAqlI2L8e08eJlsd/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1B_3PvAyeoGho5SgX4cvu_DlSgGtz1jFl?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A fixed the mentioned issue by removing the hardcoded X.sizes[\"coeffs\"] from WeightedSumFitter.build_model and delegating predictor count to a helper that supports both xarray.DataArray and numpy.ndarray, restoring input-type parity but the response is incomplete as other modules still directly assume X.sizes[\"coeffs\"], which reintroduces the same issue outside this fitter. In response B the WeightedSumFitter.build_model now uses _get_n_predictors(X) instead of X.sizes[\"coeffs\"], restoring parity across xarray, numpy, and pandas inputs. Response B better fulfills the prompt requirements, but has an issue as PyMCModel.print_coefficients is applied to non-regression models, causing errors instead of being restricted to regression-style models. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The PyMCModel.print_coefficients wrongly apply to non-regression models, causing errors. Override it in PropensityScore and InstrumentalVariableRegression to raise NotImplementedError, keeping the signatures and imports unchanged. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 210,
+      "pdf_link": "https://drive.google.com/file/d/1kvgkwuqeFSkeF2HpqGKHsnFkcE9sB45n/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1Hv2raWLnGTPd4pMj-K6_C8LmDqP2o7at?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "In response A both PropensityScore and InstrumentalVariableRegression override print_coefficients(...) to raise NotImplementedError matching the base signature and imports but the response is insufficient as PyMCModel.print_coefficients still assumes regression coefficients if invoked on non-regression models. In response B both PropensityScore and InstrumentalVariableRegression override print_coefficients(self, labels, round_to=None) to raise NotImplementedError. Response B better fulfills the prompt requirements, but has an issue as causalpy/pymc_models.py duplicates exports instead of forwarding them directly from the canonical module, creating a risk of drift and inconsistency. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The causalpy/pymc_models.py duplicates exports instead of cleanly forwarding them. Update it to forward directly from the canonical module. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/17n5SdoBbfurx3SZS0l3nAKLuQt6lejfG/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1nwqAdjPjhmB0jbJRfJC-JnRtM3xpKhDY?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both the responses fulfill the prompt requirements. Response B is slightly better as it has better refactored the pymc_models.py into separate concerns. In response A the PyMC models are split into focused modules with PyMCModel extracted to causalpy/models/pymc/base.py, and causalpy/pymc_models.py now serves as a backward-compatible shim re-exporting the same symbols. Public API, method signatures, coordinates, and sampling semantics remain identical. Response B has split the monolithic pymc_models.py into focused modules under models/pymc, with PyMCModel extracted to base.py and all model-specific helpers colocated; __init__.py re-exports preserving existing imports. Behavior and public API remain identical (sampling params, InferenceData, coords) so existing imports and tests work unchanged."
+    }
+  ]
+}
