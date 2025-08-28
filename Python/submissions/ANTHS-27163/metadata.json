@@ -1,0 +1,81 @@
+{
+    "hfi_id": "99cfaee4-c4fc-46bc-bf2b-0e8dda4e12d6",
+    "language": "python",
+    "task_type": "new",
+    "interface": "pr_writer_v2",
+    "worker_id":"prince.s@turing.com",
+    "build_creator": "default",
+    "jira": "ANTHS-27163",
+    "root_gdrive": "https://drive.google.com/drive/folders/1E-clhIPRSkgdIVRaWY96yXhJPTve4sT5?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1WIRXqImZOGkAYjYTBLuvRsDyVYo32nHd/view?usp=drive_link",
+    "usecase": "feature_implementation",
+    "final_comment": {
+      "pros": "The solution successfully implements transparent OCR fallback that's enabled by default across both CLI and high-level APIs, with proper configuration options (language, DPI, coverage threshold, PSM) that propagate end-to-end; it integrates cleanly with existing pdfminer.six converters (text/html/xml/hocr) and maintains backward compatibility, the OCR detection logic intelligently identifies pages needing OCR based on text coverage ratios",
+      "cons": "The solution still manually constructs LT* objects (LTTextBox, LTTextLine, LTAnno) which violates the no manual LT* construction requirement and can break pdfminer.six's internal layout analysis, it doesn't fully integrate OCR results through supported converter paths, instead creating custom layout structures that may not work with all pdfminer.six features"
+    },
+    "starting_commit_hash": "51683b2528e2aa685dd8b9e61f6ccf9f76a59a62",
+    "repo": {
+      "repo_link": "https://github.com/pdfminer/pdfminer.six",
+      "codebase_category": "large",
+      "repo_type": "library"
+    },
+    "prompts": [
+      {
+        "prompt": "Add an OCR integration layer in pdfminer.six that detects pages without extractable text and applies an OCR engine (e.g., Tesseract) transparently. Enable configuration for OCR languages, thresholds, and output formats. Ensure the API and CLI fall back to OCR as needed with clear documentation and robust testing. Give a single zip file with all the code changes and unchanged files too",
+        "response_time_seconds": 480,
+        "pdf_link": "https://drive.google.com/file/d/1k6LBpXGDVZB2O-Y0cm5wsYF-K_VFH-ra/view?usp=drive_link",
+        "output_files_link": "https://drive.google.com/drive/folders/1d1-5BzDjJNKcSpD-te7kyiYpsrDjwlv4?usp=drive_link",
+        "issue_type": "",
+        "choices": {
+          "interaction_rating": 0,
+          "code_logic": 0,
+          "naming_clarity": 0,
+          "organization_modularity": 0,
+          "interface_design": 0,
+          "error_handling": 0,
+          "documentation": 0,
+          "review_readiness": 0
+        },
+        "level_of_correctness": 2,
+        "comment": "Model-A is better because it actually wires OCR into the library and CLI: it adds a proper OCRConfig and engine, integrates OCR-aware converters, threads ocr_config through pdfminer/high_level.py (extract_text, extract_text_to_fp, extract_pages), extends tools/pdf2txt.py with OCR flags (language, DPI, thresholds), and includes tests that mock dependency paths; Model-B, by contrast, largely adds documentation and an example but lacks the core code paths (no ocr.py/OCR converters, no high-level/CLI plumbing or flags), so OCR wouldn’t transparently kick in.."
+      },
+      {
+        "prompt": "Fix default OCR fallback (on by default; allow disable via CLI/API), fix layout generation without manual LT* objects, fix consistent output handling (text/html/xml/hocr/tsv) with metadata, fix CLI/high-level plumbing to pass OCR config. Give a single zip file with all the code changes and unchanged files too.",
+        "response_time_seconds": 480,
+        "pdf_link": "https://drive.google.com/file/d/1YMPcdQg8u1XcIsY8Ps_pxvKHBA3Swiko/view?usp=drive_link",
+        "output_files_link": "https://drive.google.com/drive/folders/1FtXZIwjsxdbnE-dOKQpUQb_IVw-kz7Mf?usp=drive_link",
+        "issue_type": "",
+        "choices": {
+          "interaction_rating": 0,
+          "code_logic": 0,
+          "naming_clarity": 0,
+          "organization_modularity": 0,
+          "interface_design": 0,
+          "error_handling": 0,
+          "documentation": 0,
+          "review_readiness": 0
+        },
+        "level_of_correctness": 2,
+        "comment": "Model-A is better, it enables OCR fallback by default with an explicit disable switch in both CLI and high-level APIs, cleanly threads OCRConfig through extract_text, extract_text_to_fp, and extract_pages, and keeps output handling aligned across text/html/xml/hocr with minimal but coherent metadata flags. Model-B adds more metadata plumbing, but its layout generation doubles down on manual LT* construction (riskier), mixes return types, and introduces extra complexity that can break extraction paths. Neither fully fixes no manual LT* construction, but Model-A stays closer to stable pdfminer.six patterns with fewer integration risks."
+      },
+      {
+        "prompt": "Fix uniform outputs/return types (no mixed dict/string on public paths) and ensure language/coverage/DPI/PSM propagate end-to-end, fix packaging to produce a single zip of the entire repo. Give a single zip file with all the code changes and unchanged files too.",
+        "response_time_seconds": 180,
+        "pdf_link": "https://drive.google.com/file/d/1Mt7o7j2UpRLRgkMBMREZmtwV2FlqNUaE/view?usp=drive_link",
+        "output_files_link": "https://drive.google.com/drive/folders/1yN2_7F8t3IVd8o0QCoUe60L-lpL09-iE?usp=drive_link",
+        "issue_type": "",
+        "choices": {
+          "interaction_rating": 0,
+          "code_logic": 0,
+          "naming_clarity": 0,
+          "organization_modularity": 0,
+          "interface_design": 0,
+          "error_handling": 0,
+          "documentation": 0,
+          "review_readiness": 0
+        },
+        "level_of_correctness": 2,
+        "comment": "Model-A is better. Both models now correctly enable OCR by default with proper fallback logic in high-level APIs, but Model-A avoids the manual LT* object construction that Model-B still uses (creating LTTextBox, LTTextLine, and LTAnno objects directly with set_bbox and extend calls), which violates the no manual LT* construction requirement and can break pdfminer.six's internal layout analysis; Model-A's approach of using annotations and existing page structures is safer and more compatible with the library's design patterns."
+      }
+    ]
+}
