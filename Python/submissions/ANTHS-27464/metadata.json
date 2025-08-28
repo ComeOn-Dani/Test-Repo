@@ -1,0 +1,119 @@
+{
+  "hfi_id": "ca599ec5-8011-4a1d-8b8b-9b7d78a1c578",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "74ebe2cbc23d5b1eec874aebb1b9bacfe0e670cd",
+  "jira": "ANTHS-27464",
+  "root_gdrive": "https://drive.google.com/drive/folders/17re_oxkIMBZYCq_HiRxqHQEiYxDgVr80",
+  "final_codebase_link": "https://drive.google.com/file/d/1gHlWDR6Ab949UD-6do-4TBNqGHuWIyYT/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Improves maintainability with structured and uniform outputs that make code easier to read, debug, and update.",
+    "cons": "Can generate redundant explanations, making documentation unnecessarily long."
+  },
+  "worker_id": "bellon.j@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/tlkh/asitop",
+    "codebase_category": "small",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "I need to add JSON data export functionality to asitop for performance metrics logging. Currently asitop only displays real-time data in terminal UI. Add new CLI arguments --export-json for output file path, --export-interval for capture frequency, and --export-duration for session length. Export should capture all current metrics including CPU/GPU utilization, memory stats, power consumption, and thermal data with timestamps. Implement in asitop.py using existing metric parsing from utils.py and parsers.py. Ensure export runs alongside UI display without affecting performance.",
+      "response_time_seconds": 1100,
+      "pdf_link": "https://drive.google.com/open?id=1fqCZKFJ2ThzjpbhOqqTLtIvMhrexRyir&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=10PifStHtKVGNLAK7KdR8jeucRE6AiLmN&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is more robust and ready thanks to secure signal handling, protected metric access, floating-point sampling intervals, limited memory, lazy I/O, and reliable shutdown with final save. Its shortcomings, such as the lack of atomic writes, are minor. Model B presents a risk of failure due to unprotected indexing, high memory growth, expensive buffer writebacks, lack of signal handling, incomplete shutdown, and limited sampling fidelity. Despite cleaner encapsulation, Model B has serious correctness and scalability issues."
+    },
+    {
+      "prompt": "In asitop.py, refactor final JSON persistence to use atomic writes: write to a temp file in the same directory, then os.replace to the target; keep the current buffer copy-before-write approach.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/open?id=1Iqrv4mQN550kixGw_M3hgU3pP8KndtQ6&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1ND7rUZ5OBO_Px12wgeVtuC3cjM5pc7yo&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A handles atomic writes more safely by ensuring directories exist, isolating I O outside locks, cleaning temp files, and propagating errors. It also avoids Windows locking issues and maintains predictable failure behavior. Missing features like fsync and explicit UTF8 encoding are easy to add. Model B uses the correct atomic write pattern but assumes directories exist, swallows errors, and omits encoding, making it brittle and harder to monitor. Overall Model A is more reliable for production."
+    },
+    {
+      "prompt": "In asitop.py, after json.dump add f.flush()+os.fsync(f.fileno()), then os.replace, and fsync the parent directory; open the temp file with encoding='utf-8' and use ensure_ascii=False.",
+      "response_time_seconds": 850,
+      "pdf_link": "https://drive.google.com/open?id=1D8C-vZWU6h9-Z-xoq8NrVhIyCrc6jpkL&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1gitLMzXaefE7-evI4Au7Mdy887CycTPc&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is more secure because it guarantees atomic writes, correct coding, durability, error handling with try except, temporary file cleanup, and proper error propagation. It prevents resource misuse and maintains a reliable flow, although print statements should be removed. Model A follows a similar sequence but lacks consistent error handling and cleanup in production and is fragile due to previous misuse. Its dependence on test harness behavior makes it less reliable for deployment, despite better documentation."
+    },
+    {
+      "prompt": "In asitop.py, make parent-directory fsync portable: guard os.O_DIRECTORY usage, skip dir fsync on unsupported platforms, ensure dir fd always closes, and centralize this logic in a small helper.",
+      "response_time_seconds": 800,
+      "pdf_link": "https://drive.google.com/open?id=1Nh7I-hMO5bOm7yA2HcBcmgU66mN5X_Yb&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=17vgrtGu8wpWNvB0UR46pmP2We_30Ti6D&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 0,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A provides a safer, production ready fsync helper with centralized logic, proper resource cleanup, clear error handling, and a boolean status return for better observability. It only suppresses known portability issues while exposing real I O errors, ensuring reliability. Model B, despite clearer errno constants, uses broad exception handling that hides critical errors and inconsistently signals status, reducing trustworthiness, weakening debugging, and creating maintenance risks."
+    },
+    {
+      "prompt": "In asitop.py, update the dir fsync helper to use errno.EINVAL/ENOTTY instead of numeric codes and retry open without O_DIRECTORY if open with it fails; preserve boolean return and finally-close.",
+      "response_time_seconds": 820,
+      "pdf_link": "https://drive.google.com/open?id=1yeBgrYCHtNbOq7ZfyVaaoxPyKb3jWPLw&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=12D3CCVtFgHQWdKlbEVAljlg5QRemGPu5&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A uses precise retry checks, lean error handling, and a simpler state machine, which improves correctness, efficiency, and diagnosability. It ensures proper resource cleanup and clear error propagation, making it more production ready. Model B retries too broadly, adding unnecessary syscalls and complexity. Its redundant error handling can mask issues and reduce clarity. Both models ensure portability and handle fsync safely, but Model A delivers stronger reliability and maintainability than Model B."
+    }
+  ]
+}
