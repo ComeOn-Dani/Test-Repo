@@ -1,0 +1,119 @@
+{
+  "hfi_id": "db959f58-f823-4e63-b882-2f3d1dff9474",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "962e4378e4b40a392a5230a504768d2ad2e16677",
+  "jira": "ANTHS-27567",
+  "root_gdrive": "https://drive.google.com/drive/folders/1PUhCX-T3hUJJxpOw3wjuZZ_clpBhhUKP",
+  "final_codebase_link": "https://drive.google.com/file/d/1noer3c6GUztgofQqel5EMAfRain_UsFX/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "Model A aligned more closely with the spec in several areas. It explicitly handled temp-in-target writes with os.replace, fsynced files and directories, and redacted signed query parameters for safe URL display. Model B contributed important coverage for edge conditions like cross-filesystem fallbacks, read-only targets, long-path handling, and circular symlink detection, plus concurrent write testing.",
+    "cons": "Neither model delivered complete pytest coverage assertions for fsync, ACL mocks, owner application, JSON round-trips, and cleanup on error were absent. Model A fell short on IPv6 brackets/zone handling, weak relative/empty URL checks, and missing Windows ACL mocks. Model B preserved signed queries instead of redacting them, altered file URL defaults against spec, and in some runs failed to package modules, causing import errors and blocking validation."
+  },
+  "worker_id": "john.o@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/pdm-project/pdm",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Add cross platform temp and atomic file helpers. Extend atomic_open_for_write(path, *, perm=None, owner=None) to write to a same directory temp file with requested permissions and owner, fsync the file and its directory, then replace the target with os.replace. Preserve POSIX mode bits and Windows ACLs when possible. Provide atomic_json_dump(path, obj, *, sort_keys=True, indent=2) that uses the atomic helper and validates by reloading JSON after write. Keep defaults matching prior behavior.",
+      "response_time_seconds": 950,
+      "pdf_link": "https://drive.google.com/file/d/1FTOTLL4mzceC37IzBo6ijd35oBk-rnng/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1e2kyyts99oNB4C1uIqN9eCB9JECZ1Hxs?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 0,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 3
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is better. It explicitly writes to a same directory temp file, fsyncs both the file and its directory, then uses os.replace. It supports perm and owner, and mentions preserving POSIX mode bits and Windows ACLs when possible. It also validates atomic_json_dump by reloading JSON and keeps prior defaults. Model B did not clearly cover file fsync or ACL preservation"
+    },
+    {
+      "prompt": "Create temp files in the target directory to ensure atomic replace. Handle paths that did not exist before, read only targets, and cross filesystem moves. Preserve or copy existing mode and ACLs when perm or owner are not provided. Define behavior on Windows when owner setting is unavailable. Ensure directory fsync uses a real directory handle. Handle long paths, symlinks that point to files, and partial writes with safe cleanup.",
+      "response_time_seconds": 370,
+      "pdf_link": "https://drive.google.com/file/d/1-u15f1iz64NSYpUGDHdcj2XTqr0UHu8S/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1HJDbkdc1SE568PPYZdEDA2x2ijCU_3aP?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 4,
+        "naming_clarity": 2,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Model B was better. It covered temp-in-target writes, cross-filesystem fallbacks, read-only targets, long-path handling, and circular symlink detection. It preserved POSIX modes and Windows ACLs, used real directory handles for fsync, and added concurrent write tests. Model A matched much of this but scoped long-path support to a standalone path and lacked circular symlink checks."
+    },
+    {
+      "prompt": "Write pytest tests using tmp_path. Verify atomic_open_for_write creates a file atomically, calls fsync on file and directory, and preserves mode bits when perm is None. When perm is set, confirm mode matches. Mock Windows ACL operations and assert calls when on win32. Test owner application on POSIX with os.getuid() where permitted or skip if not privileged. For atomic_json_dump, assert the file reloads as valid JSON matching the input. Add tests for pre existing files, read only targets made writable via temp replace, and cleanup on exceptions.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/file/d/1KNQCAtiH7NDTZ3pzEdHF0M5BYwVnGL8S/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1tVVnBwVrKfU_nxpoLoszF28eAFVlRmdk?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": -1,
+        "naming_clarity": -1,
+        "organization_modularity": -1,
+        "interface_design": -1,
+        "error_handling": -1,
+        "documentation": -1,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Both models failed because they did not produce pytest files. Required assertions for atomic_open_for_write were absent, including fsync on file and directory, mode preservation and perm overrides, Windows ACL mocks, POSIX owner application, JSON round trip via atomic_json_dump, behavior on read only targets, pre existing files, and exception cleanup."
+    },
+    {
+      "prompt": "Test ParsedURL normalization for scheme and host, IDNA round trips, default port removal, and safe display redaction. Verify env based auth expansion and failure modes. Confirm wrappers match prior behavior of expand_env_vars_in_auth, url_without_fragments, is_url, and hide_url. Cover ensure_https upgrades, allow_file handling, and with_fragment(None) removal. Include tests for IPv6, signed query redaction, and relative URL rejection.",
+      "response_time_seconds": 410,
+      "pdf_link": "https://drive.google.com/file/d/1qxrTUwH6GM-idHsAqVEq8el_4zgZP6HJ/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/16lT83e7dvQa4Sjrs1j7TBd6BoQTp6qAZ?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 2,
+        "naming_clarity": 2,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 2,
+        "documentation": 3,
+        "review_readiness": 3
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A was better. It aligned more with the spec by redacting signed query parameters for safe display, normalizing scheme. Model B preserved signed queries instead of redacting them and changed file URL defaults in a way that conflicted with requirements."
+    },
+    {
+      "prompt": "Provide a .tar.gz containing the updated atomic helpers, platform utilities, and tests and all implementation. Include small local scripts for running the tests. Preserve previous entry points and aliases to ensure backward compatibility.",
+      "response_time_seconds": 420,
+      "pdf_link": "https://drive.google.com/file/d/1w_Pibifpb_MeuivcNVVQlQBc1cmFkwwL/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1lOc9nqVBJ1h25nUVelmoaeqPRfQbc1OJ?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 0,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 1,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": 0,
+      "comment": "Model A is better although it failed because query redaction percent encoded asterisks, IPv6 lacked brackets and zone handling, relative and empty URL checks were weak, fsync on file and directory was not observed, ACL mocks were missing, and cross device fallback raised. Model B failed to package modules, causing import errors and blocking tests."
+    }
+  ]
+}
