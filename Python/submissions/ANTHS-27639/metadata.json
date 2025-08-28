@@ -1,0 +1,100 @@
+{
+  "hfi_id": "6b0f8717-f86b-49f2-9e88-56c0344d940b",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "2016ff86869be16127260702f559b96875c4aed9",
+  "jira": "ANTHS-27639",
+  "root_gdrive": "https://drive.google.com/drive/folders/1akYUXnIpUgh2_k2ws5uvujpnmmI8k49C?usp=drive_link",
+  "final_codebase_link": "https://drive.google.com/file/d/1hs6KMwFJEd_u_mt4xtV6rP1DBG8JAmub/view?usp=drive_link",
+  "usecase": "feature_implementation",
+  "final_comment": {
+    "pros": "1. Implemented a native PropensityScoreMatching class extending BaseExperiment with sklearn logistic propensity scores and multiple strategies (nearest, caliper, optimal), integrated into the existing fit/estimate_effect/summary/plot pipeline.\n2. Ensured compatibility with formulas and both OLS and PyMC backends; later iterations correctly passed full PyMC coords (obs_ind, coeffs, treated_units) to model.fit, aligning output dims/Inferences.\n3. Improved diagnostics: delivered balance checks and visualizations and, after feedback, fixed SMD computation to operate on the Patsy design matrix with aligned groups, proper handling of dummies/interactions, and zero-variance guards.\n4. Maintained backward compatibility and added tests/docs covering normal and edge scenarios (overlap issues, separation, unsupported/missing data), meeting the usability and integration goals.",
+    "cons": "1. PyMC integration was initially incomplete: _fit_outcome_model only passed coeffs/obs_ind and omitted treated_units, and y was not reshaped to 2D, breaking expected coords/dims behavior.\n2. Balance diagnostics originally computed SMDs from raw columns instead of the design matrix, causing misaligned groups and incorrect handling of dummy/interaction terms until corrected.\n3. Some design choices lagged behind requirements: the “optimal” matching path behaved greedily rather than truly optimal, and BaseExperiment still required a model even when omitted, hurting seamless defaults.\n4. Lack of centralized enforcement meant treated_units handling depended on the caller/subclass, increasing risk of future inconsistencies across PyMC model.fit sites.\n5. Early iterations, while feature-complete on paper, had minimal PyMC backend depth and needed multiple rounds of refinement before matching the intended semantics and robustness."
+  },
+  "worker_id": "vidhant.m@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/pymc-labs/CausalPy",
+    "codebase_category": "large",
+    "repo_type": "library"
+  },
+  "prompts": [
+    {
+      "prompt": "Add a PropensityScoreMatching class extending BaseExperiment to provide native matching-based causal inference in CausalPy. Implement propensity score estimation via logistic regression with scikit-learn, support multiple matching strategies (nearest neighbor, caliper, optimal), and integrate seamlessly with the existing experiment pipeline (fit, estimate_effect, summary, plot) while maintaining full compatibility with formulas, PyMC/OLS backends, and configuration options. Ensure robust input validation and error handling, gracefully handle edge cases (no overlap, perfect separation, missing data), and provide comprehensive balance diagnostics with visualization tools (before/after balance plots, match quality, effect plots). Include basic tests for normal and edge scenarios, document usage with best practices and examples, and ensure seamless integration and backward compatibility with current experiment workflows. Give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 390,
+      "pdf_link": "https://drive.google.com/file/d/1m_xtgxIygvhStUcnB95pjryWqxulp27Z/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1IqQ1uFK7P3iz1NELyWlTcLiOsSyB4c8m?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 5,
+        "code_logic": 5,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 5,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "Response A has implemented PropensityScoreMatching with sklearn logistic propensity scores, pipeline methods, diagnostics/plots, tests, and docs integrated into causalpy. But is incomplete as the BaseExperiment still requires a model even when omitted (hurting seamless defaults), and “optimal” matching is greedy (not truly optimal); PyMC integration appears minimal. Response B has added PropensityScoreMatching extending BaseExperiment with logistic-regression propensity scores, with pipeline integration, balance diagnostics, tests and docs. Response B better fulfills the prompt requirements, but has an issue as the fit_outcome_model lacks proper PyMC backend compatibility, as it does not detect PyMCModel and call model.fit with the required coords. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "There is an issue in fit_outcome_model, it does not implement true PyMC backend compatibility. The function should detect when the model is a PyMCModel and call model.fit with the required coords (obs_ind, treated_units, coeffs) built from the matched design matrix. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 210,
+      "pdf_link": "https://drive.google.com/file/d/12VkVRMUkW3UYg_ihBWC0rL3rew_cEJnv/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1dXrQgIbv7DAsRbEIy3Zy0To0DiIh27y9?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "In response A the _fit_outcome_model detects PyMCModel and passes coords from the matched design matrix (coeffs, obs_ind). But the response is incomplete as it omits the required treated_units coord when calling model.fit. Response B now detects PyMCModel and calls model.fit with coords built from the matched design (obs_ind, coeffs) but it does not include treated_units in coords or reshape y to 2D with dims [\"obs_ind\", \"treated_units\"], so PyMC compatibility is incomplete. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The issue mentioned previously is partially fixed, _fit_outcome_model passes coeffs and obs_ind but omits the required treated_units coord when calling model.fit. Fix this issue and give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 150,
+      "pdf_link": "https://drive.google.com/file/d/1blTZjMwJWPUKKLwzidQs224BS539lvwr/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1E0bY36Bmyl2B3Pji54ZKKOwTuHjw_2ST?usp=drive_link",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 3,
+        "code_logic": 3,
+        "naming_clarity": 3,
+        "organization_modularity": 3,
+        "interface_design": -1,
+        "error_handling": 3,
+        "documentation": 3,
+        "review_readiness": -1
+      },
+      "level_of_correctness": 0,
+      "comment": "In response A the model.fit now includes treated_units in coords alongside coeffs and obs_ind. Response A better aligns with the prompt requirements, but has an issue as the PropensityScoreMatching._calculate_balance_stats computes SMDs from raw columns instead of the Patsy design matrix, leading to misaligned groups and incorrect handling of dummy and interaction terms. Response B has fixed the mentioned issue,  _fit_outcome_model now includes treated_units in coords when calling model.fit alongside coeffs and obs_ind. But there’s no centralized enforcement to require/auto-inject treated_units for all PyMC model.fit calls; it still relies on each caller/subclass to handle it consistently. Thus both the responses are insufficient."
+    },
+    {
+      "prompt": "The PropensityScoreMatching._calculate_balance_stats wrongly uses raw columns; fix it to compute SMDs on the design matrix, align groups, handle dummy and interaction terms and guard zero variance. Give me the updated codebase in .tar format so I can run it locally.",
+      "response_time_seconds": 180,
+      "pdf_link": "https://drive.google.com/file/d/1TB-an_FhSWooJJlj6Cf4setoSZlEI-3f/view?usp=drive_link",
+      "output_files_link": "https://drive.google.com/drive/folders/1CIIucg6wemftLx--HTpbCe1bQ9BShR3K?usp=drive_link",
+      "issue_type": "",
+      "choices": {
+        "interaction_rating": 4,
+        "code_logic": 4,
+        "naming_clarity": 4,
+        "organization_modularity": 4,
+        "interface_design": -1,
+        "error_handling": 4,
+        "documentation": 4,
+        "review_readiness": 4
+      },
+      "level_of_correctness": 2,
+      "comment": "Both the responses fulfill the prompt requirements. Response B is slightly better than response A as it has better implemented the PropensityScoreMatching class. In response A the PropensityScoreMatching extends BaseExperiment, estimates propensity via sklearn LogisticRegression, and supports nearest, caliper, and optimal matching. It integrates with summary/plot, works with formulas and both OLS and PyMC backends, validates inputs (binary, missing, overlap), and provides balance diagnostics and visualizations and backward compatibility is preserved. Whereas in response B the PropensityScoreMatching extends BaseExperiment, estimates propensity via scikit-learn logistic regression, and supports nearest, caliper, and optimal matching. It integrates with formulas and PyMC/OLS, handles edge cases reasonably, and provides comprehensive diagnostics, tests, and documentation, preserving backward compatibility."
+    }
+  ]
+}
