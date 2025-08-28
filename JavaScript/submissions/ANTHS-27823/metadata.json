@@ -1,0 +1,81 @@
+{
+    "hfi_id": "21120742-2bdc-4862-b720-510d9e4a8602",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "7e4714d6542fe21cb70e5f37d6c55adfaeb538cc",
+    "jira": "ANTHS-27823",
+    "root_gdrive": "https://drive.google.com/drive/folders/1NKloyB49k7mRHTXKabonWBv6yqrt3jpC?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/open?id=1g3npJlbHnRVtKxRk3WlXNcUkeSqcJLRJ&usp=drive_copy",
+    "usecase": "feature_implementation",
+    "final_comment": {
+        "pros": "Model A delivered optimized aggregation with memoization, strong validation, clear modular design, accessibility improvements, and solid documentation, making it close to production-ready.",
+        "cons": "Model A could still add a few more negative tests for extreme/invalid inputs. Model B missed key validation, coupled logic with UI, lacked accessibility measures, and provided weak documentation."
+    },
+    "worker_id": "prachi.s1@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/GermaVinsmoke/bmi-calculator",
+        "codebase_category": "small",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Right now, the chart only shows the last 7 BMI entries. We want to make it more insightful by letting users switch between three views:Recent Entries (current behaviour, last 7 records)Weekly Average BMI Monthly Average BMI. The goal is to add a simple toggle for these views, aggregate the data correctly, and persist the user’s choice.What needs to be done1. Add a view togglePlace a toggle control (buttons or dropdown) above the chart with three options: Recent, Weekly, Monthly.Make sure it’s keyboard-accessible and clearly labelled.2. Build aggregation logicCreate a utility (e.g. src/utils/aggregation.js) to group entries:By ISO week (for weekly).By month (for monthly).For each group, compute the average BMI, rounded to 2 decimals.Return arrays formatted for the chart (labels[] and bmi[]).3. Persist the selected modeSave the selected view mode in localStorage (e.g. 'weekly').On reload, restore the last chosen mode.4. Update the chartIn Bar.jsx, memoize chart data based on both entries and the selected mode.Switching modes should instantly update the chart with the new data.5. Keep Undo workingAny change to entries (add, delete, edit) should recalc all views.Undo should restore both the data and the selected view mode.6. TestingWrite unit tests for the aggregation logic (weekly and monthly averages).Add tests to confirm persistence works (mode survives page reload).Add tests to verify the chart updates when toggling modes.Cover edge cases like multiple entries in the same week/month or entries at boundaries.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/open?id=1z5b_WGnC3Ih0WLuX09JYnJveoWTjYcgP&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1X3cDeGqBwdqACGQN9YsFpB5YabBCxAoo&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 2,
+                "documentation": 2,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A Implements the feature end-to-end with clear aggregation utilities, an accessible toggle, memoized chart updates, and persisted view mode. Strong test coverage across edge cases (date boundaries, empty data, Undo), plus good documentation. Nearly production-ready, though it could improve with stricter date/input validation and a few more negative tests. Model B Incomplete and less reliable. Aggregation logic is weaker, persistence and Undo handling are inconsistent, accessibility on the toggle is limited, and test coverage is thin. Overall, not review-ready compared to Model A."
+        },
+        {
+            "prompt": "The weekly/monthly toggle is working, but it needs a bit more polish to be truly production-ready. This task is about making the feature more resilient by tightening validation, handling odd cases gracefully, and adding a few missing tests.What needs to be done1. Validate inputs more carefullyMake sure the aggregation utilities only work with valid entries.If an entry is missing date, weight, or height, or if the data looks wrong, skip it safely instead of letting it break the chart.Clearly document what a “valid” entry looks like.2. Cover tricky edge casesAdd tests for:No entries at all.A single entry.Multiple entries with the same date.Entries that fall on week/month boundaries (e.g. Dec 31 → Jan 1).Double-check that Recent mode always shows exactly the last 7 valid entries.3. Add negative testsSimulate corrupted localStorage data for both entries and view mode. The app should recover gracefully and reset to defaults without crashing.Add a test for very large BMI values to confirm they’re still displayed correctly (two decimals, still renders).4. Polish accessibility and UXMake sure the toggle clearly announces changes to screen readers.Add a small test to confirm focus goes where it should after switching modes.5. Update documentationAdd notes in the README (or feature docs) explaining:What a valid BMI entry looks like.How invalid or corrupted data is handled.What should happen in edge scenarios like no entries or boundary dates.",
+            "response_time_seconds": 480,
+            "pdf_link": "https://drive.google.com/open?id=1qfhK2iyZVQ1R2O1KhXFkEgKumj7Fdshb&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=1VYovLJ6M9CZj5QxA0q4U9W9jb4M80b37&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A Strong validation utilities with schema checks. Covered edge cases (invalid entries, corrupted storage).Clear modular separation between validation, aggregation, and UI.Accessibility improvements (screen reader announcements, keyboard navigation). Well-documented with schemas and readme updates.Model BIncomplete handling of invalid or edge-case entries.Coupled UI + logic, reducing maintainability.Missing key accessibility and error recovery features.Lacked clear documentation and consistent naming."
+        },
+        {
+            "prompt": "The Recent/Weekly/Monthly chart toggle works, but it can be made more solid and production-ready. This task is about making the code faster, safer, and easier to maintain without changing the feature set.What needs to be improved1. PerformanceCache results in the aggregation utilities so we don’t recalc if entries and mode haven’t changed.In Bar.jsx, make sure chart data and options are memoized and stay the same by reference unless inputs change.Clean up event handlers in the view toggle with useCallback so they don’t trigger extra renders.Group and average entries in a single pass (O(n)), and avoid re-parsing dates more than once.2. Structure & ArchitectureKeep all grouping and averaging inside src/utils/aggregation.js. Export a small, clear API like toRecent(entries), toWeekly(entries), and toMonthly(entries).Define a BmiEntry type (id, date, weight, height, bmi) and use it everywhere so the contract is clear.Bar.jsx should just consume { labels, values } from the utils. The toggle should only handle setting the mode, not data logic.3. Safety & SecurityOnly process known fields (date, weight, height, bmi); ignore anything extra that sneaks in.If data is missing or invalid (bad date, NaN weight/height), skip it gracefully instead of breaking the chart.When restoring the view mode from localStorage, fall back to 'recent' if the stored value is invalid.Keep chart labels/tooltips as plain text — no risky rendering methods.4. Code Quality & TestsUse clear, action-oriented names like toWeekly, toMonthly, groupByIsoWeek.Add JSDoc for each utility function and for the BmiEntry type.Add tests for:Memoization (same inputs return the same object, changed inputs return a new one).Invalid entries (bad dates, missing fields, NaN values).Unknown mode in localStorage (should reset to 'recent').A stress case with hundreds of entries to prove it runs in O(n).",
+            "response_time_seconds": 1,
+            "pdf_link": "https://drive.google.com/open?id=1HGH4c6SE9Ckqnp9TTpzrp2_CiPeh2RiH&usp=drive_copy",
+            "output_files_link": "https://drive.google.com/open?id=15Ul0H9CTHKrrq02567X67wnf0ng_J_LT&usp=drive_copy",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 2,
+                "error_handling": 1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A: - Optimized data aggregation with caching, single-pass (O(n)) grouping, and memoization. - Strong validation and sanitization for BMI entries; skips or clamps invalid/corrupted data. - Handles invalid/corrupted inputs gracefully, always falling back to safe defaults. - Modular design: aggregation utilities, types, and components are clearly separated. - Accessibility improved: screen reader announcements and keyboard navigation for toggles. - Consistent naming and thorough JSDoc documentation. Model B: - Incomplete error and invalid data handling. - UI and logic are tightly coupled, reducing maintainability. - Lacks accessibility and safety features. - Documentation and naming are inconsistent and weak."
+        }
+    ]
+}
