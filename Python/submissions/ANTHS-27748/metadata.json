@@ -1,0 +1,119 @@
+{
+  "hfi_id": "018322e6-32b5-4475-a0a8-51f8ac8efd97",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "87e5dd18927febcd0fbad91bb1ebc10583be1766",
+  "jira": "ANTHS-27748",
+  "root_gdrive": "https://drive.google.com/drive/folders/1W9CWMms4bxGW1rFQHnvcBqCOw2sI68G5",
+  "final_codebase_link": "https://drive.google.com/file/d/17px3eiUVImaalg082KkWxJUtqvKCk6Q5/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "he outputs generally fulfill the established technical standards. Offers clear indication of modified files, making the tracking of changes more efficient.",
+    "cons": "Examples included in responses may be loosely related, reducing clarity and adding unnecessary complexity."
+  },
+  "worker_id": "bellon.j@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/t3l3machus/Villain",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "I need to extend the Sessions_Manager class in villain_core.py to add session persistence capabilities. Currently sessions are lost when the server restarts or connections drop. Implement JSON-based session storage that automatically backs up active sessions, restores them on startup, and includes heartbeat monitoring for automatic reconnection attempts. Add session migration functionality between sibling servers and ensure thread-safe operations. The solution should integrate with existing Core.settings for configuration and maintain backward compatibility with current session handling methods.",
+      "response_time_seconds": 900,
+      "pdf_link": "https://drive.google.com/open?id=1r5s5KTrlCifX55sWOHTHCKlj_ZNST99_&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1qO-_28uVoO1ZmVbFBJKrXZ6ol1S0CRLj&usp=drive_copy",
+      "issue_type": "technical_inconsistency",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 2,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "MODEL_A is favored because it likely ensures safe session persistence, atomic JSON snapshots, background flushing, thread safety, backward compatibility, and clean lifecycle management. It avoids blocking hot paths and handles reconnection in dedicated workers. MODEL_B, however, risks issues like synchronous full-file writes, coarse locking, missing workers, lack of versioning, weak migration handling, and added latency from retries. Without concrete proof, MODEL_A is seen as the safer, more production-ready choice, while MODEL_B appears less reliable."
+    },
+    {
+      "prompt": "In villain_core.py Sessions_Manager, refactor JSON persistence to use temp-file + os.replace atomic writes, add a single batch flush worker, and replace any global lock with per-session RLocks.",
+      "response_time_seconds": 800,
+      "pdf_link": "https://drive.google.com/open?id=18pAPcAKBsGapEbIiWIUAODGTCV2ZfKKS&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1yCUeI9bjD5QPP8z5vs-Y5EKXOFOnXx60&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is preferred for its safe shutdown process, queue draining, and atomic persistence with backups, making it more resilient and production ready. It also offers clear session lock management and structured batching, though it has a minor ordering bug. Model A risks losing data at shutdown due to not draining its queue, lacks robust atomic writes, and has weaker durability and lifecycle control. Both models miss fsync and rely on default permissions, but Model B remains more reliable overall."
+    },
+    {
+      "prompt": "In villain_core.py, fix BatchFlushWorker to process ops in arrival order with per-session last-write-wins, add flush+fsync before os.replace in persistence path, bound the op queue, and make force_flush drain fully.",
+      "response_time_seconds": 800,
+      "pdf_link": "https://drive.google.com/open?id=1apMFe8Dd2_9vH8oXWtdCa4M8kQ4vqt5I&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1PGyp6sFavtToTvI4fvZCb2rNiDsMBAAe&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 5,
+        "naming_clarity": 6,
+        "organization_modularity": 6,
+        "interface_design": 6,
+        "error_handling": 6,
+        "documentation": 5,
+        "review_readiness": 5
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B offers safer concurrency, better backpressure handling, and simpler production hardening through its thread safe sequence id, bounded queue, and clearer separation of concerns. It avoids race conditions and latency spikes that affect Model A. While Model B needs fixes for last write wins logic and persistence finalization, its design is more robust. Model A suffers from flawed LWW semantics, shared mutable state, race conditions, and risky synchronous flushes, making it less reliable for production."
+    },
+    {
+      "prompt": "In villain_core.py BatchFlushWorker, enforce per-session LWW by highest sequence_id, replace polling force_flush with a condition-based full drain, and fsync the parent directory after os.replace.",
+      "response_time_seconds": 960,
+      "pdf_link": "https://drive.google.com/open?id=1wiCF9putU8RQJUN-DYL1VGjSM7VtS0fS&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1649K3_6c3rPl5qA5DkiEXaRM-pveOwEf&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A correctly enforces last write wins by always honoring the highest sequence id across all operations, preventing data loss. It also adds condition based flush draining and parent directory fsync, though it has minor concurrency and polling issues. Model B instead applies operations in a fixed order, letting delete override later updates or creates, which breaks correctness. While Model B offers better concurrency handling and portability, its logic flaw makes it unreliable compared to Model A."
+    },
+    {
+      "prompt": "In villain_core.py BatchFlushWorker and queue_operation, replace the single flush Event with a Condition+notify_all, drain in a tight loop while flush_requested, and notify the worker on every enqueue.",
+      "response_time_seconds": 950,
+      "pdf_link": "https://drive.google.com/open?id=1TFhnEBPgNG2SNzpQ0oCsPS6GloYbhko2&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=12-X2D_0kQQBEduYX9jK0gzwJTFaCxwNr&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 6,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B uses two separate Conditions, efficient notify patterns, and performs flush work outside locks, avoiding contention and head of line blocking. It scales better with multiple flush requests, maintains responsiveness, and offers a production ready design despite minor fixable flaws. Model A instead holds locks during flush, conflates wakeup and completion signaling, introduces contention, fragile lifecycle management, and ordering risks. These choices harm throughput, scalability, and correctness, making Model A unsuitable for reliable production use."
+    }
+  ]
+}
