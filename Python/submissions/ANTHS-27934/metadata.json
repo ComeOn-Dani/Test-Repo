@@ -1,0 +1,119 @@
+{
+  "hfi_id": "3ce4e8ac-8c9d-4667-9647-3ca78014770b",
+  "task_type": "new",
+  "language": "python",
+  "interface": "pr_writer_v2",
+  "starting_commit_hash": "e4e5fd8c6c0a6f365ae9fe670fb691510f93be4c",
+  "jira": "ANTHS-27934",
+  "root_gdrive": "https://drive.google.com/drive/folders/1QhT49GcPZ-00_N6LbZp9z9-ZPUQ5i8GA",
+  "final_codebase_link": "https://drive.google.com/file/d/1rgOdbeqI7wSporJI73r4uXOCaFWfUOQ0/view?usp=drive_link",
+  "usecase": "feature_extension",
+  "final_comment": {
+    "pros": "Accelerates development by delivering ready-to-use code snippets that reduce the time required for manual implementation.",
+    "cons": "May return multiple files or details when a simpler response would suffice."
+  },
+  "worker_id": "bellon.j@turing.com",
+  "build_creator": "default",
+  "repo": {
+    "repo_link": "https://github.com/IDSIA/sacred",
+    "codebase_category": "large",
+    "repo_type": "application"
+  },
+  "prompts": [
+    {
+      "prompt": "Extend metrics_logger.py to add real-time metrics aggregation capabilities. The MetricsLogger currently only stores individual measurements but lacks aggregation features. Add MetricsAggregator class that calculates rolling statistics over configurable windows, implements trend detection for convergence analysis, and provides JSON export for dashboards. Should integrate with existing ScalarMetricLogEntry workflow, maintain thread-safety, work with current observers, and support configurable window sizes for different metrics.",
+      "response_time_seconds": 800,
+      "pdf_link": "https://drive.google.com/open?id=1rxoij2sybpO46ginQB_yd2JGGngiCC-0&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1jwb0dkEfteaXiXbPBxSzypSyyTIS301a&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 0,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 1,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A uses bounded sliding windows, thread safe aggregation, and step based trend detection, making it more reliable, maintainable, and scalable for long running experiments. It avoids unbounded memory growth and reduces contention risks, though it lacks some input validation and IO hardening. Model B retains full histories and uses index based trends, leading to memory leaks, CPU spikes, and concurrency bottlenecks. While Model B improves numpy handling, its architecture poses severe production risks compared to Model A."
+    },
+    {
+      "prompt": "In metrics_logger.py, make _metric_step_counter update atomic with queue.put and aggregator.add_metric; validate positive window_size; optimize SMA/trend to avoid repeated O(n) passes and redundant recomputation.",
+      "response_time_seconds": 850,
+      "pdf_link": "https://drive.google.com/open?id=1F-RM2pgkDRmEyp0CWGikNqvxqSRvgelG&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1BNQygk9LsFDOSrJkUm0MbdJPnon_h9xZ&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 0,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is safer and production ready because it enforces atomicity with a single lock, validates inputs, uses efficient statistics calculations, and applies a simple conservative cache invalidation that avoids stale reads. Model B has a critical correctness flaw in moving average caching, leading to stale results, and its split cache design increases complexity and risk. Both models share a nested lock ordering risk, but Model A remains clearer, more maintainable, and reliable under concurrency."
+    },
+    {
+      "prompt": "In metrics_logger.py, unify to a single shared RLock to avoid nested locks, remove unused ma_* fields, reuse EMA state in get_statistics, and write export_json atomically via temp file and os.replace.",
+      "response_time_seconds": 780,
+      "pdf_link": "https://drive.google.com/open?id=17jWwRWJa3hEyeo3aRTYwjmbeYWH_eHbh&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1jteLoRNgMzvQOuueuokZr0uPW4ZaYCdx&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 2,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A is more complete, with proper handling of NumPy, atomic persistence, and a safe concurrency design. It avoids long lock holds, maintains EMA state, and guarantees consistent statistics, although it has minor issues such as the global scope of RLock and limited error handling. Model B introduces regressions: poor handling of NumPy, locks held during I/O causing performance losses, and weaker runtime behavior. Despite having cleaner per-instance locks, its drawbacks outweigh its advantages, making Model A better suited for correctness and concurrency."
+    },
+    {
+      "prompt": "In metrics_logger.py, replace module-global RLock with per-instance RLock, implement true EMA reuse in get_statistics, refactor get_last_metrics to drain via Empty loop, and remove locks around Queue ops.",
+      "response_time_seconds": 750,
+      "pdf_link": "https://drive.google.com/open?id=1rwqJAJ6R-Y3Fd6efJwhbn9-BelmDJYVq&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=18ByOnY5WoY79Yqod37sDE8x850cQ3pW2&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 1,
+        "naming_clarity": 1,
+        "organization_modularity": 0,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 1
+      },
+      "level_of_correctness": -1,
+      "comment": "Model A ensures true EMA reuse by reverse unrolling for consistency across the entire sequence, integrates locking cleanly at construction, reduces coupling, and keeps O(1) rolling stats with proper thread safety. Though it risks stability on long windows, it better meets requirements. Model B seeds arbitrarily, producing only a correct final EMA but inconsistent sequence, requires lock passing across methods, and is less maintainable. Despite safer math, it fails the core EMA reuse requirement."
+    },
+    {
+      "prompt": "In metrics_logger.py, make EMA reconstruction numerically stable (cap reverse length, use forward seeding), and refactor get_statistics(all) to single-pass under one lock to avoid re-entrant locking.",
+      "response_time_seconds": 950,
+      "pdf_link": "https://drive.google.com/open?id=1PSia6C479irB8wPAywGEVNC-Ya4qIId_&usp=drive_copy",
+      "output_files_link": "https://drive.google.com/open?id=1ktwoJMQ1KvebLJMU3zxtYJ8zeDiarh70&usp=drive_copy",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 6,
+        "code_logic": 7,
+        "naming_clarity": 6,
+        "organization_modularity": 7,
+        "interface_design": 6,
+        "error_handling": 5,
+        "documentation": 5,
+        "review_readiness": 6
+      },
+      "level_of_correctness": 1,
+      "comment": "Model B is safer, simpler, and more maintainable due to forward only EMA logic, centralized aggregation, and predictable performance. It avoids numerical risks, branching heuristics, and duplicated logic found in Model A. Model A uses reverse reconstruction with heuristics that increase fragility, complexity, and maintenance burden. Both share minor issues, but Model B reduces operational risk, ensures clarity, and is more suitable for deployment, while Model A’s design makes correctness harder to guarantee under edge conditions."
+    }
+  ]
+}
