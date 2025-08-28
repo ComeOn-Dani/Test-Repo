@@ -1,0 +1,119 @@
+{
+    "hfi_id": "c6032eec-a736-4e07-86c9-97d9ce84a923",
+    "language": "rust",
+    "interface": "pr_writer_rust_v2",
+    "starting_commit_hash": "7d5b2f7b29c01775e98e4f75a9d6c74eeb3d4b9d",
+    "jira": "ANTHS-25353",
+    "root_gdrive": "https://drive.google.com/drive/folders/1GQ_DenxmmTCsug-CnxFqziHUm84REcEr?usp=share_link",
+    "task_type": "new",
+    "build_creator": "worker",
+    "final_codebase_link": "https://drive.google.com/file/d/1gY9eu9lmR5kmYAXbps0c4w7ifAPUQbdU/view?usp=sharing",
+    "worker_id": "harshit.c@turing.com",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Choice A includes a complete, well-structured codebase with all required files and a successful build. It sets up the test infrastructure for final validation.",
+    "cons": "One test (`output_consistency`) fails due to an abnormal process exit, likely caused by a mismatch in terminal or output handling. Further refinement is needed before merging."
+  },
+    "repo": {
+        "repo_link": "https://github.com/dandavison/delta",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Optimize delta’s large-diff rendering performance by modifying src/delta.rs, src/line_printer.rs, and src/syntax_highlight.rs to implement viewport-aware, lazy syntax highlighting with caching. In src/delta.rs, update paint_diff() to calculate a visible_range and request highlighting only for visible lines plus a small lookahead. In src/syntax_highlight.rs, add a HashMap<(file_path, line_hash, theme_id), HighlightedLine> cache to skip re-highlighting identical lines. In src/line_printer.rs, refactor wrap_and_paint_line() to use a persistent LineBuffer struct with preallocated vectors instead of allocating on every call. Ensure unchanged lines use &str slices rather than allocating new Strings. Add Criterion.rs benchmarks under benches/render_bench.rs to test large unchanged files, mixed diffs, long-line wrapping, and side-by-side mode. Add regression tests in tests/render_regression.rs to verify ANSI output is byte-identical before and after changes. Target ≥30% reduction in render time and ≥25% drop in peak RSS for 50k-line diffs while preserving identical output and CLI behavior.",
+            "response_time_seconds": 1023,
+            "pdf_link": "https://drive.google.com/file/d/1zU69BH0W6_tyXsmx4XiCfx_zzjfvNWLY/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1zFJ-i8UKw6ARrl2DP8Li5ZjjcbfOg-0G?usp=sharing",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 4,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Both implementations are currently incorrect. Choice B makes more progress towards the intended optimization but is unbuildable. Choice A has fewer compile-time errors but lacks the required refactoring for performance gains."
+        },
+        {
+            "prompt": "Refactor the implementation to fix build failures while preserving performance optimizations. Expose delta and Config for use in tests. Define and integrate HighlightCache in paint.rs, and resolve mutable/immutable borrow conflicts by refactoring or cloning values. In line_printer.rs, address lifetime issues by converting borrowed strings to owned types before pushing to buffers. Add missing imports for anyhow! and Error, and ensure the build passes without altering CLI behavior or ANSI output.",
+            "response_time_seconds": 1023,
+            "pdf_link": "https://drive.google.com/file/d/1-T8Dum-w3Ux5Tp8Q0xl5FDEWA-dlxz_2/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1xETCUm0SoN-J5xhnUBgJePWBruMI-D89?usp=sharing",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 4,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Between the two, Choice B is closer to fulfilling the refactor prompt in terms of implemented structure and caching logic. However, it fails to compile due to unresolved symbols and incorrect types. Choice A compiles further but lacks the required logic altogether. Therefore, both choices are considered incorrect at this stage."
+        },
+        {
+            "prompt": "Fix type mismatches in line_printer.rs by converting &str to String for compatibility with superimpose_styles_efficient. Define or expose the missing run_app function in subcommands/external.rs, or remove the calls if unused. In paint.rs, remove unnecessary mut and ensure lifetime compatibility. Clean up unused imports and warnings across all modules. Ensure the build succeeds without errors and output remains unchanged.",
+            "response_time_seconds": 957,
+            "pdf_link": "https://drive.google.com/file/d/11m0TmktqJJ21xSjDT5UaZp06AF3dfBBF/view?usp=sharing",
+            "output_files_link": "https://drive.google.com/drive/folders/1Lmp4x18GIFZPiRQfIDTut4Yh_i7vBBbi?usp=sharing",
+            "issue_type": "technical_inconsistency",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 5,
+                "interface_design": 5,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 4
+            },
+            "level_of_correctness": 0,
+            "comment": "Choice B is better aligned with the prompt in terms of structural refactoring, caching, and module organization, but it fails to build due to a missing render_bench.rs file. Choice A successfully compiles and passes most tests but lacks the required performance optimizations and fails one logic test. Both are currently incorrect."
+        },
+         {
+      "prompt": "Add the missing benches/render_bench.rs file or update Cargo.toml to remove or correct the benchmark entry. Ensure the benchmark targets align with the refactor goals and use criterion for large diff rendering scenarios. In subcommands/external.rs, review test coverage to confirm all run_app calls are valid and either implement or safely remove them. Ensure the build completes without errors, and output behavior remains consistent.",
+      "response_time_seconds": 834,
+      "pdf_link": "https://drive.google.com/file/d/1nIe_MGkdBMhkN_5exMxqlpu54ivCocxU/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1bgalz_Fpo425DY8UHLJba1J6tVy8jHll?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Choice A is better because it includes a complete, compilable project with all required files, including `render_bench.rs`. While 3 tests fail in `subcommands/external.rs`, the code runs, builds, and allows full testing and debugging. In contrast, Choice B fails early due to a missing benchmark file, rendering it incomplete and unreviewable."
+    },
+    {
+      "prompt": "Fix the failing tests in subcommands/external.rs by updating the test expectations to match the current behavior of run_app. Ensure that panic assertions are correctly applied where expected and that output comparisons reflect actual values. Review the logic around mocked subcommand execution and verify the correct output is being asserted. Confirm that all 3 previously failing tests now pass and that output remains unchanged elsewhere.",
+      "response_time_seconds": 1556,
+      "pdf_link": "https://drive.google.com/file/d/1Cn3GltjtmqYrUsPISEfpPh7Wtx_QVnIi/view?usp=sharing",
+      "output_files_link": "https://drive.google.com/drive/folders/1mSh9_QcWnb37Xk07WwQ7EnTFktO_2ZvQ?usp=sharing",
+      "issue_type": "code_correctness",
+      "choices": {
+        "interaction_rating": 1,
+        "code_logic": 2,
+        "naming_clarity": 1,
+        "organization_modularity": 1,
+        "interface_design": 1,
+        "error_handling": 2,
+        "documentation": 2,
+        "review_readiness": 2
+      },
+      "level_of_correctness": 0,
+      "comment": "Choice A is better because it builds completely and includes all necessary source and benchmark files. Only one test fails (`output_consistency`), making it the more stable base for resolving final test issues. Choice B contains multiple core test failures that reflect deeper functional mismatches."
+    }
+    ]
+}
