@@ -1,0 +1,101 @@
+{
+    "hfi_id": "6b0b865b-c6e7-42a4-afc9-2955a95b4fbc",
+    "task_type": "new",
+    "language": "javascript/typescript",
+    "interface": "pr_writer_javascript_v2",
+    "starting_commit_hash": "52e0b6353e7d78cb8ccab8d086b32fa5c6cc2922",
+    "jira": "ANTHS-28022",
+    "root_gdrive": "https://drive.google.com/drive/folders/1vWKrMx4HviE6w_XSzXz4Sn-Gj5tHugD_?usp=drive_link",
+    "final_codebase_link": "https://drive.google.com/file/d/1by7dfgrsp44aejcgReLJE5rt4xUrtrGk/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "The model exposes exactly the required shared operations and uses composite string keys for equality.\nIt normalizes ids with String(...) and compares by key which avoids object identity traps.\nIt batches enrichment with a single Product.find({ _id: { $in: ids } }) and uses a lookup map for O(1) joins.\nIt returns { count, items } so clients do not rely on path revalidation.\nIt keeps the store decoupled from session logic which improves reuse and testability.",
+        "cons": "The model retry loop does not detect write skew since it overwrites without a version check.\nIt returns an optional error on the success shape which complicates call site checks.\nIt defaults price to zero which can mask a missing price at creation time.\nIt writes the entire store document on each mutation and keeps an unused parseLineKey."
+    },
+    "worker_id": "bereket.l@turing.com",
+    "build_creator": "worker",
+    "repo": {
+        "repo_link": "https://github.com/MarcosCamara01/ecommerce-template",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Refactor src/app/(carts)/cart/action.ts and src/app/(carts)/wishlist/action.ts to use a shared module src/app/(carts)/store.ts that exposes add, removeOne, removeLine, clear, and list. Normalize all ids with String(...), build a composite line key {productId}:{variantId}:{size}, and implement read–modify–write with a short retry loop so concurrent calls do not lose updates. Replace object equality checks with string comparisons, batch product enrichment with a single Product.find({ _id: { $in: ids } }), and return the new count and items to the client instead of relying on revalidatePath for state. Keep UI, strings, and routing identical, and limit edits to these files plus the new shared module. Make consistent Git commits throughout the implementation, with each commit containing an informative message. Provide the complete updated project files, including the .git directory and the new implementation, in a .zip or .tar archive, but not in .gz format.",
+            "response_time_seconds": 540,
+            "pdf_link": "https://drive.google.com/file/d/1nwiYg2TBYz8vV9NfmheCasV1vmWRP1S4/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1MFa47cgbeA6MInQsZ8Slmsu3yRfRGHAy?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": 2,
+                "documentation": 6,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A follows the requested shared API by exposing add, removeOne, removeLine, clear, and list with composite string keys and batched enrichment, while remaining decoupled from auth and KV key construction. Model B diverges from the spec with cart- and wishlist-specific function names and couples store logic to getServerSession. Both only add a retry wrapper without true conflict detection."
+        },
+
+        {
+            "prompt": "In src/app/(carts)/store.ts, replace every new Schema.Types.ObjectId(...) with new Types.ObjectId(...) and import Types from mongoose. Ensure _id filter values passed to Product.find({ _id: { $in: ... } }) are constructed as Types.ObjectId[] while the composite key and equality checks continue to use string forms to keep comparisons stable.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1M4ycQBtWC53KE6jxQ8b2zfhh-mNYv9gR/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1l4YuYNvMxt_3buvmDnHYDmCb7zshBW-9?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": -1,
+                "documentation": 0,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A correctly replaces all Schema.Types.ObjectId usages with Types.ObjectId, precomputes a Types.ObjectId[] for the $in filter, and preserves string based composite keys and equality checks, which matches the requirement precisely. Model B performs targeted edits with sed that leave an unnecessary Schema import in place and apply the $in conversion inline, which is functionally acceptable but less intentional and slightly sloppier than Model A."
+        },
+        {
+            "prompt": "In list(), explicitly await connectDB() before querying and add a one time guarded initializer at module load that prevents repeated connections on hot reload. If the connection attempt fails, return { count: 0, items: [], error: 'database connection failed' } instead of only logging to the console.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1wGI5OJ0iXoGZzdpE9ppoHek1tI-_iBTg/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1Z37Bm8v-YBIqyItmuQSylpg_3sfofC7q?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 0,
+                "organization_modularity": 0,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it explicitly awaits the database connection, guards initialization at module load, and returns a consistent { count, items, error? } shape from list, though it uses the wrong casing for the error text. Model B returns the exact error string but changes list to a union type without count and items, which diverges from the requested contract and pushes complexity into callers."
+        },
+        {
+            "prompt": "Centralize input normalization in one helper normalizeLineInput({ productId, variantId, size, price }) that returns strings for ids and trimmed size, and validate that price is a finite non negative number before write.",
+            "response_time_seconds": 120,
+            "pdf_link": "https://drive.google.com/file/d/1B_xaz2_QllAW-EtGwIepuBkItr3PflPE/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1CZ_dDKuH5kbx06a3Nwp9rIDKcL_0Dv_F?usp=drive_link",
+            "issue_type": "",
+            "choices": {
+                "interaction_rating": 0,
+                "code_logic": 0,
+                "naming_clarity": 0,
+                "organization_modularity": 1,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 0
+            },
+            "level_of_correctness": 2,
+            "comment": "Model A is better because it implements a single normalizeLineInput with clear typing, trims and stringifies the right fields, validates price without unconditional suppression, and integrates the helper into add, removeOne, and removeLine. Model B adds a branch that discards price validation errors on removals, which hides bugs, and its rewrite is less structured and offers weaker typing around inputs."
+        }
+    ]
+}
