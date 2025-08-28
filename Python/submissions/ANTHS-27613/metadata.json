@@ -1,0 +1,119 @@
+{
+    "hfi_id": "44340ce5-62ab-4a78-b645-584ba90732e9",
+    "task_type": "new",
+    "language": "python",
+    "interface": "pr_writer_v2",
+    "starting_commit_hash": "2b3d18f0e9a19c5f6ce2781aa306a6f63df69463",
+    "jira": "ANTHS-27613",
+    "root_gdrive": "https://drive.google.com/drive/folders/18QgNZ-JW1XHTt3Cv8OjPpqgD1V2xEazr",
+    "final_codebase_link": "https://drive.google.com/file/d/1ykOClPNYyreENAwMme2aWREGYnvrfWjJ/view?usp=drive_link",
+    "usecase": "code_refactor",
+    "final_comment": {
+        "pros": "Across all implementations, the responses successfully introduced the Violation model, ensured compatibility with existing Flake8 outputs, and progressively improved the pipeline by moving from tuple-based handoffs to object-based flow, adding snapshot and exit-code tests for CLI parity, and documenting the schema and adapter contract with contributor-facing guidance. These efforts generally preserved byte-for-byte correctness, enhanced clarity for contributors, and moved the codebase closer to merge-readiness.",
+        "cons": "The responses still showed gaps such as incomplete round-trip fidelity testing for all legacy adapter shapes, uneven handling of backward-compatibility edge cases, and occasional reliance on assumptions (e.g., performance parity or plugin behavior) without concrete benchmarks or validation, leaving certain requirements of the task description only partially fulfilled."
+    },
+    "worker_id": "jevon.w@turing.com",
+    "build_creator": "default",
+    "repo": {
+        "repo_link": "https://github.com/PyCQA/flake8",
+        "codebase_category": "large",
+        "repo_type": "application"
+    },
+    "prompts": [
+        {
+            "prompt": "Flake8’s violation pipeline currently passes heterogeneous tuples/dicts between checkers, the style guide, aggregators, and formatters. I want you to refactor the code to introduce a single frozen internal data model Violation (new module, e.g., flake8/violation.py) with canonical fields—code, message, filename, line, col, optional end_line/end_col, optional physical_line, plugin_name/plugin_version, and markers like noqa—and route all creation/consumption through helpers so that flake8/checker.py, flake8/style_guide.py, and flake8/formatting/* operate on Violation objects while preserving current behavior and outputs byte-for-byte; add adapters that losslessly convert legacy tuple emissions from existing plugins into Violation instances (no plugin changes required) and ensure formatter/CLI output, exit codes, and configuration semantics remain identical; keep the implementation dependency-free (stdlib only), maintain performance parity, and add tests asserting schema integrity, adapter correctness, unchanged formatter snapshots, and compatibility with representative third-party plugins; update contributor docs to describe the internal schema and testing utilities, and remove tuple-unpacking code paths now superseded by the model while guaranteeing no public API or CLI breaking changes. Provide the updated codebase in .tar format so that I able to run it in local.",
+            "response_time_seconds": 660,
+            "pdf_link": "https://drive.google.com/file/d/1K1tYf8iPrJRPOQaFkEeWiJsgCzhr9Veb/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1iEhRDpbfX-jCEsDOK5gErD-q6xBSkVuU?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": 5,
+                "documentation": 4,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Both responses compile without syntax errors and introduce a Violation model, but Response A misses the key improvement of consistently routing through handle_violation and instead unpacks back into the legacy handle_error, which leaves the style-guide half-modernized. Response B, by contrast, fully meets the task’s requirements by carrying Violation objects through the checker, style-guide, and formatter, while preserving backward compatibility; Response A achieves only a partial implementation. Neither response shows generation issues, though a peculiar detail is that Response A’s adapter is more defensive with broader legacy tuple support, while Response B trades that breadth for a cleaner pipeline and stronger integration tests. Overall, Response B is better because it aligns with the prompt’s intent, provides end-to-end object routing, and is more ready for review and merge."
+        },
+        {
+            "prompt": "Refactor the remaining checker→style_guide handoff to call `handle_violation(Violation)` end-to-end (keep `handle_error(...)` only as a thin shim), and remove any tuple-unpacking in internal paths so that collection, aggregation, and formatting all consume `Violation` directly while preserving byte-for-byte outputs. Provide the updated codebase in .tar format so that I able to run it in local.",
+            "response_time_seconds": 300,
+            "pdf_link": "https://drive.google.com/file/d/1DIKs0OpFf0jiAXXNSI3fxUKFEOz0RXM5/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1LELgRFFymCAMh6DbJ2r0hI81FzpPWJnJ?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 5,
+                "organization_modularity": 6,
+                "interface_design": 6,
+                "error_handling": -1,
+                "documentation": 5,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Response B achieves the task: checker.py calls style_guide.handle_violation(violation) and style_guide.py provides handle_violation with handle_error(...) retained only as a shim, so the internal handoff is object-based; Response A still unpacks the Violation and calls handle_error(...), so it only partially meets the brief. Response B is better because it removes tuple plumbing in core paths and presents a cleaner internal API; I didn’t see generation issues, but a small peculiarity is A’s continued tuple-style handoff, which risks drift from the new model—bottom line, Response B is more aligned with the prompt and closer to merge readiness."
+        },
+        {
+            "prompt": "Expand the legacy adapter to losslessly convert all historical shapes (classic 5-tuple, shorter tuple variants, dict-like emissions, logical/physical line variants) into `Violation`, including proper handling of `end_line/end_col`, `physical_line`, `plugin_name/plugin_version`, and `noqa` markers; add unit tests that assert round-trip fidelity for each legacy shape. Provide the updated codebase in .tar format so that I able to run it in local.",
+            "response_time_seconds": 360,
+            "pdf_link": "https://drive.google.com/file/d/1wZ5tFSfSMrFbBtsmVZxkOB38X7uCh4lF/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1pakOW2jQ3Rv0FaobiJ224u_xHL_ZWMcQ?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 1,
+                "code_logic": 1,
+                "naming_clarity": 2,
+                "organization_modularity": 1,
+                "interface_design": 1,
+                "error_handling": -1,
+                "documentation": 1,
+                "review_readiness": 1
+            },
+            "level_of_correctness": -1,
+            "comment": "Response A actually expands the adapter surface (supports multiple legacy tuple shapes, separate violation_adapter helpers, and tests across AST/logical/physical variants), while Response B largely handles only the classic 5-tuple and lacks the broader conversions, so A is closer to the asked task though both still miss explicit round-trip fidelity tests for every legacy shape. I didn’t see generation or syntax issues in either; a peculiar point is A’s extra helpers and Union-typed adapter coverage versus B’s narrow adapter—overall Response A is better because it more fully addresses the adapter expansion and robustness needed before adding the final round-trip test matrix."
+        },
+        {
+            "prompt": "Add formatter/CLI parity tests (snapshot tests for default and other built-in formatters plus exit-code assertions) that prove outputs are byte-for-byte identical before/after the refactor on a representative corpus, ensuring configuration semantics and performance remain unchanged. Provide the updated codebase in .tar format so that I able to run it in local.",
+            "response_time_seconds": 420,
+            "pdf_link": "https://drive.google.com/file/d/1TW61cxQpRWXbiITiFXROcC9p_CC9UqqN/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1sKBqQYT9KJbavHMeIYPetvfkmurApoXC?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 5,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Response B actually adds end-to-end formatter parity and CLI tests (byte-for-byte snapshots across formatters, explicit exit-code assertions, and a dedicated performance-parity test), so it achieves the prompt; Response A has snapshot scaffolding and exit-code checks but lacks the performance-parity suite and its coverage of formatter variants/config semantics is thinner, so it only partially meets the task. I saw no generation or syntax issues in either; a small peculiarity is A’s separate snapshot “baseline generator” without a matching performance parity test—overall Response B is better because it more completely verifies formatter output, exit codes, and performance invariance, making it closer to merge-ready."
+        },
+        {
+            "prompt": "Write contributor documentation describing the internal `Violation` schema, the adapter contract, and new lightweight test utilities (builders/equality/snapshot helpers) so contributors can author tests without tuple ordering assumptions; link the doc from CONTRIBUTING and update any examples accordingly. Provide the updated codebase in .tar format so that I able to run it in local.",
+            "response_time_seconds": 600,
+            "pdf_link": "https://drive.google.com/file/d/13aXtu5ZV9isvrwr7glB4TLqr9qK3Pk_-/view?usp=drive_link",
+            "output_files_link": "https://drive.google.com/drive/folders/1lSaWL9YEA3FuRPeHzJULPB0vXGczlhd6?usp=drive_link",
+            "issue_type": "code_correctness",
+            "choices": {
+                "interaction_rating": 6,
+                "code_logic": 6,
+                "naming_clarity": 6,
+                "organization_modularity": 6,
+                "interface_design": -1,
+                "error_handling": -1,
+                "documentation": 6,
+                "review_readiness": 6
+            },
+            "level_of_correctness": 1,
+            "comment": "Response B meets the brief: it includes a dedicated internal schema doc (docs/internal/violation_schema.rst), documents the adapter contract, shows snapshot testing examples, adds a simple builder (create_violation) and links the doc from CONTRIBUTING.rst; Response A provides a good schema write-up and separate adapter docs/module but lacks the CONTRIBUTING link and explicit builder/snapshot helper guidance, so it only partially achieves the task. I saw no generation/syntax issues; a small peculiarity is A’s richer standalone adapter module vs. B’s integrated factory approach—overall Response B is better because it ties the docs into contributor workflow (CONTRIBUTING link), includes practical test utilities/examples, and is closer to merge-ready."
+        }
+    ]
+}
